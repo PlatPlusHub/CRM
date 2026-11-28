@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -80,7 +80,7 @@ Migrations, any `supabase/` file, any Primary write, Founder Secondary, hosting,
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -12571,6 +12571,41 @@ Post-Implementation Proof Obligation: The native Finish runs the repository guar
 ## Execution Log
 
 None.
+
+
+### 2026-11-29 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 3bd6594bcca3b2bc27c65ff8ca790f988aa6820c and every source anchor matched there; Draft allocated as df81d32 and approved as 4a78cee with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `.github/workflows/web-ci.yml` edited exactly as the step states; blob 83fbb6a203cf1233b9cfdfa45d24ed56ac562956 (39 insertions, 0 deletions (created)).
+- Step 3 Applied: `apps/web/.gitignore` edited exactly as the step states; blob 3f753f2937556e834cd68860479ce260f4610b38 (47 insertions, 0 deletions (created)).
+- Step 4 Applied: `apps/web/.npmrc` edited exactly as the step states; blob 145d3fa25b8c8cdd495ab40849109408792fee0d (2 insertions, 0 deletions (created)).
+- Step 5 Applied: `apps/web/AGENTS.md` edited exactly as the step states; blob af3b7c84114bafeee578bf1adff2ef74af2cc6a2 (9 insertions, 0 deletions (created)).
+- Step 6 Applied: `apps/web/README.md` edited exactly as the step states; blob fb930e5709a1ba64ff4fd05dda2e2989cf9d8059 (12 insertions, 0 deletions (created)).
+- Step 7 Applied: `apps/web/components.json` edited exactly as the step states; blob 67189c3f7f4744773bf12758e7ff4a403b9f43e8 (25 insertions, 0 deletions (created)).
+- Step 8 Applied: `apps/web/e2e/shell.spec.ts` edited exactly as the step states; blob adffbcb70af6029ee3fb68d4d604b45082b6eb81 (59 insertions, 0 deletions (created)).
+- Step 9 Applied: `apps/web/eslint.config.mjs` edited exactly as the step states; blob 05e726d1b4201bc8c7716d2b058279676582e8c0 (18 insertions, 0 deletions (created)).
+- Step 10 Applied: `apps/web/messages/ar.json` edited exactly as the step states; blob cc70a4f6fc3fce69ede4c24805d8432a8c096863 (1 insertions, 0 deletions (created)).
+- Step 11 Applied: `apps/web/messages/en.json` edited exactly as the step states; blob 918e5120f9309e3ec5980d04bf2fc796ae96bab3 (1 insertions, 0 deletions (created)).
+- Step 12 Applied: `apps/web/next.config.ts` edited exactly as the step states; blob 34edd0ec1f794adfd75f59d1b4b83a9be819e086 (20 insertions, 0 deletions (created)).
+- Step 13 Applied: `apps/web/package-lock.json` edited exactly as the step states; blob 465224a37d0323ccb47c9e2c9fce40e10e413605 (11484 insertions, 0 deletions (created)).
+- Step 14 Applied: `apps/web/package.json` edited exactly as the step states; blob 7dfa50c2eb88f4254ea4c3695f5e1e664afe3e5d (40 insertions, 0 deletions (created)).
+- Step 15 Applied: `apps/web/playwright.config.ts` edited exactly as the step states; blob 76aa5bab5069165974c230a955f12d7c1f8b98fb (21 insertions, 0 deletions (created)).
+- Step 16 Applied: `apps/web/src/app/[locale]/layout.tsx` edited exactly as the step states; blob 76bdb56259a4337d1c40cfcda63d1b1814b27fa1 (32 insertions, 0 deletions (created)).
+- Step 17 Applied: `apps/web/src/app/[locale]/page.tsx` edited exactly as the step states; blob e40ff7a7f69a919b527542dacf4a3a3c004b1220 (20 insertions, 0 deletions (created)).
+- Step 18 Applied: `apps/web/src/app/globals.css` edited exactly as the step states; blob 6a25b1b582478649300fd9192ceb4f9090507309 (130 insertions, 0 deletions (created)).
+- Step 19 Applied: `apps/web/src/components/ui/button.tsx` edited exactly as the step states; blob 56920f3a43d02bea322d933295450dfdfd1c373d (66 insertions, 0 deletions (created)).
+- Step 20 Applied: `apps/web/src/components/ui/direction.tsx` edited exactly as the step states; blob 22e165774bd595fbf41d0c45efef1cf996897983 (22 insertions, 0 deletions (created)).
+- Step 21 Applied: `apps/web/src/i18n/navigation.ts` edited exactly as the step states; blob 84e08a70f8e26f9c852271740334ec30828ebf6d (4 insertions, 0 deletions (created)).
+- Step 22 Applied: `apps/web/src/i18n/request.ts` edited exactly as the step states; blob 27f0f5ff9d95940789fdcee279fe2e750b09e293 (9 insertions, 0 deletions (created)).
+- Step 23 Applied: `apps/web/src/i18n/routing.ts` edited exactly as the step states; blob 069aefe24d2ab4b4ec1a609e560277a580ffda35 (10 insertions, 0 deletions (created)).
+- Step 24 Applied: `apps/web/src/lib/utils.ts` edited exactly as the step states; blob f815ded4d7865413255682a8b1f8f95beb620d0a (1 insertions, 0 deletions (created)).
+- Step 25 Applied: `apps/web/src/proxy.ts` edited exactly as the step states; blob 277b3370e87a977e4b9ad644a7079a824d30d349 (6 insertions, 0 deletions (created)).
+- Step 26 Applied: `apps/web/tsconfig.json` edited exactly as the step states; blob cf9c65d3e0676a0169374d827f7abb97497789ef (34 insertions, 0 deletions (created)).
+- Step 27 Applied: `reports/architecture-decision-records.md` edited exactly as the step states; blob 4bfc9b0f6e204449530278766b3d6c7621b02876 (33 insertions, 0 deletions).
+- Step 28 Applied: `reports/master/MASTER_EXECUTION_PLAN.md` edited exactly as the step states; blob 109343e8775d3e4458c845f42759dfa2d2b8f5bb (5 insertions, 1 deletions).
+- Step 29 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

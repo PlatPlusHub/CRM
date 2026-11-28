@@ -411,6 +411,39 @@ Convention: append-only. Each ADR is numbered and dated. A superseded ADR is mar
   - a change in how GitHub applies a ruleset's required status checks to a push.
 - **Revisited 2026-11-23 (SPEC-336):** CTRL-19 changed: the owner declined its GitHub configuration repair, so it is an accepted residual (recorded by SPEC-335). The decision stands unchanged, because its promotion route is that residual's containment.
 
+## ADR-0032 — The web application is Next.js App Router with shadcn/ui on Radix, Arabic first and right to left, and it holds no authority
+
+- Date: 2026-11-28 · Status: Accepted (owner-approved FE-0 choices 1–6 on 2026-11-28, applied by delegation). First implemented by `SPEC-342`.
+- **Context.** Batch 6 ended at `B6-EXIT` (SPEC-339), and OD-9 (AFTER) let FE-0 begin after it. The repository had no user interface. FE-0 needs one stack every later screen reuses, chosen before the first screen so that no screen is rewritten.
+- **Decision:**
+  1. One web application in `apps/web`: Next.js 16 App Router with TypeScript, its own `package.json` and lockfile, separate from the repository root's tooling.
+  2. Components are shadcn/ui on Radix primitives (style `radix-nova`, RTL on), copied into `apps/web/src/components/ui`; Tailwind CSS 4.
+  3. Languages by next-intl: Arabic is the default and is right to left, English is the second; the browser language never overrides the default; an unknown locale is not found.
+  4. Forms are react-hook-form with zod and tables are TanStack Table, each added with the first screen that needs it.
+  5. Every dependency is pinned exactly and the lockfile is the one version authority (`npm ci`).
+  6. The app check profile: build, lint, typecheck and Playwright end-to-end with axe (WCAG 2.0, 2.1 and 2.2, A and AA) in `.github/workflows/web-ci.yml`; "logged in but not permitted" and tenant-B tests join with the first authenticated screen.
+  7. The user interface holds no authority. Every permission and tenant limit stays in the database (RLS, RPC checks), and no client-side service key exists.
+  8. Hosting is Vercel Pro in fra1, beside Primary in eu-central-1, chosen only: nothing is deployed and no cost is incurred before FE-0's own release gate and the owner's cost approval.
+- **Why.** The official Supabase server-side guide targets Next.js; shadcn/ui has first-class RTL and keeps component code in the repository; Arabic first is the product's market; exact pins make a clean install reproducible.
+- **Alternatives rejected:**
+  - TanStack Start, the strongest framework alternative: younger and smaller ecosystem, no gain here.
+  - React Router 8, SvelteKit, Nuxt, Angular and Astro: no gain over Next.js, or they leave React, or they suit content sites.
+  - Mantine, the strongest kit alternative: a dependency rather than repository code. Ant Design, MUI and HeroUI: heavier or weaker RTL.
+  - Self-hosting on a server: more machine work for the owner.
+- **Consequences:**
+  - `apps/web` has its own checks; the database suites are unchanged and stay the authority.
+  - A browser language that is not Arabic still lands on Arabic until the user switches.
+- **Constraints on future work:**
+  - Never move a permission or tenant check into the user interface, and never ship a service key to the browser.
+  - Never add a dependency without an exact pin and the lockfile.
+- **Evidence basis:** PROVEN locally on Windows before the Draft: build, lint and typecheck exit 0, and 22 end-to-end tests pass at 390 px and 1280 px in both locales. UNPROVEN until it runs: the hosted workflow.
+- **Class:** architecture / user interface. **Basis:** owner-approved (2026-11-28); system-derived (`SPEC-342`).
+- **Related:** OD-9 · `B6-EXIT` · `ENABLE-CLIENT-WRITES` · APP-1 · `apps/web/README.md`.
+- **Revisit trigger:** any of
+  - the owner declining the hosting cost;
+  - a Next.js major release that breaks the App Router model;
+  - an accessibility or RTL need the kit cannot meet.
+
 ## Programme lesson numbering (resolved 2026-08-31)
 
 Migrations `202607058200`, `202607058400` and `202607058600` cite **"LESSON 4"** and **"LESSON 6"** by ordinal, and no file in the repository defined the numbering — a citation a fresh reader could not resolve. The ordinals are retired in favour of the stable homes those rules already had:
