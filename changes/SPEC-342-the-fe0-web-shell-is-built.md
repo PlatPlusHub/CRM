@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -12575,6 +12575,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-11-29 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-342 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner words of 2026-11-28 approving FE-0 choices 1 to 6 if the agent and the constitution approve (owner-2026-11-28-fe0-yes-if-constitution-and-n8n-cancel.txt, SHA-256 E95BF32AE94FF62AB7707D03B6C9851478BFF3FD30B05FE9C8E296A75C89C34D), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 9C394EA92130907EA7DAD746C95144B7D026B6F86F4A6EBCAE045A63E1E1C0B6, Git blob 6630aaaf4848a88bbeda684dd1548d5a27bddc38, CRM baseline 3bd6594 (SPEC-341 Complete, released). Adds the FE-0 web shell (Next.js App Router, shadcn/ui on Radix, next-intl Arabic first), its web check workflow and ADR-0032; no sign-in, no data access, no client key, no hosting, no migration, no Primary write. Native isolated Approve c3ffbb4 and implement d8836e1 passed (27 committed blobs verified), the product criterion checks on the sandbox tree passed 35 of 35, every Additional Verification line passed on that tree, and the native repository consistency on the sandbox final tree is CLEAN (sandbox-final-consistency.log SHA-256 ec72282abf3d79bee0f6fb7985aa81ca59e6e4c465d41bf7402f23a797d36396). Gate 1 only. Immediately before allocation the hash, the Draft blob 6630aaaf4848a88bbeda684dd1548d5a27bddc38, all 2 source anchors, the baseline HEAD 3bd6594bcca3b2bc27c65ff8ca790f988aa6820c against refreshed origin/main 3bd6594bcca3b2bc27c65ff8ca790f988aa6820c and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as df81d32. No implementation performed before this transition.
 
 ## Review Gate
 
