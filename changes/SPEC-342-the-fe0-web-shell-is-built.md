@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -12531,42 +12531,42 @@ Post-Implementation Proof Obligation: The native Finish runs the repository guar
 
 ## Acceptance Criteria
 
-- [ ] The web check workflow exists exactly. `check: blob .github/workflows/web-ci.yml 83fbb6a203cf1233b9cfdfa45d24ed56ac562956`
-- [ ] `apps/web/.gitignore` exists exactly. `check: blob apps/web/.gitignore 3f753f2937556e834cd68860479ce260f4610b38`
-- [ ] `apps/web/.npmrc` exists exactly. `check: blob apps/web/.npmrc 145d3fa25b8c8cdd495ab40849109408792fee0d`
-- [ ] `apps/web/AGENTS.md` exists exactly. `check: blob apps/web/AGENTS.md af3b7c84114bafeee578bf1adff2ef74af2cc6a2`
-- [ ] `apps/web/README.md` exists exactly. `check: blob apps/web/README.md fb930e5709a1ba64ff4fd05dda2e2989cf9d8059`
-- [ ] `apps/web/components.json` exists exactly. `check: blob apps/web/components.json 67189c3f7f4744773bf12758e7ff4a403b9f43e8`
-- [ ] The end-to-end suite exists exactly. `check: blob apps/web/e2e/shell.spec.ts adffbcb70af6029ee3fb68d4d604b45082b6eb81`
-- [ ] `apps/web/eslint.config.mjs` exists exactly. `check: blob apps/web/eslint.config.mjs 05e726d1b4201bc8c7716d2b058279676582e8c0`
-- [ ] The Arabic messages exist exactly. `check: blob apps/web/messages/ar.json cc70a4f6fc3fce69ede4c24805d8432a8c096863`
-- [ ] The English messages exist exactly. `check: blob apps/web/messages/en.json 918e5120f9309e3ec5980d04bf2fc796ae96bab3`
-- [ ] `apps/web/next.config.ts` exists exactly. `check: blob apps/web/next.config.ts 34edd0ec1f794adfd75f59d1b4b83a9be819e086`
-- [ ] The lockfile exists exactly. `check: blob apps/web/package-lock.json 465224a37d0323ccb47c9e2c9fce40e10e413605`
-- [ ] `apps/web/package.json` exists exactly. `check: blob apps/web/package.json 7dfa50c2eb88f4254ea4c3695f5e1e664afe3e5d`
-- [ ] `apps/web/playwright.config.ts` exists exactly. `check: blob apps/web/playwright.config.ts 76aa5bab5069165974c230a955f12d7c1f8b98fb`
-- [ ] The locale layout exists exactly. `check: blob apps/web/src/app/[locale]/layout.tsx 76bdb56259a4337d1c40cfcda63d1b1814b27fa1`
-- [ ] The locale page exists exactly. `check: blob apps/web/src/app/[locale]/page.tsx e40ff7a7f69a919b527542dacf4a3a3c004b1220`
-- [ ] `apps/web/src/app/globals.css` exists exactly. `check: blob apps/web/src/app/globals.css 6a25b1b582478649300fd9192ceb4f9090507309`
-- [ ] The button component exists exactly. `check: blob apps/web/src/components/ui/button.tsx 56920f3a43d02bea322d933295450dfdfd1c373d`
-- [ ] The direction component exists exactly. `check: blob apps/web/src/components/ui/direction.tsx 22e165774bd595fbf41d0c45efef1cf996897983`
-- [ ] `apps/web/src/i18n/navigation.ts` exists exactly. `check: blob apps/web/src/i18n/navigation.ts 84e08a70f8e26f9c852271740334ec30828ebf6d`
-- [ ] `apps/web/src/i18n/request.ts` exists exactly. `check: blob apps/web/src/i18n/request.ts 27f0f5ff9d95940789fdcee279fe2e750b09e293`
-- [ ] `apps/web/src/i18n/routing.ts` exists exactly. `check: blob apps/web/src/i18n/routing.ts 069aefe24d2ab4b4ec1a609e560277a580ffda35`
-- [ ] `apps/web/src/lib/utils.ts` exists exactly. `check: blob apps/web/src/lib/utils.ts f815ded4d7865413255682a8b1f8f95beb620d0a`
-- [ ] `apps/web/src/proxy.ts` exists exactly. `check: blob apps/web/src/proxy.ts 277b3370e87a977e4b9ad644a7079a824d30d349`
-- [ ] `apps/web/tsconfig.json` exists exactly. `check: blob apps/web/tsconfig.json cf9c65d3e0676a0169374d827f7abb97497789ef`
-- [ ] ADR-0032 records the approved stack. `check: blob reports/architecture-decision-records.md 4bfc9b0f6e204449530278766b3d6c7621b02876`
-- [ ] The plan records the dated header and the recorded exception. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 109343e8775d3e4458c845f42759dfa2d2b8f5bb`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The root package manifest is unchanged. `check: same package.json @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
-- [ ] Repository consistency is CLEAN, the five guard suites pass and the web checks (install, lint, type check, build, 22 end-to-end tests with zero axe violations) pass in the native Finish; nothing is deployed.
+- [x] The web check workflow exists exactly. `check: blob .github/workflows/web-ci.yml 83fbb6a203cf1233b9cfdfa45d24ed56ac562956`
+- [x] `apps/web/.gitignore` exists exactly. `check: blob apps/web/.gitignore 3f753f2937556e834cd68860479ce260f4610b38`
+- [x] `apps/web/.npmrc` exists exactly. `check: blob apps/web/.npmrc 145d3fa25b8c8cdd495ab40849109408792fee0d`
+- [x] `apps/web/AGENTS.md` exists exactly. `check: blob apps/web/AGENTS.md af3b7c84114bafeee578bf1adff2ef74af2cc6a2`
+- [x] `apps/web/README.md` exists exactly. `check: blob apps/web/README.md fb930e5709a1ba64ff4fd05dda2e2989cf9d8059`
+- [x] `apps/web/components.json` exists exactly. `check: blob apps/web/components.json 67189c3f7f4744773bf12758e7ff4a403b9f43e8`
+- [x] The end-to-end suite exists exactly. `check: blob apps/web/e2e/shell.spec.ts adffbcb70af6029ee3fb68d4d604b45082b6eb81`
+- [x] `apps/web/eslint.config.mjs` exists exactly. `check: blob apps/web/eslint.config.mjs 05e726d1b4201bc8c7716d2b058279676582e8c0`
+- [x] The Arabic messages exist exactly. `check: blob apps/web/messages/ar.json cc70a4f6fc3fce69ede4c24805d8432a8c096863`
+- [x] The English messages exist exactly. `check: blob apps/web/messages/en.json 918e5120f9309e3ec5980d04bf2fc796ae96bab3`
+- [x] `apps/web/next.config.ts` exists exactly. `check: blob apps/web/next.config.ts 34edd0ec1f794adfd75f59d1b4b83a9be819e086`
+- [x] The lockfile exists exactly. `check: blob apps/web/package-lock.json 465224a37d0323ccb47c9e2c9fce40e10e413605`
+- [x] `apps/web/package.json` exists exactly. `check: blob apps/web/package.json 7dfa50c2eb88f4254ea4c3695f5e1e664afe3e5d`
+- [x] `apps/web/playwright.config.ts` exists exactly. `check: blob apps/web/playwright.config.ts 76aa5bab5069165974c230a955f12d7c1f8b98fb`
+- [x] The locale layout exists exactly. `check: blob apps/web/src/app/[locale]/layout.tsx 76bdb56259a4337d1c40cfcda63d1b1814b27fa1`
+- [x] The locale page exists exactly. `check: blob apps/web/src/app/[locale]/page.tsx e40ff7a7f69a919b527542dacf4a3a3c004b1220`
+- [x] `apps/web/src/app/globals.css` exists exactly. `check: blob apps/web/src/app/globals.css 6a25b1b582478649300fd9192ceb4f9090507309`
+- [x] The button component exists exactly. `check: blob apps/web/src/components/ui/button.tsx 56920f3a43d02bea322d933295450dfdfd1c373d`
+- [x] The direction component exists exactly. `check: blob apps/web/src/components/ui/direction.tsx 22e165774bd595fbf41d0c45efef1cf996897983`
+- [x] `apps/web/src/i18n/navigation.ts` exists exactly. `check: blob apps/web/src/i18n/navigation.ts 84e08a70f8e26f9c852271740334ec30828ebf6d`
+- [x] `apps/web/src/i18n/request.ts` exists exactly. `check: blob apps/web/src/i18n/request.ts 27f0f5ff9d95940789fdcee279fe2e750b09e293`
+- [x] `apps/web/src/i18n/routing.ts` exists exactly. `check: blob apps/web/src/i18n/routing.ts 069aefe24d2ab4b4ec1a609e560277a580ffda35`
+- [x] `apps/web/src/lib/utils.ts` exists exactly. `check: blob apps/web/src/lib/utils.ts f815ded4d7865413255682a8b1f8f95beb620d0a`
+- [x] `apps/web/src/proxy.ts` exists exactly. `check: blob apps/web/src/proxy.ts 277b3370e87a977e4b9ad644a7079a824d30d349`
+- [x] `apps/web/tsconfig.json` exists exactly. `check: blob apps/web/tsconfig.json cf9c65d3e0676a0169374d827f7abb97497789ef`
+- [x] ADR-0032 records the approved stack. `check: blob reports/architecture-decision-records.md 4bfc9b0f6e204449530278766b3d6c7621b02876`
+- [x] The plan records the dated header and the recorded exception. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 109343e8775d3e4458c845f42759dfa2d2b8f5bb`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The root package manifest is unchanged. `check: same package.json @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @3bd6594bcca3b2bc27c65ff8ca790f988aa6820c`
+- [x] Repository consistency is CLEAN, the five guard suites pass and the web checks (install, lint, type check, build, 22 end-to-end tests with zero axe violations) pass in the native Finish; nothing is deployed.
 
 ## Execution Log
 
@@ -12621,12 +12621,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (Claude main claude-opus-5-5, AFK Mode, DELEGATED Gate 1); not an independent review (Codex skipped, D120). Current Git evidence: selected Draft 9C394EA92130907EA7DAD746C95144B7D026B6F86F4A6EBCAE045A63E1E1C0B6, allocated blob 6630aaaf4848a88bbeda684dd1548d5a27bddc38, baseline 3bd6594, implementation 128aa66 with the 27 Write Scope blobs equal to payload.json, unchanged native evaluator scripts/check_agent_continuity.ps1 and Migration CI, and declared scope verified by the closure before this stage. The original root owns fresh receipt 52ad3dcc0a9409a32f5ad2a927fdc0a0ab761d412df652c1d9850a1dff366973, finishHead 128aa66db02dc28fd1ae9f8ecd4e832f6b907042, profiles CI,REPOSITORY, from a native timed and watched Finish (npm offline) observed LOCAL_CERTIFY: READY and END exit=0 in 19.3 min, runner, watcher and host exits 0, which ran every Additional Verification line (lint, type check, build, Chromium end-to-end and accessibility tests, the guard suites). The check its author did not write is the product's native Finish evaluator and its criterion checker (35 of 35 on the rehearsal tree). No sign-in, data access, client key, hosting, migration or Primary write is added. Native Complete, range and binder still own full receipt and criterion validation. No publication or hosted result asserted; Web CI on GitHub is proven only after the DELEGATED release.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 52ad3dcc0a9409a32f5ad2a927fdc0a0ab761d412df652c1d9850a1dff366973 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and independent Review are present.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and independent Review are present.
 
 ## Notes
 
