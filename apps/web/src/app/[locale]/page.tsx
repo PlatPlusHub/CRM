@@ -15,6 +15,9 @@ export default function Home({ params }: PageProps<"/[locale]">) {
       <Link href="/" locale={locale === "ar" ? "en" : "ar"} className={buttonVariants()}>
         {t("switch")}
       </Link>
+      <Link href="/sign-in" className={buttonVariants({ variant: "outline" })}>
+        {t("signIn")}
+      </Link>
     </main>
   );
 }

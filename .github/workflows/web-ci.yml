@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "apps/web/**"
+      - "supabase/**"
       - ".github/workflows/web-ci.yml"
   pull_request:
     paths:
       - "apps/web/**"
+      - "supabase/**"
       - ".github/workflows/web-ci.yml"
 
 permissions:
@@ -29,11 +31,29 @@ jobs:
         run: npm run lint
       - name: Type check
         run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Unused files, exports and dependencies
+        run: npm run knip
+      # Sign-in, TOTP and data reads are tested against the local Supabase stack only, started with the
+      # lockfile's CLI exactly as Migration CI does. Services the web app never calls are left out.
+      - name: Install the pinned Supabase CLI
+        working-directory: .
+        run: npm ci --no-audit --no-fund
+      - name: Start the local Supabase stack
+        working-directory: .
+        run: node_modules/.bin/supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,mailpit
+      - name: Point the app at the local stack
+        run: npm run env:local
       - name: Build
         run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Arabic RTL and English, 390 px and desktop, axe WCAG A/AA
+      - name: Sign-in, TOTP and tenancy, Arabic RTL and English, 390 px and desktop, axe WCAG A/AA
         env:
           CI: "true"
         run: npm run test:e2e
+      - name: Stop the local Supabase stack
+        if: always()
+        working-directory: .
+        run: node_modules/.bin/supabase stop || true

@@ -1,1 +1,55 @@
-{ "Home": { "title": "ORVION", "subtitle": "Customer management", "switch": "العربية" } }
+{
+  "Home": {
+    "title": "ORVION",
+    "subtitle": "Customer management",
+    "switch": "العربية",
+    "signIn": "Sign in"
+  },
+  "SignIn": {
+    "title": "Sign in to ORVION",
+    "description": "Use the email and password your administrator gave you.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "pending": "Signing in…",
+    "error": "The email or password is not correct."
+  },
+  "Mfa": {
+    "enrollTitle": "Set up two-step verification",
+    "enrollDescription": "Your role needs an authenticator app. Scan the code, then enter the 6-digit code it shows.",
+    "start": "Set up authenticator",
+    "starting": "Preparing…",
+    "qrAlt": "QR code for your authenticator app",
+    "secret": "Or enter this key by hand",
+    "challengeTitle": "Two-step verification",
+    "challengeDescription": "Enter the 6-digit code from your authenticator app.",
+    "code": "6-digit code",
+    "confirm": "Confirm",
+    "verify": "Verify",
+    "pending": "Checking…",
+    "errorCode": "That code is not valid. Wait for the next code and try again.",
+    "errorFailed": "Something went wrong. Sign in again and retry."
+  },
+  "App": {
+    "title": "Workspace",
+    "signOut": "Sign out",
+    "loading": "Loading your workspace…",
+    "greeting": "Welcome, {name}",
+    "modules": "Your modules",
+    "modulesEmpty": "Your role has no modules yet. Ask your administrator for access.",
+    "permissions": "{count, plural, one {# permission} other {# permissions}}",
+    "noMembership": "This account has no active membership in any company.",
+    "memberships": "Your companies",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "Modules": {
+    "CRM": "Customers and leads",
+    "Booking": "Bookings",
+    "Documents": "Travel documents",
+    "Finance": "Finance",
+    "Marketing": "Marketing",
+    "Organization": "Organization",
+    "Subscription": "Subscription"
+  }
+}

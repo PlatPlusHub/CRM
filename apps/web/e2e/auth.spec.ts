@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
+import { expectAccessible, freshCode, signIn } from "./support";
+
+const messages = { ar, en } as const;
+const labels = (locale: keyof typeof messages) => messages[locale].SignIn;
+const email = (who: "owner" | "employee" | "other") => accountEmail(test.info().project.name, who);
+
+test("a signed-out visitor is sent to sign in", async ({ page }) => {
+  await page.goto("/en/app");
+  await expect(page).toHaveURL(/\/en\/sign-in$/);
+});
+
+for (const locale of ["ar", "en"] as const) {
+  test(`${locale}: sign-in is accessible and refuses a wrong password with one generic message`, async ({ page }) => {
+    await page.goto(`/${locale}/sign-in`);
+    await expectAccessible(page);
+    await signIn(page, locale, email("employee"), labels(locale), "not-the-password");
+    await expect(page.locator('[data-slot="alert"]')).toHaveText(messages[locale].SignIn.error);
+    await signIn(page, locale, "nobody@fe1.test", labels(locale), "not-the-password");
+    await expect(page.locator('[data-slot="alert"]')).toHaveText(messages[locale].SignIn.error);
+    await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`));
+  });
+}
+
+test("an employee lands on their modules without TOTP and sees no Finance or Organization", async ({ page }) => {
+  await signIn(page, "en", email("employee"), labels("en"));
+  await expect(page).toHaveURL(/\/en\/app$/);
+  await expect(page.getByTestId("tenant-name")).toHaveText(TENANTS.a.name);
+  const modules = page.getByTestId("modules");
+  for (const m of ["CRM", "Booking", "Documents"]) await expect(modules.locator(`[data-module="${m}"]`)).toBeVisible();
+  for (const m of ["Finance", "Organization", "Subscription"]) await expect(modules.locator(`[data-module="${m}"]`)).toHaveCount(0);
+  await expectAccessible(page);
+  await page.goto("/ar/app");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { level: 3, name: ar.Modules.CRM })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("another company's employee sees only their own company", async ({ page }) => {
+  await signIn(page, "en", email("other"), labels("en"));
+  await expect(page).toHaveURL(/\/en\/app$/);
+  await expect(page.getByTestId("tenant-name")).toHaveText(TENANTS.b.name);
+  await expect(page.getByText(TENANTS.a.name)).toHaveCount(0);
+});
+
+test("an owner must enrol TOTP, is challenged on the next sign-in, and then sees Finance and Organization", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, "en", email("owner"), labels("en"));
+  await expect(page).toHaveURL(/\/en\/mfa$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.Mfa.enrollTitle);
+
+  // aal1 cannot reach the workspace by typing its address.
+  await page.goto("/en/app");
+  await expect(page).toHaveURL(/\/en\/mfa$/);
+
+  await page.getByRole("button", { name: en.Mfa.start }).click();
+  const secret = await page.getByTestId("totp-secret").inputValue();
+  await expectAccessible(page);
+
+  await page.getByLabel(en.Mfa.code).fill("000000");
+  await page.getByRole("button", { name: en.Mfa.confirm }).click();
+  await expect(page.locator('[data-slot="alert"]')).toHaveText(en.Mfa.errorCode);
+
+  const first = await freshCode(secret);
+  await page.getByLabel(en.Mfa.code).fill(first.code);
+  await page.getByRole("button", { name: en.Mfa.confirm }).click();
+  await expect(page).toHaveURL(/\/en\/app$/);
+  const modules = page.getByTestId("modules");
+  for (const m of ["CRM", "Finance", "Organization"]) await expect(modules.locator(`[data-module="${m}"]`)).toBeVisible();
+
+  await page.getByRole("button", { name: en.App.signOut }).click();
+  await expect(page).toHaveURL(/\/en\/sign-in$/);
+
+  await signIn(page, "ar", email("owner"), labels("ar"));
+  await expect(page).toHaveURL(/\/ar\/mfa$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ar.Mfa.challengeTitle);
+  await expectAccessible(page);
+  const second = await freshCode(secret, first.step);
+  await page.getByLabel(ar.Mfa.code).fill(second.code);
+  await page.getByRole("button", { name: ar.Mfa.verify }).click();
+  await expect(page).toHaveURL(/\/ar\/app$/);
+  await expect(page.getByTestId("tenant-name")).toHaveText(TENANTS.a.name);
+  await expect(modules.locator('[data-module="Finance"]')).toBeVisible();
+});
+

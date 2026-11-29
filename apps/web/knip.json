@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.mjs", "e2e/**/*.ts"],
+  "ignore": ["src/lib/database.types.ts"],
+  "ignoreBinaries": ["supabase"],
+  "ignoreIssues": {
+    "src/components/ui/**": ["exports"],
+    "src/i18n/navigation.ts": ["exports"],
+    "src/lib/utils.ts": ["files"]
+  }
+}

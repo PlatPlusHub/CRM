@@ -4,6 +4,8 @@ const port = 3100;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Seeds the local stack (supabase start, then npm run env:local before the build).
+  globalSetup: "./e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],
