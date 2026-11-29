@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -3301,6 +3301,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-11-29 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-344 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner words of 2026-11-29 approving FE-1 including data reads on the local stack only and delegating the frontend to a local prototype (owner-2026-11-29-fe1-approved-frontend-ownership.txt, SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words approving FE-3 writes once FE-2 is completed and released (owner-2026-11-29-fe3-writes-approved-adversarial-assessment.txt, SHA-256 80709c73724555176cf1b819f066897c8ca3d1de5d25a0d913a47321b3a4f290), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 9DD832A2632C18C166206D15446E988B793B9FD19F55453840D3B7C0C318653B, Git blob a296ca2d7585e7cb4901ff2d26fcec506ef1fc31, CRM baseline c0030aa (SPEC-343 Complete, released). Adds the FE-2 read journeys (customer search, Customer 360, lead inbox and lead detail) under the existing RLS on the local stack, bounded parameters, a per-page Auth check and a 10 s Supabase timeout; no client write, no migration, no new dependency, no hosting, no production key, no Primary write. Native isolated Approve ad7f28b and implement 5b98ef4 passed (34 committed blobs verified), the product criterion checks on the sandbox tree passed 45 of 45, every Additional Verification line passed on that tree (unit 20 of 20, e2e 60 of 60, guard suites all 0 failed), and the native repository consistency on the sandbox final tree is CLEAN (sandbox-final-consistency.log SHA-256 A87321917EA4DB054DDD03E4A4FF04219D1238C744F6150738A67208FC4E10A6). Gate 1 only. Immediately before allocation the hash, the Draft blob a296ca2d7585e7cb4901ff2d26fcec506ef1fc31, all 12 source anchors, the baseline HEAD c0030aa80e79180faf099b71cc49b08dca0612ca against refreshed origin/main c0030aa80e79180faf099b71cc49b08dca0612ca and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 37ff5f5. No implementation performed before this transition.
 
 ## Review Gate
 
