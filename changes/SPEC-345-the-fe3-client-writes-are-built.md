@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -3168,6 +3168,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-11-29 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-345 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner words approving FE-3 client writes on the local test stack once FE-2 is released (owner-2026-11-29-fe3-writes-approved-adversarial-assessment.txt, SHA-256 80709C73724555176CF1B819F066897C8CA3D1DE5D25A0D913A47321B3A4F290), the owner Gate 2 words for SPEC-345 on the exact frozen Draft bytes (owner-2026-11-29-fe3-gate2-spec345-approved.txt, SHA-256 BDE37E41FD00F935F85BF683F84D8A67933DC0A66FABA5FD23F394D3D88E8629), the owner words to complete the approved lifecycle and release FE-3 (owner-2026-11-29-fe3-then-roadmap-codex-local-start.txt, SHA-256 D60D1341B9637676061004B9B8E2F9F045A9E1E58541165A708364517DFD7271), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 359067CB6754CF2601C7C3BD6D585C4725E5CCF8E0857702F658900FE4997F9E, Git blob 107e174a4f98632868c09ac7c566022ca16cfd29, CRM baseline f8fac95 (SPEC-344 Complete, released). Native isolated Approve 5c284ff passed with 22 source anchors, literal Steps 1-33 matched (33 files, 0 mismatches), the product criterion checks on the rehearsal tree passed 44 of 44, and the isolated implement commit was refused only by RECOVER-1 for the two undeployed migrations (sandbox-implement-consistency.log SHA-256 95B76B84037F3F8849EF559DAC433AB8D1138AE4E5A5AC5DDBE2F59ADFC1DF1A). This record is Gate 1 only. Gate 2 is the owner's own SPEC-345 approval and still depends on the exact artifact, a fresh Primary read, readiness and recovery. Immediately before allocation the hash, the Draft blob 107e174a4f98632868c09ac7c566022ca16cfd29, all 22 source anchors, the baseline HEAD f8fac95cfe773cbfbee729e35f32153edc07e775 against refreshed origin/main f8fac95cfe773cbfbee729e35f32153edc07e775 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 4ff62e8. No implementation performed before this transition.
 
 ## Review Gate
 
