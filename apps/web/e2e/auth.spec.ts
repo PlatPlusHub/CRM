@@ -84,5 +84,16 @@ test("an owner must enrol TOTP, is challenged on the next sign-in, and then sees
   await expect(page).toHaveURL(/\/ar\/app$/);
   await expect(page.getByTestId("tenant-name")).toHaveText(TENANTS.a.name);
   await expect(modules.locator('[data-module="Finance"]')).toBeVisible();
+
+  // At aal2 the owner reads what RLS hides from the employee (crm.spec.ts): the Visa lead, the confidential note, credit.
+  await page.goto("/en/app/leads?status=all");
+  await expect(page.getByTestId("lead-row")).toHaveCount(6);
+  await expect(page.getByText("Schengen visa for a family of 3")).toBeVisible();
+  await page.goto("/en/app/customers?q=elsayed");
+  await page.getByTestId("customer-row").getByRole("link", { name: "Mona El-Sayed" }).click();
+  await expect(page.getByTestId("note")).toHaveCount(2);
+  await expect(page.getByTestId("credit")).toBeVisible();
+  await expect(page.getByTestId("credit")).toContainText("50,000");
+  await expectAccessible(page);
 });
 

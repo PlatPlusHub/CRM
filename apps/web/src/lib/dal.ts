@@ -1,4 +1,5 @@
 import "server-only";
+import { isAuthApiError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
 import { type AssuranceLevel, isHighRisk, type MfaStep, mfaStep } from "@/lib/mfa";
@@ -9,12 +10,20 @@ import { createClient } from "@/lib/supabase/server";
  * user, so RLS and the SECURITY DEFINER read functions decide what comes back; the interface only reflects it.
  */
 
-/** Verifies the session JWT (getClaims checks the signature), once per request. */
+/**
+ * The session, once per request. getClaims checks the JWT signature but not revocation: after a sign-out the JWT stays
+ * valid until it expires. getUser asks the Auth server, so a revoked session counts as signed out (a missing session
+ * makes the client drop it, and every later read would fail). Any other Auth failure is an error, never a sign-in.
+ */
 export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims) return null;
-  return { supabase, authUserId: data.claims.sub, claims: data.claims };
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (isAuthSessionMissingError(authError) || (isAuthApiError(authError) && [401, 403].includes(authError.status))) return null;
+  if (authError || !auth.user) throw new Error("Could not verify the session");
+  if (auth.user.id !== data.claims.sub) return null;
+  return { supabase, authUserId: data.claims.sub, claims: data.claims, user: auth.user };
 });
 
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
@@ -52,12 +61,11 @@ export const getMfaState = cache(async (): Promise<{ step: MfaStep; highRisk: bo
   if (!session) return { step: "ok", highRisk: false };
   const staff = await getStaff();
   const highRisk = staff ? isHighRisk(activeRoleCodes(staff)) : false;
-  // The current level is the verified JWT's aal claim. Whether a verified factor exists comes from the Auth server
-  // (listFactors calls getUser), never from the user object stored in the cookie.
+  // The current level is the verified JWT's aal claim. Whether a verified factor exists comes from the user getSession
+  // read from the Auth server (what listFactors reads), never from the user object stored in the cookie.
   const currentLevel = (session.claims.aal ?? null) as AssuranceLevel;
-  const { data, error } = await session.supabase.auth.mfa.listFactors();
-  // Fail closed: when the factors cannot be read, assume none is verified.
-  const nextLevel: AssuranceLevel = !error && data.totp.length > 0 ? "aal2" : currentLevel;
+  const verifiedTotp = (session.user.factors ?? []).some((f) => f.factor_type === "totp" && f.status === "verified");
+  const nextLevel: AssuranceLevel = verifiedTotp ? "aal2" : currentLevel;
   return { step: mfaStep({ highRisk, currentLevel, nextLevel }), highRisk };
 });
 

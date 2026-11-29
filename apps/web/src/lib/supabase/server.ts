@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { supabaseEnv } from "@/lib/env";
+import { timedFetch } from "@/lib/supabase/fetch";
 
 /** A per-request Supabase client acting as the signed-in user; RLS decides every row it sees. */
 export async function createClient() {
@@ -12,6 +13,7 @@ export async function createClient() {
   await connection();
   const { url, key } = supabaseEnv();
   return createServerClient<Database>(url, key, {
+    global: { fetch: timedFetch },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {
