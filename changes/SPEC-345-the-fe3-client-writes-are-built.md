@@ -3,10 +3,10 @@
 ## Status
 
 [ ] Draft
-[x] Approved
+[ ] Approved
 [ ] In Progress
 [ ] Complete
-[ ] Cancelled
+[x] Cancelled
 
 ## Objective
 
@@ -3173,6 +3173,13 @@ None.
 ### 2026-11-29 — Gate 1 approval recorded
 
 DELEGATED Original Gate 1 for CRM SPEC-345 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner words approving FE-3 client writes on the local test stack once FE-2 is released (owner-2026-11-29-fe3-writes-approved-adversarial-assessment.txt, SHA-256 80709C73724555176CF1B819F066897C8CA3D1DE5D25A0D913A47321B3A4F290), the owner Gate 2 words for SPEC-345 on the exact frozen Draft bytes (owner-2026-11-29-fe3-gate2-spec345-approved.txt, SHA-256 BDE37E41FD00F935F85BF683F84D8A67933DC0A66FABA5FD23F394D3D88E8629), the owner words to complete the approved lifecycle and release FE-3 (owner-2026-11-29-fe3-then-roadmap-codex-local-start.txt, SHA-256 D60D1341B9637676061004B9B8E2F9F045A9E1E58541165A708364517DFD7271), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 359067CB6754CF2601C7C3BD6D585C4725E5CCF8E0857702F658900FE4997F9E, Git blob 107e174a4f98632868c09ac7c566022ca16cfd29, CRM baseline f8fac95 (SPEC-344 Complete, released). Native isolated Approve 5c284ff passed with 22 source anchors, literal Steps 1-33 matched (33 files, 0 mismatches), the product criterion checks on the rehearsal tree passed 44 of 44, and the isolated implement commit was refused only by RECOVER-1 for the two undeployed migrations (sandbox-implement-consistency.log SHA-256 95B76B84037F3F8849EF559DAC433AB8D1138AE4E5A5AC5DDBE2F59ADFC1DF1A). This record is Gate 1 only. Gate 2 is the owner's own SPEC-345 approval and still depends on the exact artifact, a fresh Primary read, readiness and recovery. Immediately before allocation the hash, the Draft blob 107e174a4f98632868c09ac7c566022ca16cfd29, all 22 source anchors, the baseline HEAD f8fac95cfe773cbfbee729e35f32153edc07e775 against refreshed origin/main f8fac95cfe773cbfbee729e35f32153edc07e775 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 4ff62e8. No implementation performed before this transition.
+
+### 2026-11-30 — Cancelled (DELEGATED owner command)
+
+- **Authority.** The owner's AFK Mode (Workbench `data/records/batch6/owner-words/owner-2026-11-23-modes-any-session.txt`, SHA-256 `FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73`) and the owner's words to complete the approved lifecycle and release FE-3 (Workbench `data/records/batch6/owner-words/owner-2026-11-29-fe3-then-roadmap-codex-local-start.txt`, SHA-256 `D60D1341B9637676061004B9B8E2F9F045A9E1E58541165A708364517DFD7271`), with the constitution deciding in the owner's absence (`data/records/WS-046/owner-words/owner-2026-11-21-constitution-decides-in-my-absence.txt`, SHA-256 `DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0`). The question "Cancel and carry it by one successor whose Write Scope and Steps also move `scripts/verify_database.sql` to 79 public tables?" was answered yes by the constitution and recorded as DELEGATED, never as typed by the owner (Workbench `data/records/batch6/fe3/draft/DELEGATED-CANCEL.md`). `Approved → Cancelled` is a human-only transition (`CR_LIFECYCLE.md` §4); this commit records that delegated command, as SPEC-339 (78c71bd) and SPEC-323 (065155b) did.
+- **Why.** Original readiness on 97deee5 with the 33 payload files applied passed pgTAP A and B (200 files, 4018 tests) and HTTP 35/0, then the DATABASE smoke `scripts/verify_database.sql` failed only CHECK 2, "expected 78 public tables, found 79" (END exit=3). Migration `20261129100000` adds one public table, and this contract never names `scripts/verify_database.sql` in Write Scope or Steps, so its Finish cannot pass the smoke and no frozen line may be changed. An unchanged rerun would fail the same way.
+- **What stands.** Nothing was implemented or deployed: the 33 payload files were applied to the working tree, preserved blob-equal in Workbench `data/records/batch6/fe3/draft/runtime/cancel-preserved`, and undone, so the tree equals the approval commit 97deee5. Primary `vrvtsxexkiiiivlkdxzp` was never written by this contract and Founder Secondary was never contacted. Nothing was pushed.
+- **What remains.** One successor contract carries the same 33 outputs and adds `scripts/verify_database.sql` with CHECK 2 at 79 and its notice at 79 tables, and names this file in its `Supersedes / Depends On`. The owner's Gate 2 words for this contract bind its Draft `359067CB6754CF2601C7C3BD6D585C4725E5CCF8E0857702F658900FE4997F9E` only. The manifest's Active Change Request becomes `None`, with `ai-map.json` regenerated by `scripts/generate-ai-map.ps1`.
 
 ## Review Gate
 
