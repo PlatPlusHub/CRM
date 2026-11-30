@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -3194,6 +3194,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-11-30 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-346 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner words approving FE-3 client writes on the local test stack once FE-2 is released (owner-2026-11-29-fe3-writes-approved-adversarial-assessment.txt, SHA-256 80709C73724555176CF1B819F066897C8CA3D1DE5D25A0D913A47321B3A4F290), the owner words to complete the approved lifecycle and release FE-3 (owner-2026-11-29-fe3-then-roadmap-codex-local-start.txt, SHA-256 D60D1341B9637676061004B9B8E2F9F045A9E1E58541165A708364517DFD7271), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 B0F517763BE3747DF62FB5CCC719A91FF1DFADCBF5BC9EF775A34C2CF81B5D41, Git blob decf725a817cb26428be93341f466d647aa92360, CRM baseline 5a57356 (the SPEC-345 Cancel commit, carried by Supersedes). Native isolated Approve a5b7189 passed with 23 source anchors, literal Steps matched (34 files, 0 mismatches), the product criterion checks on the rehearsal tree passed 45 of 45, and the isolated implement commit was refused only by RECOVER-1 for the two undeployed migrations (sandbox-implement-consistency.log SHA-256 53fb3673667f3a315ef56daba6dede2f56a176361ddd56c17639deba21899352). This record is Gate 1 only. The owner Gate 2 words for SPEC-345 bind Draft 359067CB only; Gate 2 for SPEC-346 is pending the owner's own words on this exact SHA-256, a fresh Primary read, readiness and recovery. Immediately before allocation the hash, the Draft blob decf725a817cb26428be93341f466d647aa92360, all 23 source anchors, the baseline HEAD 5a57356f26106e3173149b483c86f790a0a8fc8d against refreshed origin/main f8fac95cfe773cbfbee729e35f32153edc07e775 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 9ce691e. No implementation performed before this transition.
 
 ## Review Gate
 
