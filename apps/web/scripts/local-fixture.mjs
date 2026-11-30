@@ -1,4 +1,4 @@
-// The local world: two companies, their staff and their CRM records, on the local stack only. Idempotent: a rerun resets
+// The local world: three companies, their staff and their CRM records, on the local stack only. Idempotent: a rerun resets
 // each account's password and removes its TOTP factors, so every run starts from "not enrolled"; the CRM records are
 // written once, through the product's own RPCs, so every row passes the same checks, events and guards as the app's.
 //
@@ -10,6 +10,7 @@ import { psql, stackStatus } from "./local-stack.mjs";
 export const TENANTS = {
   a: { id: "fe1a0000-0000-0000-0000-000000000000", name: "Nile Travel", slug: "fe1-nile-travel" },
   b: { id: "fe1b0000-0000-0000-0000-000000000000", name: "Delta Tours", slug: "fe1-delta-tours" },
+  c: { id: "fe1c0000-0000-0000-0000-000000000000", name: "Sinai Trips", slug: "fe1-sinai-trips" },
 };
 
 /** owner: high risk, must enrol TOTP. employee: CRM, Booking and Documents only. other: an employee of the other company. */
@@ -19,27 +20,45 @@ export const ROLES = {
   other: { tenant: "b", role: "employee", name: "Laila Fathy" },
 };
 
+/**
+ * FE-3: the writers, all in the third company so the leads they create never change what the read tests count.
+ * seller: an employee (CREATE_LEAD, not ASSIGN_LEAD). manager: a department manager (both, no TOTP required).
+ * newcomer: an employee row an administrator created for this email that nobody has claimed (auth_user_id null).
+ */
+export const WRITERS = {
+  seller: { tenant: "c", role: "employee", name: "Nour Kamal" },
+  manager: { tenant: "c", role: "department_manager", name: "Hany Fouad" },
+  newcomer: { tenant: "c", role: "employee", name: "Dina Samir", unclaimed: true },
+};
+
 const SLOTS = ["demo", "mobile-390", "desktop"];
 
 /** A second department of Nile Travel's Cairo branch: its leads are outside the Sales employees' queue. */
 const VISA_DEPARTMENT = "fe1a0000-0000-0000-0000-0000000000d2";
+/** The same in Sinai Trips: a placement its Sales staff may not create leads in. */
+export const SINAI_VISA = "fe1c0000-0000-0000-0000-0000000000d2";
 const MARKER = "mona.elsayed@example.com";
 
-/** @param {string} slot @param {keyof typeof ROLES} who */
+const person = (who) => ROLES[who] ?? WRITERS[who];
+
+/** @param {string} slot @param {keyof typeof ROLES | keyof typeof WRITERS} who */
 export function accountEmail(slot, who) {
-  return slot === "demo" ? `${who}@fe1.test` : `${who}.${slot}@fe1.test`;
+  const domain = who in WRITERS ? "fe3.test" : "fe1.test";
+  return slot === "demo" ? `${who}@${domain}` : `${who}.${slot}@${domain}`;
 }
 
 function ids(slot, who) {
-  const n = (SLOTS.indexOf(slot) * 3 + Object.keys(ROLES).indexOf(who) + 1).toString(16).padStart(2, "0");
-  return { auth: `fe1e0000-0000-0000-0000-0000000000${n}`, staff: `fe150000-0000-0000-0000-0000000000${n}` };
+  const [group, p] = who in WRITERS ? [WRITERS, "fe3"] : [ROLES, "fe1"];
+  const n = (SLOTS.indexOf(slot) * 3 + Object.keys(group).indexOf(who) + 1).toString(16).padStart(2, "0");
+  return { auth: `${p}e0000-0000-0000-0000-0000000000${n}`, staff: `${p}50000-0000-0000-0000-0000000000${n}` };
 }
 
 function worldSql(accounts) {
   const t = Object.values(TENANTS);
   const branch = (k) => `fe1${k}0000-0000-0000-0000-0000000000b1`;
   const dept = (k) => `fe1${k}0000-0000-0000-0000-0000000000d1`;
-  const staff = accounts.map(({ slot, who }) => ({ ...ROLES[who], ...ids(slot, who), email: accountEmail(slot, who) }));
+  const staff = accounts.map(({ slot, who }) => ({ ...person(who), ...ids(slot, who), email: accountEmail(slot, who) }));
+  const unclaimed = staff.filter((s) => s.unclaimed).map((s) => `'${s.staff}'`);
   return `
 insert into public.tenants (id, name, slug, status) values
   ${t.map((x) => `('${x.id}', '${x.name}', '${x.slug}', 'active')`).join(",\n  ")}
@@ -53,11 +72,14 @@ insert into public.branches (id, tenant_id, name, slug) values
 on conflict do nothing;
 insert into public.departments (id, tenant_id, branch_id, department_type_code, name) values
   ${Object.entries(TENANTS).map(([k, x]) => `('${dept(k)}', '${x.id}', '${branch(k)}', 'sales', 'Sales')`).join(",\n  ")},
-  ('${VISA_DEPARTMENT}', '${TENANTS.a.id}', '${branch("a")}', 'operations', 'Visa')
+  ('${VISA_DEPARTMENT}', '${TENANTS.a.id}', '${branch("a")}', 'operations', 'Visa'),
+  ('${SINAI_VISA}', '${TENANTS.c.id}', '${branch("c")}', 'operations', 'Visa')
 on conflict do nothing;
 insert into public.users (id, tenant_id, full_name, email, is_active, auth_user_id) values
-  ${staff.map((s) => `('${s.staff}', '${TENANTS[s.tenant].id}', '${s.name}', '${s.email}', true, '${s.auth}')`).join(",\n  ")}
+  ${staff.map((s) => `('${s.staff}', '${TENANTS[s.tenant].id}', '${s.name}', '${s.email}', true, ${s.unclaimed ? "null" : `'${s.auth}'`})`).join(",\n  ")}
 on conflict do nothing;
+${unclaimed.length ? `-- Every run starts with the newcomer's membership unclaimed again, whatever the last run claimed.
+update public.users set auth_user_id = null where id in (${unclaimed.join(", ")}) and auth_user_id is not null;` : ""}
 insert into public.user_branch_assignments (tenant_id, user_id, branch_id, department_id, is_primary)
 select v.t, v.u, v.b, v.d, true from (values
   ${staff.map((s) => `('${TENANTS[s.tenant].id}'::uuid, '${s.staff}'::uuid, '${branch(s.tenant)}'::uuid, '${dept(s.tenant)}'::uuid)`).join(",\n  ")}
@@ -175,7 +197,7 @@ reset role;
 export async function seed({ slots, password }) {
   const { apiUrl, secretKey } = stackStatus();
   const admin = createClient(apiUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin;
-  const accounts = slots.flatMap((slot) => Object.keys(ROLES).map((who) => ({ slot, who })));
+  const accounts = slots.flatMap((slot) => [...Object.keys(ROLES), ...Object.keys(WRITERS)].map((who) => ({ slot, who })));
   for (const { slot, who } of accounts) {
     const { auth: id } = ids(slot, who);
     const email = accountEmail(slot, who);

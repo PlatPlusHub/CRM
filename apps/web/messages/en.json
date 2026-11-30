@@ -41,7 +41,12 @@
     "noMembership": "This account has no active membership in any company.",
     "memberships": "Your companies",
     "active": "Active",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "claim": "Join my company",
+    "claiming": "Checking…",
+    "claimHint": "If an administrator added this email to a company, join it here.",
+    "claimNone": "No company has added this email yet. Ask your administrator.",
+    "claimFailed": "Could not check right now. Try again."
   },
   "Modules": {
     "CRM": "Customers and leads",
@@ -262,7 +267,27 @@
       "lead_sla_warning": "Response time warning"
     },
     "closureReasonLabel": "Closure reason",
-    "unconvertible": "Amounts in {currencies} are not included: no exchange rate."
+    "unconvertible": "Amounts in {currencies} are not included: no exchange rate.",
+    "newLead": "New lead",
+    "write": {
+      "newLead": "New lead",
+      "createLead": "Create lead",
+      "logInteraction": "Log interaction",
+      "pending": "Saving…",
+      "choose": "Choose…",
+      "notSpecified": "Not specified",
+      "title": "Title",
+      "customerName": "Customer name",
+      "forCustomer": "For {name}",
+      "interactionType": "Interaction type",
+      "summary": "Summary",
+      "error": {
+        "invalid": "Some values were not accepted. Check the fields and try again.",
+        "denied": "You are not allowed to do this here.",
+        "conflict": "This form was already sent with different values. Reload the page to start a new one.",
+        "failed": "Could not save right now. Try again."
+      }
+    }
   },
   "Error": {
     "title": "Something went wrong",

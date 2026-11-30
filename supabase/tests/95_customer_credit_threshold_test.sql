@@ -254,8 +254,9 @@ select lives_ok(
      where id='95000000-0000-0000-0000-0000000000d1'$$,
   'CUST-3 (POSITIVE CONTROL): finance_manager, holding MANAGE_CUSTOMER_CREDIT but NOT CREATE_CUSTOMER, CAN set the ceiling at the table door');
 
+-- Read back through the credit door: since FE-3 `authenticated` holds no SELECT on the two credit columns.
 select is(
-  (select credit_limit_amount from public.customers where id='95000000-0000-0000-0000-0000000000d1'),
+  (select credit_limit_amount from public.customer_credit('95000000-0000-0000-0000-0000000000d1')),
   2000::numeric,
   '...and the value actually moved -- "it did not throw" is not evidence that a write occurred');
 

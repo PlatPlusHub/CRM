@@ -14,7 +14,8 @@ import { getSession } from "@/lib/dal";
 
 /**
  * CRM reads for FE-2. Like dal.ts, every read runs as the signed-in user: RLS, customer_credit's may_view and the
- * timeline functions decide what comes back, and the pages only show it. Nothing here writes.
+ * timeline functions decide what comes back, and the pages only show it. Nothing here writes: the FE-3 writes live in
+ * app/actions/crm.ts. The form options below are reads too; they offer choices, and the database still decides.
  */
 
 async function database() {
@@ -153,6 +154,63 @@ export const getLead = cache(async (id: string) => {
   const events = [...timeline.data].sort((a, b) => b.seq - a.seq);
   return { lead, interactions: interactions.data, timeline: events, actors: await actorNames(events.map((e) => e.actor_user_id)) };
 });
+
+/** Active catalog codes of the given types in catalog order, each code once (a tenant row and a shared row may share a code). */
+async function catalogCodes(types: string[]) {
+  const { data, error } = await (await database())
+    .from("catalog_values")
+    .select("catalog_type_code, code, tenant_id, sort_order")
+    .in("catalog_type_code", types)
+    .eq("is_active", true)
+    .order("sort_order")
+    .order("code");
+  if (error) fail("the catalog");
+  const byType = new Map<string, string[]>(types.map((t) => [t, []]));
+  for (const row of data) {
+    const codes = byType.get(row.catalog_type_code);
+    if (codes && !codes.includes(row.code)) codes.push(row.code);
+  }
+  return byType;
+}
+
+/** What the new-lead form offers: the catalog codes, the active departments with their branch, and the caller's own placement. */
+export async function getLeadFormOptions() {
+  const supabase = await database();
+  const [codes, departments, placement] = await Promise.all([
+    catalogCodes(["lead_source", "service_type", "priority_code"]),
+    supabase
+      .from("departments")
+      .select("id, name, branch:branches!departments_branch_id_fkey(id, name, is_active)")
+      .eq("is_active", true)
+      .order("name"),
+    supabase.rpc("current_placement").maybeSingle(),
+  ]);
+  if (departments.error) fail("departments");
+  if (placement.error) fail("your placement");
+  const places = departments.data
+    .flatMap((d) => (d.branch?.is_active ? [{ value: `${d.branch.id}|${d.id}`, branch: d.branch.name, department: d.name }] : []))
+    .sort((a, b) => a.branch.localeCompare(b.branch) || a.department.localeCompare(b.department));
+  const own = placement.data ? `${placement.data.branch_id}|${placement.data.department_id}` : null;
+  return {
+    leadSources: codes.get("lead_source") ?? [],
+    serviceTypes: codes.get("service_type") ?? [],
+    priorities: codes.get("priority_code") ?? [],
+    places,
+    defaultPlace: places.some((p) => p.value === own) ? own : null,
+  };
+}
+
+export async function getInteractionTypes() {
+  return (await catalogCodes(["lead_interaction_type"])).get("lead_interaction_type") ?? [];
+}
+
+/** The customer a new lead starts from (?customer=), as RLS lets the caller see it. */
+export async function getCustomerSummary(id: string) {
+  if (!isUuid(id)) return null;
+  const { data, error } = await (await database()).from("customers").select("id, full_name").eq("id", id).eq("is_archived", false).maybeSingle();
+  if (error) fail("the customer");
+  return data;
+}
 
 export type LeadRow = Awaited<ReturnType<typeof listLeads>>["rows"][number];
 export type TimelineEvent = NonNullable<Awaited<ReturnType<typeof getLead>>>["timeline"][number];

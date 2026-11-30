@@ -110,7 +110,7 @@ call it -- see section 6 for what that does and does not establish.
 | `reassign_booking_item` | p_booking_item_id uuid, p_reason text, p_owner_user_id uuid, p_sales_owner_user_id uuid... | `void` | invoker | - | - | booking_items | 5 | yes |
 | `reassign_lead` | p_lead_id uuid, p_assignee_user_id uuid, p_reason text | `uuid` | invoker | REASSIGN_LEAD | lead_assignments | lead_assignments, leads | 6 | yes |
 | `record_customer_consent` | p_customer_id uuid, p_purpose_code text, p_consent_status_code text, p_channel_code tex... | `uuid` | invoker | CREATE_CUSTOMER | customer_consents | - | 3 | yes |
-| `record_lead_interaction` | p_lead_id uuid, p_interaction_type_code text, p_summary text, p_metadata jsonb | `uuid` | invoker | inline has_permission check | lead_interactions | leads | 5 | yes |
+| `record_lead_interaction` | p_lead_id uuid, p_interaction_type_code text, p_summary text, p_metadata jsonb, p_idemp... | `uuid` | invoker | inline has_permission check | lead_interactions | leads | 5 | yes |
 | `record_offline_conversion` | p_conversion_event_type_code text, p_lead_id uuid, p_booking_id uuid, p_booking_item_id... | `uuid` | invoker | MANAGE_MARKETING_CAMPAIGN | offline_conversions | - | 6 | yes |
 | `record_payment` | p_invoice_id uuid, p_amount numeric, p_payment_method_code text, p_paid_at timestamp wi... | `uuid` | invoker | RECORD_PAYMENT | payment_allocations, payments | - | 7 | yes |
 | `record_refund` | p_customer_id uuid, p_amount numeric, p_currency_code text, p_refund_reason_code text, ... | `uuid` | invoker | RECORD_REFUND | refunds | - | 6 | yes |
@@ -182,7 +182,7 @@ or archive flag changes -- so a DESCRIPTIVE edit passes it. That is SEC-2, and i
 | `customer_identity_merges` | `S---` | yes | conditional | tenant_isolation |
 | `customer_identity_signals` | `SI--` | yes | conditional | tenant_isolation |
 | `customer_notes` | `SIU-` | yes | conditional | scope_isolation |
-| `customers` | `SIU-` | yes | conditional | tenant_isolation |
+| `customers` | `-IU-` | yes | conditional | tenant_isolation |
 | `departments` | `SIU-` | yes | conditional | scope_delete, scope_insert, scope_read, scope_update |
 | `document_links` | `SIU-` | yes | conditional | scope_isolation |
 | `document_retention_policies` | `SIU-` | yes | conditional | scope_insert, scope_read, scope_update |

@@ -1,37 +1,15 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import en from "../messages/en.json";
 import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
-import { signIn } from "./support";
+import { api, COOKIE, localEnv, readSession, signIn } from "./support";
 
 // Hostile input against the running app and the local API it uses, as the signed-in user, on the local stack only.
 // Every refusal here is the database's or the server's: the app is only expected to show nothing it was not given.
 const email = (who: "employee" | "other") => accountEmail(test.info().project.name, who);
-const COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
-
-function localEnv() {
-  const text = readFileSync(join(__dirname, "..", ".env.local"), "utf8");
-  const read = (name: string) => {
-    const value = text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1]?.trim();
-    if (!value) throw new Error(`${name} is written by npm run env:local`);
-    return value;
-  };
-  return { url: read("SUPABASE_URL"), key: read("SUPABASE_PUBLISHABLE_KEY") };
-}
 
 async function as(page: Page, who: "employee" | "other") {
   await signIn(page, "en", email(who), en.SignIn);
   await expect(page).toHaveURL(/\/en\/app$/);
-}
-
-/** The @supabase/ssr session cookie: "base64-" + base64url(JSON), split into name.0, name.1 when long. */
-async function readSession(context: BrowserContext) {
-  const parts = (await context.cookies()).filter((c) => COOKIE.test(c.name)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
-  if (parts.length === 0) throw new Error("no session cookie");
-  const raw = parts.map((c) => c.value).join("");
-  const base = parts[0].name.replace(/\.\d+$/, "");
-  return { base, session: JSON.parse(Buffer.from(raw.replace(/^base64-/, ""), "base64url").toString("utf8")) };
 }
 
 async function writeSession(context: BrowserContext, base: string, value: string) {
@@ -41,18 +19,6 @@ async function writeSession(context: BrowserContext, base: string, value: string
 }
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-
-function api(request: APIRequestContext, token: string) {
-  const { url, key } = localEnv();
-  const headers = { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" };
-  return {
-    get: (path: string) => request.get(`${url}/rest/v1/${path}`, { headers }),
-    rpc: (fn: string, body: object) => request.post(`${url}/rest/v1/rpc/${fn}`, { headers, data: body }),
-    post: (path: string, body: object) => request.post(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" }, data: body }),
-    patch: (path: string, body: object) => request.patch(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" }, data: body }),
-    del: (path: string) => request.delete(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" } }),
-  };
-}
 
 test("hostile search and filter values neither break, leak nor run", async ({ page }) => {
   const dialogs: string[] = [];
@@ -209,14 +175,18 @@ test("a server action replayed from a foreign origin is refused", async ({ page 
   await expect(page).toHaveURL(/\/en\/app$/);
 });
 
-// FINDING CRM-CREDIT-READ (local, 2026-11-29): public.customers grants SELECT on credit_limit_amount and
-// credit_limit_currency_code to every authenticated user, so an employee reads a ceiling that customer_credit's
-// may_view hides. The screens never select these columns; the fix is a CRM database change of its own. Marked as an
-// expected failure so the suite stays honest: it turns red the day the leak is closed and this mark must go.
+// CUST-18, found here on 2026-11-29 and closed by migration 20261129100000: `authenticated` holds column SELECT
+// on every customers column except credit_limit_amount and credit_limit_currency_code, so the ceiling is read only
+// through customer_credit, whose may_view decides. Asking for a credit column, or for every column, is refused.
 test("an employee cannot read a credit ceiling straight from the customers table", async ({ page, request }) => {
-  test.fail(true, "CRM-CREDIT-READ: open database finding, see the comment above");
   await as(page, "employee");
   const db = api(request, (await readSession(page.context())).session.access_token);
-  const rows = await (await db.get("customers?select=full_name,credit_limit_amount&credit_limit_amount=not.is.null")).json();
-  expect(rows).toEqual([]);
+  for (const path of ["customers?select=full_name,credit_limit_amount&credit_limit_amount=not.is.null", "customers?select=credit_limit_currency_code", "customers?select=*"]) {
+    const res = await db.get(path);
+    expect(res.status(), path).toBe(403);
+    expect(await res.text(), path).toContain("42501");
+  }
+  const named = await db.get("customers?select=id,full_name");
+  expect(named.ok()).toBe(true);
+  expect(await named.json()).toHaveLength(7);
 });

@@ -1347,6 +1347,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"idempotency_keys": {
+                  Row: {
+                    "created_at": string,"idempotency_key": string,"operation_code": string,"request_digest": string,"result_id": string,"tenant_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"idempotency_key": string,"operation_code": string,"request_digest": string,"result_id": string,"tenant_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"idempotency_key"?: string,"operation_code"?: string,"request_digest"?: string,"result_id"?: string,"tenant_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "idempotency_keys_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "idempotency_keys_tenant_id_user_id_fkey"
+      columns: ["tenant_id","user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"integration_cursors": {
                   Row: {
                     "last_seq": number,"name": string,"updated_at": string
@@ -3050,7 +3076,7 @@ isOneToOne: false
 { Args: { "p_description": string,"p_entry_date": string,"p_lines": Json,"p_source_entity_id"?: string,"p_source_type_code": string }; Returns: string
                            },
 "create_lead":
-{ Args: { "p_branch_id": string,"p_customer_id"?: string,"p_customer_name"?: string,"p_customer_phone"?: string,"p_department_id": string,"p_expected_value"?: number,"p_lead_source_code": string,"p_priority_code"?: string,"p_requested_service_type_code"?: string,"p_source_payload"?: Json,"p_title": string }; Returns: string
+{ Args: { "p_branch_id": string,"p_customer_id"?: string,"p_customer_name"?: string,"p_customer_phone"?: string,"p_department_id": string,"p_expected_value"?: number,"p_idempotency_key"?: string,"p_lead_source_code": string,"p_priority_code"?: string,"p_requested_service_type_code"?: string,"p_source_payload"?: Json,"p_title": string }; Returns: string
                            },
 "create_marketing_campaign":
 { Args: { "p_campaign_name": string,"p_external_campaign_id"?: string,"p_platform_code": string,"p_started_at"?: string }; Returns: string
@@ -3158,7 +3184,7 @@ isOneToOne: false
 { Args: { "p_channel_code": string,"p_consent_status_code": string,"p_customer_id": string,"p_evidence"?: string,"p_purpose_code": string }; Returns: string
                            },
 "record_lead_interaction":
-{ Args: { "p_interaction_type_code": string,"p_lead_id": string,"p_metadata"?: Json,"p_summary"?: string }; Returns: string
+{ Args: { "p_idempotency_key"?: string,"p_interaction_type_code": string,"p_lead_id": string,"p_metadata"?: Json,"p_summary"?: string }; Returns: string
                            },
 "record_offline_conversion":
 { Args: { "p_attribution_click_id"?: string,"p_booking_id"?: string,"p_booking_item_id"?: string,"p_conversion_at"?: string,"p_conversion_event_type_code": string,"p_conversion_value"?: number,"p_currency_code"?: string,"p_lead_id"?: string,"p_marketing_campaign_id"?: string,"p_payment_id"?: string }; Returns: string

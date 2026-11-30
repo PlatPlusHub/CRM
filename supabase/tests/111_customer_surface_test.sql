@@ -57,7 +57,8 @@ select ok(app.has_permission('MANAGE_CUSTOMER_CREDIT') and not app.has_permissio
  'finance holds credit authority and does not hold customer administration');
 select is((select count(*)::int from public.customers where id='b1100000-0000-0000-0000-0000000000d1'),1,'target is visible');
 update public.customers set credit_limit_amount=1001 where id='b1100000-0000-0000-0000-0000000000d1';
-select is((select credit_limit_amount from public.customers where id='b1100000-0000-0000-0000-0000000000d1'),1001::numeric,'credit-only UPDATE changes the row');
+-- Read back through the credit door: since FE-3 `authenticated` holds no SELECT on the two credit columns.
+select is((select credit_limit_amount from public.customer_credit('b1100000-0000-0000-0000-0000000000d1')),1001::numeric,'credit-only UPDATE changes the row');
 select throws_ok($q$update public.customers set full_name='unauthorized' where id='b1100000-0000-0000-0000-0000000000d1'$q$,'42501',null,'finance cannot rename without credit change');
 select throws_ok($q$update public.customers set credit_limit_amount=1002,full_name='unauthorized' where id='b1100000-0000-0000-0000-0000000000d1'$q$,'42501',null,'adding a ceiling change must not authorize the same rename');
 select throws_ok($q$insert into public.customers(tenant_id,customer_type_code,full_name,credit_limit_amount,credit_limit_currency_code) values('b1100000-0000-0000-0000-000000000001','person','finance-created',1,'EGP')$q$,'42501',null,'a credit holder cannot create a customer by supplying a ceiling');
@@ -111,7 +112,7 @@ select throws_ok($q$update public.customers set credit_limit_amount='NaN' where 
 select throws_ok($q$update public.customers set credit_limit_amount='Infinity' where id='b1100000-0000-0000-0000-0000000000d1'$q$,'22003',null,'bounded numeric rejects Infinity');
 select throws_ok($q$update public.customers set credit_limit_amount=1000000000000000 where id='b1100000-0000-0000-0000-0000000000d1'$q$,'22003',null,'bounded numeric rejects overflow');
 update public.customers set credit_limit_amount=0 where id='b1100000-0000-0000-0000-0000000000d1';
-select is((select credit_limit_amount from public.customers where id='b1100000-0000-0000-0000-0000000000d1'),0::numeric,'zero remains a legal tenant-supplied ceiling');
+select is((select credit_limit_amount from public.customer_credit('b1100000-0000-0000-0000-0000000000d1')),0::numeric,'zero remains a legal tenant-supplied ceiling');
 select throws_ok($q$update public.customers set credit_limit_currency_code=null where id='b1100000-0000-0000-0000-0000000000d1'$q$,'23514',null,'both-or-neither CHECK');
 select throws_ok($q$update public.customers set credit_limit_currency_code='ZZZ' where id='b1100000-0000-0000-0000-0000000000d1'$q$,'23503',null,'currency FK');
 select throws_ok($q$update public.customers set customer_type_code='invented' where id='b1100000-0000-0000-0000-0000000000d1'$q$,'23514',null,'customer type catalog guard');

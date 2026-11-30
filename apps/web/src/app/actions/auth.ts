@@ -1,17 +1,12 @@
 "use server";
 
 import { redirect } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { localeOf } from "@/i18n/routing";
 import { getMfaState, getSession } from "@/lib/dal";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = { error?: "invalid" | "code" | "failed" } | undefined;
 export type EnrollState = { factorId: string; qrCode: string; secret: string } | { error: "failed" } | undefined;
-
-function localeOf(formData: FormData) {
-  const value = String(formData.get("locale") ?? "");
-  return (routing.locales as readonly string[]).includes(value) ? value : routing.defaultLocale;
-}
 
 const TOTP_CODE = /^\d{6}$/;
 

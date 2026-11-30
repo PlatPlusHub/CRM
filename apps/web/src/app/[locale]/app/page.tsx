@@ -1,6 +1,7 @@
 import { Building, CalendarCheck, CreditCard, FileText, Megaphone, Users, Wallet, type LucideIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { ClaimForm } from "@/components/crm/write-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { getMemberships, getModules, getStaff, type Module, requireStaff } from "@/lib/dal";
@@ -43,7 +44,10 @@ async function Workspace({ locale }: { locale: string }) {
     <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
       <h1 className="text-xl font-semibold">{staff ? t("greeting", { name: staff.full_name }) : t("title")}</h1>
       {!staff ? (
-        <p role="status">{t("noMembership")}</p>
+        <section className="flex flex-col gap-3">
+          <p role="status">{t("noMembership")}</p>
+          <ClaimForm />
+        </section>
       ) : (
         <section aria-labelledby="modules-heading" className="flex flex-col gap-3">
           <h2 id="modules-heading" className="text-base font-medium">

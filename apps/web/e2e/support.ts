@@ -1,6 +1,8 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { type APIRequestContext, type BrowserContext, expect, type Page } from "@playwright/test";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const STEP_MS = 30_000;
@@ -62,4 +64,39 @@ export async function signIn(page: Page, locale: string, email: string, labels: 
 export async function expectAccessible(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations).toEqual([]);
+}
+
+/** The local stack's API address and publishable key, as npm run env:local wrote them. */
+export function localEnv() {
+  const text = readFileSync(join(__dirname, "..", ".env.local"), "utf8");
+  const read = (name: string) => {
+    const value = text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1]?.trim();
+    if (!value) throw new Error(`${name} is written by npm run env:local`);
+    return value;
+  };
+  return { url: read("SUPABASE_URL"), key: read("SUPABASE_PUBLISHABLE_KEY") };
+}
+
+export const COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
+
+/** The @supabase/ssr session cookie: "base64-" + base64url(JSON), split into name.0, name.1 when long. */
+export async function readSession(context: BrowserContext) {
+  const parts = (await context.cookies()).filter((c) => COOKIE.test(c.name)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  if (parts.length === 0) throw new Error("no session cookie");
+  const raw = parts.map((c) => c.value).join("");
+  const base = parts[0].name.replace(/\.\d+$/, "");
+  return { base, session: JSON.parse(Buffer.from(raw.replace(/^base64-/, ""), "base64url").toString("utf8")) };
+}
+
+/** The local REST API as the holder of `token`: every answer is the database's, under that user's RLS. */
+export function api(request: APIRequestContext, token: string) {
+  const { url, key } = localEnv();
+  const headers = { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" };
+  return {
+    get: (path: string) => request.get(`${url}/rest/v1/${path}`, { headers }),
+    rpc: (fn: string, body: object) => request.post(`${url}/rest/v1/rpc/${fn}`, { headers, data: body }),
+    post: (path: string, body: object) => request.post(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" }, data: body }),
+    patch: (path: string, body: object) => request.patch(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" }, data: body }),
+    del: (path: string) => request.delete(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" } }),
+  };
 }

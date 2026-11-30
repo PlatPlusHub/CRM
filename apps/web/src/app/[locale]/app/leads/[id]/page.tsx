@@ -4,8 +4,9 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { Suspense } from "react";
 import { codeLabel, Empty, Facts, Ltr, money, PageTitle, PriorityBadge, Section, StatusBadge, When } from "@/components/crm/display";
 import { Timeline } from "@/components/crm/timeline";
+import { InteractionForm } from "@/components/crm/write-forms";
 import { Link } from "@/i18n/navigation";
-import { getLead, getTenantCurrency } from "@/lib/crm";
+import { getInteractionTypes, getLead, getTenantCurrency } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
 /** One lead: its facts, the interactions logged on it and its timeline, all as RLS returns them. */
@@ -23,13 +24,16 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [data, currency, t, format] = await Promise.all([
+  const [data, currency, types, t, format] = await Promise.all([
     getLead(id),
     getTenantCurrency(),
+    getInteractionTypes(),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();
+  // After the dynamic reads, so each render of the lead (including the one after a logged interaction) is a new key.
+  const idempotencyKey = crypto.randomUUID();
   const { lead, interactions, timeline, actors } = data;
   const phone = lead.customer?.primary_phone ?? lead.customer_phone_snapshot;
   return (
@@ -83,6 +87,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
       </Section>
 
       <Section id="interactions" title={t("interactions")}>
+        <InteractionForm key={idempotencyKey} idempotencyKey={idempotencyKey} leadId={lead.id} types={types} />
         {interactions.length === 0 ? (
           <Empty>{t("noInteractions")}</Empty>
         ) : (
