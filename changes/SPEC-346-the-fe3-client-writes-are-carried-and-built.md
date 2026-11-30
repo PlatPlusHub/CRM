@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -3140,52 +3140,52 @@ Post-Implementation Proof Obligation: A fresh approved Primary apply and a separ
 
 ## Acceptance Criteria
 
-- [ ] The DC-2 and CUST-18 migration exists exactly. `check: blob supabase/migrations/20261129100000_a_client_write_is_applied_once.sql 92d5302e4f0b053b66685d63068a957ff75e10e7`
-- [ ] The LEAD-7 migration exists exactly. `check: blob supabase/migrations/20261129110000_an_unassigned_lead_has_no_handler.sql 48b1f093aa09042e23a807febce575a5a482c26a`
-- [ ] The DC-2 regression test exists exactly. `check: blob supabase/tests/199_a_client_write_is_applied_once_test.sql eb2655a44d27a72483e8a424864443b6e34f57a7`
-- [ ] The LEAD-7 regression test exists exactly. `check: blob supabase/tests/200_an_unassigned_lead_has_no_handler_test.sql e8a44e7d4284ac2fd5d53697967df89297ffc7bb`
-- [ ] Test 95 reads the credit ceiling through its door. `check: blob supabase/tests/95_customer_credit_threshold_test.sql 74156fce216b64f89da984a43e1035f4602be88c`
-- [ ] Test 111 reads the credit ceiling through its door. `check: blob supabase/tests/111_customer_surface_test.sql 44a05759c5eae139d1c741ea41a9add9248e1563`
-- [ ] Test 102 records the measured privilege surface. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 87a3675861c4a5cb6cdac3fc4d41da520bc2af39`
-- [ ] The database types exist exactly. `check: blob apps/web/src/lib/database.types.ts 7d72d485f0eadfc351b7dda963154b1975842440`
-- [ ] The form parsing exists exactly. `check: blob apps/web/src/lib/crm-forms.ts 0778fd9b884766c62d0d88b774295f7153f96db1`
-- [ ] The form parsing tests exist exactly. `check: blob apps/web/src/lib/crm-forms.test.ts b80e9abece096ec8c1654fa7020b866e2b5b1f62`
-- [ ] The CRM data-access module exists exactly. `check: blob apps/web/src/lib/crm.ts c148bec1827f52922139c6b1096ad08d28eff676`
-- [ ] The locale routing exists exactly. `check: blob apps/web/src/i18n/routing.ts abac6ec1ea4655f7943fc2dcd0bc2e96f2fe29bb`
-- [ ] The auth actions exist exactly. `check: blob apps/web/src/app/actions/auth.ts 4ed8bb4a005dde8e5c6c23a1d7117ec46a056880`
-- [ ] The CRM write actions exist exactly. `check: blob apps/web/src/app/actions/crm.ts dec142e33bef94d083f9fe0f4a593219a1106bc3`
-- [ ] The textarea component exists exactly. `check: blob apps/web/src/components/ui/textarea.tsx 5141de794cdc57aa317c8beba328a7284475d767`
-- [ ] The write forms exist exactly. `check: blob apps/web/src/components/crm/write-forms.tsx 4c2cafc3191ceb3c153d6e2fe9750d2991149ae5`
-- [ ] The workspace page exists exactly. `check: blob apps/web/src/app/[locale]/app/page.tsx 8c51fb982409173e070956208ceaa5cd1620e574`
-- [ ] The lead inbox page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/page.tsx 9171c9187a4d16370396848e41f8ebc459278f53`
-- [ ] The new-lead page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/new/page.tsx a92009a4343f3d2773ee12ea64a2e4477027f310`
-- [ ] The lead detail page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx 1e03b1ec533306e1b6e9b4f7b2fecaa84dd7537f`
-- [ ] The English messages exist exactly. `check: blob apps/web/messages/en.json 15734350c72843bbed16117c77c5770e8b1037b7`
-- [ ] The Arabic messages exist exactly. `check: blob apps/web/messages/ar.json c0eb9ce2490360e5663353e05413cabae89c2897`
-- [ ] The local fixture exists exactly. `check: blob apps/web/scripts/local-fixture.mjs cdff8a1d67bca08d2c62ff27652510c81b17b22b`
-- [ ] The local seed exists exactly. `check: blob apps/web/scripts/seed-local.mjs 783fed8cf31a71415f28808b298bb2675a8351ec`
-- [ ] The end-to-end support exists exactly. `check: blob apps/web/e2e/support.ts 15165c5082d0d272f32fbd18a4005345fb50c58d`
-- [ ] The adversarial end-to-end suite exists exactly. `check: blob apps/web/e2e/adversarial.spec.ts fe6ca23e6c3d719785cc30733e4174f82468f3db`
-- [ ] The writes end-to-end suite exists exactly. `check: blob apps/web/e2e/writes.spec.ts c56d90709ccb32c7e1b10d3ee57abd6e39b5b10e`
-- [ ] The generated API reports only the expected rows. `check: blob reports/master/MASTER_API_CONTRACT.md 67a1f6864c95f228fba6e16609e9bcfa6a097ded`
-- [ ] The gap register records DC-2, CUST-18 and LEAD-7. `check: blob reports/master/MASTER_GAP_REGISTER.md fe47bbceeb71aec66a08df7e2914d019b625759e`
-- [ ] The disposition covers 79 of 79. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md c4bd865b0036b53dfa517b22b3709e27269adcbc`
-- [ ] The plan records the dated header and the recorded exception. `check: blob reports/master/MASTER_EXECUTION_PLAN.md af70853cc7e2df12bea6014c52a215c62d971d0b`
-- [ ] The backlog is re-triaged. `check: blob reports/future-backlog.md 91262125a71855aaf8184fc71ed091faf63059f0`
-- [ ] The DATABASE smoke counts 79 public tables. `check: blob scripts/verify_database.sql 77c8c4a6de008161948d350dc705d122477aa6fe`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The root package manifest is unchanged. `check: same package.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @5a57356f26106e3173149b483c86f790a0a8fc8d`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **200 files / 4018 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; DC-2 is fixed and CUST-18 and LEAD-7 are closed per item with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest, Knip, build, 72 end-to-end runs with zero axe violations against the local stack) pass in the native Finish; nothing is deployed beyond the two approved migrations.
+- [x] The DC-2 and CUST-18 migration exists exactly. `check: blob supabase/migrations/20261129100000_a_client_write_is_applied_once.sql 92d5302e4f0b053b66685d63068a957ff75e10e7`
+- [x] The LEAD-7 migration exists exactly. `check: blob supabase/migrations/20261129110000_an_unassigned_lead_has_no_handler.sql 48b1f093aa09042e23a807febce575a5a482c26a`
+- [x] The DC-2 regression test exists exactly. `check: blob supabase/tests/199_a_client_write_is_applied_once_test.sql eb2655a44d27a72483e8a424864443b6e34f57a7`
+- [x] The LEAD-7 regression test exists exactly. `check: blob supabase/tests/200_an_unassigned_lead_has_no_handler_test.sql e8a44e7d4284ac2fd5d53697967df89297ffc7bb`
+- [x] Test 95 reads the credit ceiling through its door. `check: blob supabase/tests/95_customer_credit_threshold_test.sql 74156fce216b64f89da984a43e1035f4602be88c`
+- [x] Test 111 reads the credit ceiling through its door. `check: blob supabase/tests/111_customer_surface_test.sql 44a05759c5eae139d1c741ea41a9add9248e1563`
+- [x] Test 102 records the measured privilege surface. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 87a3675861c4a5cb6cdac3fc4d41da520bc2af39`
+- [x] The database types exist exactly. `check: blob apps/web/src/lib/database.types.ts 7d72d485f0eadfc351b7dda963154b1975842440`
+- [x] The form parsing exists exactly. `check: blob apps/web/src/lib/crm-forms.ts 0778fd9b884766c62d0d88b774295f7153f96db1`
+- [x] The form parsing tests exist exactly. `check: blob apps/web/src/lib/crm-forms.test.ts b80e9abece096ec8c1654fa7020b866e2b5b1f62`
+- [x] The CRM data-access module exists exactly. `check: blob apps/web/src/lib/crm.ts c148bec1827f52922139c6b1096ad08d28eff676`
+- [x] The locale routing exists exactly. `check: blob apps/web/src/i18n/routing.ts abac6ec1ea4655f7943fc2dcd0bc2e96f2fe29bb`
+- [x] The auth actions exist exactly. `check: blob apps/web/src/app/actions/auth.ts 4ed8bb4a005dde8e5c6c23a1d7117ec46a056880`
+- [x] The CRM write actions exist exactly. `check: blob apps/web/src/app/actions/crm.ts dec142e33bef94d083f9fe0f4a593219a1106bc3`
+- [x] The textarea component exists exactly. `check: blob apps/web/src/components/ui/textarea.tsx 5141de794cdc57aa317c8beba328a7284475d767`
+- [x] The write forms exist exactly. `check: blob apps/web/src/components/crm/write-forms.tsx 4c2cafc3191ceb3c153d6e2fe9750d2991149ae5`
+- [x] The workspace page exists exactly. `check: blob apps/web/src/app/[locale]/app/page.tsx 8c51fb982409173e070956208ceaa5cd1620e574`
+- [x] The lead inbox page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/page.tsx 9171c9187a4d16370396848e41f8ebc459278f53`
+- [x] The new-lead page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/new/page.tsx a92009a4343f3d2773ee12ea64a2e4477027f310`
+- [x] The lead detail page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx 1e03b1ec533306e1b6e9b4f7b2fecaa84dd7537f`
+- [x] The English messages exist exactly. `check: blob apps/web/messages/en.json 15734350c72843bbed16117c77c5770e8b1037b7`
+- [x] The Arabic messages exist exactly. `check: blob apps/web/messages/ar.json c0eb9ce2490360e5663353e05413cabae89c2897`
+- [x] The local fixture exists exactly. `check: blob apps/web/scripts/local-fixture.mjs cdff8a1d67bca08d2c62ff27652510c81b17b22b`
+- [x] The local seed exists exactly. `check: blob apps/web/scripts/seed-local.mjs 783fed8cf31a71415f28808b298bb2675a8351ec`
+- [x] The end-to-end support exists exactly. `check: blob apps/web/e2e/support.ts 15165c5082d0d272f32fbd18a4005345fb50c58d`
+- [x] The adversarial end-to-end suite exists exactly. `check: blob apps/web/e2e/adversarial.spec.ts fe6ca23e6c3d719785cc30733e4174f82468f3db`
+- [x] The writes end-to-end suite exists exactly. `check: blob apps/web/e2e/writes.spec.ts c56d90709ccb32c7e1b10d3ee57abd6e39b5b10e`
+- [x] The generated API reports only the expected rows. `check: blob reports/master/MASTER_API_CONTRACT.md 67a1f6864c95f228fba6e16609e9bcfa6a097ded`
+- [x] The gap register records DC-2, CUST-18 and LEAD-7. `check: blob reports/master/MASTER_GAP_REGISTER.md fe47bbceeb71aec66a08df7e2914d019b625759e`
+- [x] The disposition covers 79 of 79. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md c4bd865b0036b53dfa517b22b3709e27269adcbc`
+- [x] The plan records the dated header and the recorded exception. `check: blob reports/master/MASTER_EXECUTION_PLAN.md af70853cc7e2df12bea6014c52a215c62d971d0b`
+- [x] The backlog is re-triaged. `check: blob reports/future-backlog.md 91262125a71855aaf8184fc71ed091faf63059f0`
+- [x] The DATABASE smoke counts 79 public tables. `check: blob scripts/verify_database.sql 77c8c4a6de008161948d350dc705d122477aa6fe`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The root package manifest is unchanged. `check: same package.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @5a57356f26106e3173149b483c86f790a0a8fc8d`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **200 files / 4018 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; DC-2 is fixed and CUST-18 and LEAD-7 are closed per item with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest, Knip, build, 72 end-to-end runs with zero axe violations against the local stack) pass in the native Finish; nothing is deployed beyond the two approved migrations.
 
 ## Execution Log
 
@@ -3249,12 +3249,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (Claude main claude-opus-5-5, AFK Mode, DELEGATED Gate 1 and DELEGATED Gate 2); not an independent review (Codex skipped, D120). Current Git evidence: selected Draft B0F517763BE3747DF62FB5CCC719A91FF1DFADCBF5BC9EF775A34C2CF81B5D41, allocated blob decf725a817cb26428be93341f466d647aa92360, baseline 5a57356, implementation a52a50b carrying the 34 Write Scope paths with every literal blob equal to payload.json except the manifest, whose Live state Step 37 replaced with the post-deploy evidence (rig PostDeploy), plus reports/evidence/primary-ledger-evidence.json (rig ExtraScope); unchanged native evaluator scripts/check_agent_continuity.ps1, Migration CI and the other rig Same files; declared scope verified by the closure before this stage. Gate 2 (GATE2-SPEC-346-DELEGATED.md) applied 20261129100000 and 20261129110000 once each to Platinum Primary vrvtsxexkiiiivlkdxzp with transmitted MD5 equal to the file MD5; the post-deploy read (runtime/original-primary-postdeploy-read.log) matched the local 279 state on the ledger 9b97b19dfda5f70ef846f12a4823f8bc, the scoped facts and all ten ACL parity surfaces (combined cce69f3b25d56d7b2e255b52f4e9d8a7, 3224). Founder Secondary untouched. Deviation, repaired: the first implement commit 3233adc lacked the contract sync the native implement stage writes; it was added with the stage's own lifecycle functions and the unpushed commit amended through the normal hook (IMPLEMENT-SYNC-DECISION.md). The original root owns fresh receipt 1b354b98a7f73b8e0ea05d0ed5b673d55fcd56a25698703260bd9b41c043e959, finishHead a52a50ba9f5a6e6184de8387f08f8a82fc78c018, profiles DATABASE,REPOSITORY, from a native timed and watched Finish (attempt 1, local stack on ports 553xx via the CLI SUPABASE_* env tier) observed LOCAL_CERTIFY: READY and END exit=0 in 19.9 min, runner, watcher and host exits 0. It ran the DATABASE protocol (db reset, pgTAP twice, HTTP end to end, verify_database.sql, parity evidence), the REPOSITORY order (repository consistency, git diff --check), the recorded Primary evidence check, and every Additional Verification line (the five guard suites, npm ci, lint, type check, unit, Knip, env:local, build, and the Chromium end-to-end and adversarial tests including the client writes against the local stack). The checks its author did not write are the product's native Finish evaluator, the pgTAP suites, the repository consistency check and the Primary ledger guard. Native Complete, range and binder still own full receipt and criterion validation. No publication or hosted result asserted; Web CI and Migration CI on GitHub are proven only after the DELEGATED release.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 1b354b98a7f73b8e0ea05d0ed5b673d55fcd56a25698703260bd9b41c043e959 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
