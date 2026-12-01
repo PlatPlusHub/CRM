@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -1876,42 +1876,42 @@ Post-Implementation Proof Obligation: A fresh approved Primary apply and a separ
 
 ## Acceptance Criteria
 
-- [ ] The FE-4 database migration exists exactly. `check: blob supabase/migrations/20261201100000_task_hands_keyed_writes_and_conversion_reads_are_bounded.sql fe404efbd8c09d4db6238bf5f8ac5b5fdb1d7782`
-- [ ] The TASK-5, DC-2 and CONV-12 regression test exists exactly. `check: blob supabase/tests/201_task_hands_keyed_writes_and_conversion_reads_are_bounded_test.sql a1230c1a36f77b91c975380dde428776adb27149`
-- [ ] The task queue test meets the table door. `check: blob supabase/tests/134_task_queue_authority_test.sql 7b2e9d3f92dc8f1880e48156b71a25b94b34176b`
-- [ ] The DATABASE smoke counts the scoped conversion policy. `check: blob scripts/verify_database.sql 7c9e8b737a8d9a5e97715375fcbfd874aac2761d`
-- [ ] The database types exist exactly. `check: blob apps/web/src/lib/database.types.ts 93ab25080524ebdc9986af31f96a04695ae56d37`
-- [ ] The form parsing exists exactly. `check: blob apps/web/src/lib/crm-forms.ts aa9ae8a29e774f86233ba75ec8dbf3086e7b4b94`
-- [ ] The form parsing tests exist exactly. `check: blob apps/web/src/lib/crm-forms.test.ts 5aefcc768d98bd0c48298d0b76974e0989babd4f`
-- [ ] The CRM data-access module exists exactly. `check: blob apps/web/src/lib/crm.ts f54f380665a6848c75b4332c398b1bb0be6cea94`
-- [ ] The CRM write actions exist exactly. `check: blob apps/web/src/app/actions/crm.ts 79151d1f2bb5420d7ea590c1840dd2043309a34e`
-- [ ] The write forms exist exactly. `check: blob apps/web/src/components/crm/write-forms.tsx a51a563d5dfde436a3f080ef345837fc6a7aea2a`
-- [ ] The task list exists exactly. `check: blob apps/web/src/components/crm/task-list.tsx 367967f36ae6459850510f29ba207ea677dfc0e6`
-- [ ] The customer detail page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx 7db7bb658ab225d1229f05efbb3a02e526a65441`
-- [ ] The new-customer page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/new/page.tsx 7189e347dc5fffcac1a7970922bc1bb0da6ae016`
-- [ ] The task page exists exactly. `check: blob apps/web/src/app/[locale]/app/tasks/page.tsx 9668e4d2493dde50b98901f691ebab4de3a5449d`
-- [ ] The end-to-end fixtures exist exactly. `check: blob apps/web/e2e/fixtures.ts 859e1fb40348f8a01a8597d850f4c1ea0a55649d`
-- [ ] The end-to-end staff accounts exist exactly. `check: blob apps/web/e2e/staff.ts d765eea4e6645fae7906d89a52b80d6b782c07df`
-- [ ] The end-to-end support exists exactly. `check: blob apps/web/e2e/support.ts 60befcec87551cd42428a4d3e614d92d1a2d2258`
-- [ ] The generated API reports only the expected rows. `check: blob reports/master/MASTER_API_CONTRACT.md 4226167877ca8447bcddd4c80f94aa657d733c18`
-- [ ] The plan records the dated header. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 7649e66b23a81acafa69fe44e06df2e17d9da080`
-- [ ] The gap register records TASK-5, DC-2 and CONV-12. `check: blob reports/master/MASTER_GAP_REGISTER.md 95525d3e2234e2497416af510ba683e4a436bb94`
-- [ ] The disposition records the changed rows. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 69a85e5630707a9ee77b4a7592bfe0a9ed442581`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The root package manifest is unchanged. `check: same package.json @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @98885f160471824044bbab888860b8dbecc266b4`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **201 files / 4058 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; TASK-5 and CONV-12 are closed and DC-2 is extended per item with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest 76 of 76, Knip, build, 120 end-to-end runs with zero axe violations against the local stack) pass in the native Finish; nothing is deployed beyond the one approved migration.
+- [x] The FE-4 database migration exists exactly. `check: blob supabase/migrations/20261201100000_task_hands_keyed_writes_and_conversion_reads_are_bounded.sql fe404efbd8c09d4db6238bf5f8ac5b5fdb1d7782`
+- [x] The TASK-5, DC-2 and CONV-12 regression test exists exactly. `check: blob supabase/tests/201_task_hands_keyed_writes_and_conversion_reads_are_bounded_test.sql a1230c1a36f77b91c975380dde428776adb27149`
+- [x] The task queue test meets the table door. `check: blob supabase/tests/134_task_queue_authority_test.sql 7b2e9d3f92dc8f1880e48156b71a25b94b34176b`
+- [x] The DATABASE smoke counts the scoped conversion policy. `check: blob scripts/verify_database.sql 7c9e8b737a8d9a5e97715375fcbfd874aac2761d`
+- [x] The database types exist exactly. `check: blob apps/web/src/lib/database.types.ts 93ab25080524ebdc9986af31f96a04695ae56d37`
+- [x] The form parsing exists exactly. `check: blob apps/web/src/lib/crm-forms.ts aa9ae8a29e774f86233ba75ec8dbf3086e7b4b94`
+- [x] The form parsing tests exist exactly. `check: blob apps/web/src/lib/crm-forms.test.ts 5aefcc768d98bd0c48298d0b76974e0989babd4f`
+- [x] The CRM data-access module exists exactly. `check: blob apps/web/src/lib/crm.ts f54f380665a6848c75b4332c398b1bb0be6cea94`
+- [x] The CRM write actions exist exactly. `check: blob apps/web/src/app/actions/crm.ts 79151d1f2bb5420d7ea590c1840dd2043309a34e`
+- [x] The write forms exist exactly. `check: blob apps/web/src/components/crm/write-forms.tsx a51a563d5dfde436a3f080ef345837fc6a7aea2a`
+- [x] The task list exists exactly. `check: blob apps/web/src/components/crm/task-list.tsx 367967f36ae6459850510f29ba207ea677dfc0e6`
+- [x] The customer detail page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx 7db7bb658ab225d1229f05efbb3a02e526a65441`
+- [x] The new-customer page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/new/page.tsx 7189e347dc5fffcac1a7970922bc1bb0da6ae016`
+- [x] The task page exists exactly. `check: blob apps/web/src/app/[locale]/app/tasks/page.tsx 9668e4d2493dde50b98901f691ebab4de3a5449d`
+- [x] The end-to-end fixtures exist exactly. `check: blob apps/web/e2e/fixtures.ts 859e1fb40348f8a01a8597d850f4c1ea0a55649d`
+- [x] The end-to-end staff accounts exist exactly. `check: blob apps/web/e2e/staff.ts d765eea4e6645fae7906d89a52b80d6b782c07df`
+- [x] The end-to-end support exists exactly. `check: blob apps/web/e2e/support.ts 60befcec87551cd42428a4d3e614d92d1a2d2258`
+- [x] The generated API reports only the expected rows. `check: blob reports/master/MASTER_API_CONTRACT.md 4226167877ca8447bcddd4c80f94aa657d733c18`
+- [x] The plan records the dated header. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 7649e66b23a81acafa69fe44e06df2e17d9da080`
+- [x] The gap register records TASK-5, DC-2 and CONV-12. `check: blob reports/master/MASTER_GAP_REGISTER.md 95525d3e2234e2497416af510ba683e4a436bb94`
+- [x] The disposition records the changed rows. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 69a85e5630707a9ee77b4a7592bfe0a9ed442581`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The root package manifest is unchanged. `check: same package.json @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @98885f160471824044bbab888860b8dbecc266b4`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **201 files / 4058 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; TASK-5 and CONV-12 are closed and DC-2 is extended per item with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest 76 of 76, Knip, build, 120 end-to-end runs with zero axe violations against the local stack) pass in the native Finish; nothing is deployed beyond the one approved migration.
 
 ## Execution Log
 
@@ -1963,12 +1963,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 45198C2CC769B29CC238EE4EBE420BFBC140EEB6B890AFDA8C56441C7F9262A6, allocated blob 11b76961790bf0a50e5bfba1dc31e692d3846e0a, the 21 literal outputs (the migration, its pgTAP test, the adjusted task queue test, the DATABASE smoke, the regenerated types, the apps/web forms, actions and pages, the three e2e support files and the four master registers, each Git blob equal to the Draft's), the manifest rewritten from the live Primary readback, regenerated discovery (ai-map.json, repository-index.md), the 13 unchanged files and the declared scope verified; the migration applied once to Platinum Primary under the recorded Gate 2 with its ledger evidence; the five guards, the API end-to-end check and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt 68305432935db89fa967b3bb4cd147051621f39034847b38c3dc3f2ec0d15828, finishHead b32497c7b7bc4e5a4c1ed9beb2965db07519a66b, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 68305432935db89fa967b3bb4cd147051621f39034847b38c3dc3f2ec0d15828 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
