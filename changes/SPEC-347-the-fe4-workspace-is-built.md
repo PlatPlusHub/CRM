@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -9240,85 +9240,85 @@ Post-Implementation Proof Obligation: The native Finish runs the repository guar
 
 ## Acceptance Criteria
 
-- [ ] The web lockfile pins `next-themes` exactly. `check: blob apps/web/package-lock.json e8105178e4a99813ca05d2658487c48a23ae855e`
-- [ ] The web package manifest pins `next-themes` exactly. `check: blob apps/web/package.json 79b2ce3e2a6bd2f2a5f8b034c8a60a080dfd28d1`
-- [ ] The mobile breakpoint hook exists exactly. `check: blob apps/web/src/hooks/use-mobile.ts 99db0875932f644153417bc27d7bf3f2d824219b`
-- [ ] The locale routing exists exactly. `check: blob apps/web/src/i18n/routing.ts 35fcaa042986a35d2efaa430d3a5b0b8e3cea671`
-- [ ] The form parsing tests exist exactly. `check: blob apps/web/src/lib/crm-forms.test.ts d26bd633173a3360d85d9db78b015b07de334046`
-- [ ] The form parsing exists exactly. `check: blob apps/web/src/lib/crm-forms.ts 2accc624a00c38a678075c39f5f38661fec43038`
-- [ ] The input bound tests exist exactly. `check: blob apps/web/src/lib/crm-params.test.ts db23e8509a0c54f82818e355f90fafc6c993864a`
-- [ ] The input bounds exist exactly. `check: blob apps/web/src/lib/crm-params.ts adca8d43db7e855d3c5a30ec621ef2898de7d529`
-- [ ] The CRM data-access module exists exactly. `check: blob apps/web/src/lib/crm.ts 207c28884791af05a6d585f2192c9fd6768e1d8f`
-- [ ] The session data-access layer exists exactly. `check: blob apps/web/src/lib/dal.ts bfcc2165ee9c2da759e38d842cf52895b91ac73e`
-- [ ] The proxy exists exactly. `check: blob apps/web/src/proxy.ts 0c8693fce26d4acfbd8003987b5de9ad2e1a4083`
-- [ ] The sidebar component exists exactly. `check: blob apps/web/src/components/ui/sidebar.tsx e21e2adc800fc0b13bf452945181897cfbb51540`
-- [ ] The skeleton component exists exactly. `check: blob apps/web/src/components/ui/skeleton.tsx b7f61b3aa51edcfcce89bb38fb161fc251cf983c`
-- [ ] The tooltip component exists exactly. `check: blob apps/web/src/components/ui/tooltip.tsx 90f8d27136ec4492c9f0e22407ecde9962bb2b50`
-- [ ] The appearance choice exists exactly. `check: blob apps/web/src/components/app/appearance-choice.tsx 64b5f5ed57e127de54f5848e9a8bce7586dbcdfd`
-- [ ] The workspace figure cards exist exactly. `check: blob apps/web/src/components/app/kpi-cards.tsx 4a7ec5d9709366323f9e400a03a2942580afb9f7`
-- [ ] The language switch exists exactly. `check: blob apps/web/src/components/app/locale-switch.tsx ca82a213dc3f38737d27cbd0e086e727ed49ac9e`
-- [ ] The navigation links exist exactly. `check: blob apps/web/src/components/app/nav-links.tsx b41cf3a76bfd87a518540f8f58b69850bdaea9ff`
-- [ ] The theme provider exists exactly. `check: blob apps/web/src/components/app/theme-provider.tsx 8a0a274cc52f8263157c241fa342004ff70bbb02`
-- [ ] The theme toggle exists exactly. `check: blob apps/web/src/components/app/theme-toggle.tsx b7955f8a38502a6bdabb396b02a64da4df9e0ded`
-- [ ] The authentication shell exists exactly. `check: blob apps/web/src/components/auth/auth-shell.tsx 08d7514be0b3ce6f6eec385406fe1d1cd0003228`
-- [ ] The loading block exists exactly. `check: blob apps/web/src/components/crm/busy.tsx 93002279fc881a2325b758f5d67d082ed66df80f`
-- [ ] The task list exists exactly. `check: blob apps/web/src/components/crm/task-list.tsx dc22ea6a38ca2ff519c97da4ebb35e66dab5a5a7`
-- [ ] The write forms exist exactly. `check: blob apps/web/src/components/crm/write-forms.tsx f3fef089645f5b2be9065902e149ad506cafdd24`
-- [ ] The Customer 360 page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx 060839c9dc316229800024763f6456bef9e03531`
-- [ ] The new customer page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/new/page.tsx 56847dfc1b81f9b7b6fe2a5235d721eb98dd9198`
-- [ ] The customer search page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/page.tsx 9c0c3489f9f0bef1db3b3c3365e2a3c5faa63a1b`
-- [ ] The workspace error page exists exactly. `check: blob apps/web/src/app/[locale]/app/error.tsx ad9e69558eb85c270f0452cfdc31267db5624d3f`
-- [ ] The workspace layout exists exactly. `check: blob apps/web/src/app/[locale]/app/layout.tsx c2bd28eba7506a7120798fbe2c27f183d7be3d07`
-- [ ] The lead detail page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx d48342dfa2d5fc5fb1a7d29438e411956c716b60`
-- [ ] The new lead and call capture page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/new/page.tsx f0f4ccc52ccdedba9bb11892fd96a4f875ced472`
-- [ ] The lead inbox page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/page.tsx 254cf10a37683a0ea401014a47d51638c26f1cbb`
-- [ ] The marketing page exists exactly. `check: blob apps/web/src/app/[locale]/app/marketing/page.tsx 2bbdb26738a19bee38d22aca5a820e17cb639ff9`
-- [ ] The workspace not-found page exists exactly. `check: blob apps/web/src/app/[locale]/app/not-found.tsx e873310a9610e682088cdab505255cc63b5050af`
-- [ ] The workspace page exists exactly. `check: blob apps/web/src/app/[locale]/app/page.tsx 7af021385869b2ccec523d0bd0bd947e2f3ff94c`
-- [ ] The settings page exists exactly. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx e77e1c98723c4a24b1b5441c5dc653527268ba93`
-- [ ] The tasks page exists exactly. `check: blob apps/web/src/app/[locale]/app/tasks/page.tsx cf160918ac852a5a1338cb89bfe2d4008ff96c32`
-- [ ] The locale layout exists exactly. `check: blob apps/web/src/app/[locale]/layout.tsx 500633ea463fa36cdb68cf2c9f0d45e3c5a3259b`
-- [ ] The MFA page exists exactly. `check: blob apps/web/src/app/[locale]/mfa/page.tsx 984efdbe649fb249a701b56ed11b78381d74f273`
-- [ ] The sign-in page exists exactly. `check: blob apps/web/src/app/[locale]/page.tsx 7e55c9d60c89395f219da89b42e80032c6c3576e`
-- [ ] The authentication actions exist exactly. `check: blob apps/web/src/app/actions/auth.ts 6acbbfa78cbbcde4886652a7b6ae4dac11f2a651`
-- [ ] The CRM actions exist exactly. `check: blob apps/web/src/app/actions/crm.ts 30d46d085c2458467437852b4b703777f9324207`
-- [ ] The global stylesheet exists exactly. `check: blob apps/web/src/app/globals.css 2c41ca7ff3a6dee1888d752eb69a2a7721fdc352`
-- [ ] The app icon exists exactly. `check: blob apps/web/src/app/icon.svg 3588173438111d2a7883e048d1ad521a6f4923b9`
-- [ ] The Arabic messages exist exactly. `check: blob apps/web/messages/ar.json a0ec0315e781fd79a07c444a32970a8017ad9809`
-- [ ] The English messages exist exactly. `check: blob apps/web/messages/en.json 871d1044b9f2e9741fac7450efd270e5eaaae489`
-- [ ] The adversarial end-to-end suite exists exactly. `check: blob apps/web/e2e/adversarial.spec.ts d164c2347cf4d7950115bfe175e7c68143b63300`
-- [ ] The end-to-end auth suite exists exactly. `check: blob apps/web/e2e/auth.spec.ts 7513adb6ed91ff4842e0ab24e349d7ef7ee7cc49`
-- [ ] The CRM end-to-end suite exists exactly. `check: blob apps/web/e2e/crm.spec.ts 5aed414bc4e6116f42ddc6f7355430f98e67b642`
-- [ ] The customers end-to-end suite exists exactly. `check: blob apps/web/e2e/customers.spec.ts eed9481092c902a947bfcc60cca00c84aa4e4327`
-- [ ] The end-to-end fixtures exist exactly. `check: blob apps/web/e2e/fixtures.ts 404f41400d968f618600d6f3db7c7b493b7ecc0a`
-- [ ] The leads end-to-end suite exists exactly. `check: blob apps/web/e2e/leads.spec.ts d89db296a0531be0641f2fe36e8e0f8322039656`
-- [ ] The marketing end-to-end suite exists exactly. `check: blob apps/web/e2e/marketing.spec.ts 6a9b3245949c22372358fc9969b79cc8b80a8e12`
-- [ ] The routing end-to-end suite exists exactly. `check: blob apps/web/e2e/routing.spec.ts 1f1fec96b14b9f69841595a59c910f1918ce7b7c`
-- [ ] The settings end-to-end suite exists exactly. `check: blob apps/web/e2e/settings.spec.ts 7c379b04b38b6586a94efd40ed7238323facc131`
-- [ ] The shell end-to-end suite exists exactly. `check: blob apps/web/e2e/shell.spec.ts 6adb78478d87abf3120be656d09212dc0611dc08`
-- [ ] The staff test kit exists exactly. `check: blob apps/web/e2e/staff.ts d09a9ca9c9bc38700cc42036c6d27b26155dbe75`
-- [ ] The tasks end-to-end suite exists exactly. `check: blob apps/web/e2e/tasks.spec.ts 2f11097de7e7b150afc4127028e49eaf7bd7b8ac`
-- [ ] The writes end-to-end suite exists exactly. `check: blob apps/web/e2e/writes.spec.ts 4ed1641362ca3a8bd48c1bf5cfde3fd0ef77f787`
-- [ ] The local fixture script exists exactly. `check: blob apps/web/scripts/local-fixture.mjs bd5b96951f69332f4004927bf618a003a88b8201`
-- [ ] The local stack script exists exactly. `check: blob apps/web/scripts/local-stack.mjs f960784be98bdd1c215f79a6f33bbb90cca48749`
-- [ ] The local seed script exists exactly. `check: blob apps/web/scripts/seed-local.mjs c77b998bfcdf063dc41962625dc7feb077425214`
-- [ ] The local start script exists exactly. `check: blob apps/web/scripts/start-local.ps1 c5b614e277c6b20f2426aeb6632a3e2ebbe875db`
-- [ ] The one-click local start exists exactly. `check: blob apps/web/start-local.cmd 805cdde19a17d067628614326e715908c562e7ff`
-- [ ] `apps/web/README.md` exists exactly. `check: blob apps/web/README.md 1d8109518b4c001e82612b644f25591f8e9b5565`
-- [ ] The plan records the dated header and the recorded exception. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 92fd7ce0d1e44d60ca6ffbaace7b74d6233a04dc`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The root package manifest is unchanged. `check: same package.json @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @cd377bbc4caddd3cd13c76644f164c47359f9d86`
-- [ ] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 120 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] The web lockfile pins `next-themes` exactly. `check: blob apps/web/package-lock.json e8105178e4a99813ca05d2658487c48a23ae855e`
+- [x] The web package manifest pins `next-themes` exactly. `check: blob apps/web/package.json 79b2ce3e2a6bd2f2a5f8b034c8a60a080dfd28d1`
+- [x] The mobile breakpoint hook exists exactly. `check: blob apps/web/src/hooks/use-mobile.ts 99db0875932f644153417bc27d7bf3f2d824219b`
+- [x] The locale routing exists exactly. `check: blob apps/web/src/i18n/routing.ts 35fcaa042986a35d2efaa430d3a5b0b8e3cea671`
+- [x] The form parsing tests exist exactly. `check: blob apps/web/src/lib/crm-forms.test.ts d26bd633173a3360d85d9db78b015b07de334046`
+- [x] The form parsing exists exactly. `check: blob apps/web/src/lib/crm-forms.ts 2accc624a00c38a678075c39f5f38661fec43038`
+- [x] The input bound tests exist exactly. `check: blob apps/web/src/lib/crm-params.test.ts db23e8509a0c54f82818e355f90fafc6c993864a`
+- [x] The input bounds exist exactly. `check: blob apps/web/src/lib/crm-params.ts adca8d43db7e855d3c5a30ec621ef2898de7d529`
+- [x] The CRM data-access module exists exactly. `check: blob apps/web/src/lib/crm.ts 207c28884791af05a6d585f2192c9fd6768e1d8f`
+- [x] The session data-access layer exists exactly. `check: blob apps/web/src/lib/dal.ts bfcc2165ee9c2da759e38d842cf52895b91ac73e`
+- [x] The proxy exists exactly. `check: blob apps/web/src/proxy.ts 0c8693fce26d4acfbd8003987b5de9ad2e1a4083`
+- [x] The sidebar component exists exactly. `check: blob apps/web/src/components/ui/sidebar.tsx e21e2adc800fc0b13bf452945181897cfbb51540`
+- [x] The skeleton component exists exactly. `check: blob apps/web/src/components/ui/skeleton.tsx b7f61b3aa51edcfcce89bb38fb161fc251cf983c`
+- [x] The tooltip component exists exactly. `check: blob apps/web/src/components/ui/tooltip.tsx 90f8d27136ec4492c9f0e22407ecde9962bb2b50`
+- [x] The appearance choice exists exactly. `check: blob apps/web/src/components/app/appearance-choice.tsx 64b5f5ed57e127de54f5848e9a8bce7586dbcdfd`
+- [x] The workspace figure cards exist exactly. `check: blob apps/web/src/components/app/kpi-cards.tsx 4a7ec5d9709366323f9e400a03a2942580afb9f7`
+- [x] The language switch exists exactly. `check: blob apps/web/src/components/app/locale-switch.tsx ca82a213dc3f38737d27cbd0e086e727ed49ac9e`
+- [x] The navigation links exist exactly. `check: blob apps/web/src/components/app/nav-links.tsx b41cf3a76bfd87a518540f8f58b69850bdaea9ff`
+- [x] The theme provider exists exactly. `check: blob apps/web/src/components/app/theme-provider.tsx 8a0a274cc52f8263157c241fa342004ff70bbb02`
+- [x] The theme toggle exists exactly. `check: blob apps/web/src/components/app/theme-toggle.tsx b7955f8a38502a6bdabb396b02a64da4df9e0ded`
+- [x] The authentication shell exists exactly. `check: blob apps/web/src/components/auth/auth-shell.tsx 08d7514be0b3ce6f6eec385406fe1d1cd0003228`
+- [x] The loading block exists exactly. `check: blob apps/web/src/components/crm/busy.tsx 93002279fc881a2325b758f5d67d082ed66df80f`
+- [x] The task list exists exactly. `check: blob apps/web/src/components/crm/task-list.tsx dc22ea6a38ca2ff519c97da4ebb35e66dab5a5a7`
+- [x] The write forms exist exactly. `check: blob apps/web/src/components/crm/write-forms.tsx f3fef089645f5b2be9065902e149ad506cafdd24`
+- [x] The Customer 360 page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx 060839c9dc316229800024763f6456bef9e03531`
+- [x] The new customer page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/new/page.tsx 56847dfc1b81f9b7b6fe2a5235d721eb98dd9198`
+- [x] The customer search page exists exactly. `check: blob apps/web/src/app/[locale]/app/customers/page.tsx 9c0c3489f9f0bef1db3b3c3365e2a3c5faa63a1b`
+- [x] The workspace error page exists exactly. `check: blob apps/web/src/app/[locale]/app/error.tsx ad9e69558eb85c270f0452cfdc31267db5624d3f`
+- [x] The workspace layout exists exactly. `check: blob apps/web/src/app/[locale]/app/layout.tsx c2bd28eba7506a7120798fbe2c27f183d7be3d07`
+- [x] The lead detail page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx d48342dfa2d5fc5fb1a7d29438e411956c716b60`
+- [x] The new lead and call capture page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/new/page.tsx f0f4ccc52ccdedba9bb11892fd96a4f875ced472`
+- [x] The lead inbox page exists exactly. `check: blob apps/web/src/app/[locale]/app/leads/page.tsx 254cf10a37683a0ea401014a47d51638c26f1cbb`
+- [x] The marketing page exists exactly. `check: blob apps/web/src/app/[locale]/app/marketing/page.tsx 2bbdb26738a19bee38d22aca5a820e17cb639ff9`
+- [x] The workspace not-found page exists exactly. `check: blob apps/web/src/app/[locale]/app/not-found.tsx e873310a9610e682088cdab505255cc63b5050af`
+- [x] The workspace page exists exactly. `check: blob apps/web/src/app/[locale]/app/page.tsx 7af021385869b2ccec523d0bd0bd947e2f3ff94c`
+- [x] The settings page exists exactly. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx e77e1c98723c4a24b1b5441c5dc653527268ba93`
+- [x] The tasks page exists exactly. `check: blob apps/web/src/app/[locale]/app/tasks/page.tsx cf160918ac852a5a1338cb89bfe2d4008ff96c32`
+- [x] The locale layout exists exactly. `check: blob apps/web/src/app/[locale]/layout.tsx 500633ea463fa36cdb68cf2c9f0d45e3c5a3259b`
+- [x] The MFA page exists exactly. `check: blob apps/web/src/app/[locale]/mfa/page.tsx 984efdbe649fb249a701b56ed11b78381d74f273`
+- [x] The sign-in page exists exactly. `check: blob apps/web/src/app/[locale]/page.tsx 7e55c9d60c89395f219da89b42e80032c6c3576e`
+- [x] The authentication actions exist exactly. `check: blob apps/web/src/app/actions/auth.ts 6acbbfa78cbbcde4886652a7b6ae4dac11f2a651`
+- [x] The CRM actions exist exactly. `check: blob apps/web/src/app/actions/crm.ts 30d46d085c2458467437852b4b703777f9324207`
+- [x] The global stylesheet exists exactly. `check: blob apps/web/src/app/globals.css 2c41ca7ff3a6dee1888d752eb69a2a7721fdc352`
+- [x] The app icon exists exactly. `check: blob apps/web/src/app/icon.svg 3588173438111d2a7883e048d1ad521a6f4923b9`
+- [x] The Arabic messages exist exactly. `check: blob apps/web/messages/ar.json a0ec0315e781fd79a07c444a32970a8017ad9809`
+- [x] The English messages exist exactly. `check: blob apps/web/messages/en.json 871d1044b9f2e9741fac7450efd270e5eaaae489`
+- [x] The adversarial end-to-end suite exists exactly. `check: blob apps/web/e2e/adversarial.spec.ts d164c2347cf4d7950115bfe175e7c68143b63300`
+- [x] The end-to-end auth suite exists exactly. `check: blob apps/web/e2e/auth.spec.ts 7513adb6ed91ff4842e0ab24e349d7ef7ee7cc49`
+- [x] The CRM end-to-end suite exists exactly. `check: blob apps/web/e2e/crm.spec.ts 5aed414bc4e6116f42ddc6f7355430f98e67b642`
+- [x] The customers end-to-end suite exists exactly. `check: blob apps/web/e2e/customers.spec.ts eed9481092c902a947bfcc60cca00c84aa4e4327`
+- [x] The end-to-end fixtures exist exactly. `check: blob apps/web/e2e/fixtures.ts 404f41400d968f618600d6f3db7c7b493b7ecc0a`
+- [x] The leads end-to-end suite exists exactly. `check: blob apps/web/e2e/leads.spec.ts d89db296a0531be0641f2fe36e8e0f8322039656`
+- [x] The marketing end-to-end suite exists exactly. `check: blob apps/web/e2e/marketing.spec.ts 6a9b3245949c22372358fc9969b79cc8b80a8e12`
+- [x] The routing end-to-end suite exists exactly. `check: blob apps/web/e2e/routing.spec.ts 1f1fec96b14b9f69841595a59c910f1918ce7b7c`
+- [x] The settings end-to-end suite exists exactly. `check: blob apps/web/e2e/settings.spec.ts 7c379b04b38b6586a94efd40ed7238323facc131`
+- [x] The shell end-to-end suite exists exactly. `check: blob apps/web/e2e/shell.spec.ts 6adb78478d87abf3120be656d09212dc0611dc08`
+- [x] The staff test kit exists exactly. `check: blob apps/web/e2e/staff.ts d09a9ca9c9bc38700cc42036c6d27b26155dbe75`
+- [x] The tasks end-to-end suite exists exactly. `check: blob apps/web/e2e/tasks.spec.ts 2f11097de7e7b150afc4127028e49eaf7bd7b8ac`
+- [x] The writes end-to-end suite exists exactly. `check: blob apps/web/e2e/writes.spec.ts 4ed1641362ca3a8bd48c1bf5cfde3fd0ef77f787`
+- [x] The local fixture script exists exactly. `check: blob apps/web/scripts/local-fixture.mjs bd5b96951f69332f4004927bf618a003a88b8201`
+- [x] The local stack script exists exactly. `check: blob apps/web/scripts/local-stack.mjs f960784be98bdd1c215f79a6f33bbb90cca48749`
+- [x] The local seed script exists exactly. `check: blob apps/web/scripts/seed-local.mjs c77b998bfcdf063dc41962625dc7feb077425214`
+- [x] The local start script exists exactly. `check: blob apps/web/scripts/start-local.ps1 c5b614e277c6b20f2426aeb6632a3e2ebbe875db`
+- [x] The one-click local start exists exactly. `check: blob apps/web/start-local.cmd 805cdde19a17d067628614326e715908c562e7ff`
+- [x] `apps/web/README.md` exists exactly. `check: blob apps/web/README.md 1d8109518b4c001e82612b644f25591f8e9b5565`
+- [x] The plan records the dated header and the recorded exception. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 92fd7ce0d1e44d60ca6ffbaace7b74d6233a04dc`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The root package manifest is unchanged. `check: same package.json @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @cd377bbc4caddd3cd13c76644f164c47359f9d86`
+- [x] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 120 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -9412,12 +9412,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft BF24BDC8E39568CDBD44D65DF9453F81824241F70E953DCFDA534D96B2C6E4DE, allocated blob ee99eeaaecc4d10828e62298f8c31ca9cd51ce42, the 66 literal FE-4 outputs in apps/web (each Git blob equal to the Draft's), regenerated discovery (manifest, ai-map.json, repository-index.md), the 12 unchanged files and the declared scope verified; the five guards and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:/Users/My Lab/Documents/GitHub/CRM, CLI 3.0.0, 10 containers). This original root owns fresh receipt 8f2744e4535aacce3389d2e2ae29a94d72d3b7fd803a1f9a806ab340fb3db278, finishHead 60fa227ebb6e35614a50911e6b432c3b47d0f3de, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 8f2744e4535aacce3389d2e2ae29a94d72d3b7fd803a1f9a806ab340fb3db278 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
