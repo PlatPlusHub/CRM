@@ -18,8 +18,9 @@ const assignments = (id: string) => count(`select count(*) from public.lead_assi
 const merges = (source: string) => count(`select count(*) from public.customer_identity_merges where source_customer_id = '${source}'`);
 
 async function openDistribute(page: Page) {
-  // A closed <details> hides its form from the accessibility tree, so find it by its checkboxes.
-  const details = page.locator("details").filter({ has: page.locator('input[name="leadId"]') });
+  // A closed <details> hides its form from the accessibility tree, so find it by its checkboxes; only the shown copy,
+  // never a hidden streamed one.
+  const details = page.locator("details").filter({ visible: true }).filter({ has: page.locator('input[name="leadId"]') });
   if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
 }
 

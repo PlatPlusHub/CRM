@@ -19,8 +19,9 @@ const conversionsOn = (leadId: string) => count(`select count(*) from public.off
 const cairoLocalIn = (days: number) => sql(`select to_char((now() + interval '${days} days') at time zone 'Africa/Cairo', 'YYYY-MM-DD"T"HH24:MI')`);
 
 async function openCampaignForm(page: Page) {
-  // A closed <details> hides its form from the accessibility tree, so find it by its label attribute.
-  const details = page.locator("details").filter({ has: page.locator(`form[aria-label="${M.new}"]`) });
+  // A closed <details> hides its form from the accessibility tree, so find it by its label attribute; only the shown
+  // copy, never a hidden streamed one.
+  const details = page.locator("details").filter({ visible: true }).filter({ has: page.locator(`form[aria-label="${M.new}"]`) });
   if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
   await expect(page.getByRole("form", { name: M.new })).toBeVisible();
 }

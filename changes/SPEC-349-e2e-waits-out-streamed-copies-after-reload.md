@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -59,7 +59,7 @@ All product code under `apps/web/src`, the web manifest and lockfile, every `sup
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -260,6 +260,17 @@ Post-Implementation Proof Obligation: The native Finish runs the repository guar
 ## Execution Log
 
 None.
+
+
+### 2026-12-01 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 66a9ce818476eb10ac56d338cbb6b9182727cef1 and every source anchor matched there; Draft allocated as 914edc7 and approved as 3ab2b3a with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `apps/web/e2e/fixtures.ts` edited exactly as the step states; blob 34b9482d59b59bf980aec3c6149c04c018555726 (14 insertions, 6 deletions).
+- Step 3 Applied: `apps/web/e2e/marketing.spec.ts` edited exactly as the step states; blob 269b8186bb4faae9c5e6af64f893440f117490c3 (3 insertions, 2 deletions).
+- Step 4 Applied: `apps/web/e2e/routing.spec.ts` edited exactly as the step states; blob a1ee02aaa859a05a7d203aa4e8ec070c0bb6b4f8 (3 insertions, 2 deletions).
+- Step 5 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 
