@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -264,6 +264,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-01 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-349 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner order of 2026-11-30 to continue the whole frontend roadmap so the owner can test the CRM (owner-2026-11-30-continue-all-fe-roadmap-test-asap.txt, SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the frontend delegation to a complete local prototype (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 DCD43E6531F21C4C4281F8CBADA817DD0AFAD3994987C8F74A24ADE944CCB5E4, Git blob 844b43ee7611adaaa34a8ebe477b455b607dce90, CRM baseline 66a9ce8 (SPEC-347 Complete and bound, not released). Repairs the SPEC-347 hosted preflight end-to-end failure with three test files only: the shared fixture waits out hidden streamed segments after every reload as after every goto, and the marketing and routing details helpers match the visible element only; no product code, database object, workflow or dependency, nothing hosted. Native isolated Approve 4a42a2a and implement 80b2cac passed (3 committed blobs verified), the product criterion checks on the sandbox tree passed 15 of 15, every Additional Verification line passed on that tree (unit 77 of 77, e2e 120 of 120, guard suites all 0 failed), and the native repository consistency on the sandbox final tree is CLEAN (sandbox-final-consistency.log SHA-256 ACB60F7E6C72D0769B88D32F4304D005EC031AB86C8437F7A328BEDA4C7234C9). Gate 1 only. Immediately before allocation the hash, the Draft blob 844b43ee7611adaaa34a8ebe477b455b607dce90, all 3 source anchors, the baseline HEAD 66a9ce818476eb10ac56d338cbb6b9182727cef1 against refreshed origin/main cd377bbc4caddd3cd13c76644f164c47359f9d86 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 914edc7. No implementation performed before this transition.
 
 ## Review Gate
 
