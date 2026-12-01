@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Busy } from "@/components/crm/busy";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ChallengeForm, EnrollForm } from "@/components/auth/totp-forms";
 import { redirect } from "@/i18n/navigation";
@@ -9,7 +10,7 @@ export default function MfaPage({ params }: PageProps<"/[locale]/mfa">) {
   const { locale } = use(params);
   setRequestLocale(locale);
   return (
-    <Suspense fallback={<main className="min-h-dvh bg-muted/40" aria-busy="true" />}>
+    <Suspense fallback={<main className="min-h-dvh bg-muted/40"><Busy className="min-h-dvh" /></main>}>
       <MfaStep locale={locale} />
     </Suspense>
   );

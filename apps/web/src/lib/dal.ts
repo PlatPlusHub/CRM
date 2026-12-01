@@ -40,7 +40,7 @@ export const getStaff = cache(async () => {
   if (!session) return null;
   const { data, error } = await session.supabase
     .from("users")
-    .select("id, full_name, tenant_id, is_active, user_role_assignments!user_role_assignments_user_id_fkey(is_active, starts_at, ends_at, roles(code, is_active))")
+    .select("id, full_name, email, phone, tenant_id, is_active, user_role_assignments!user_role_assignments_user_id_fkey(is_active, starts_at, ends_at, roles(code, is_active))")
     .eq("auth_user_id", session.authUserId)
     .maybeSingle();
   if (error) throw new Error("Could not read the staff record");
@@ -50,7 +50,7 @@ export const getStaff = cache(async () => {
 type Staff = NonNullable<Awaited<ReturnType<typeof getStaff>>>;
 
 /** Active role codes, filtered exactly as app.requires_mfa() filters them. */
-function activeRoleCodes(staff: Staff, now = Date.now()) {
+export function activeRoleCodes(staff: Staff, now = Date.now()) {
   return staff.user_role_assignments
     .filter((a) => a.is_active && Date.parse(a.starts_at) <= now && (!a.ends_at || Date.parse(a.ends_at) > now))
     .flatMap((a) => (a.roles?.is_active ? [a.roles.code] : []));
@@ -81,11 +81,20 @@ export async function requireStaff(locale: string) {
 const MODULES = ["CRM", "Booking", "Documents", "Finance", "Marketing", "Organization", "Subscription"] as const;
 export type Module = (typeof MODULES)[number];
 
-export const getModules = cache(async (): Promise<{ module: Module; count: number }[]> => {
+/** The caller's permissions as the database computes them (roles, plan, grants and denials). */
+const getEffectivePermissions = cache(async () => {
   const session = await getSession();
   if (!session) return [];
   const { data, error } = await session.supabase.rpc("effective_permissions");
   if (error) throw new Error("Could not read permissions");
+  return data;
+});
+
+/** The effective permission keys: a hint for which controls a page offers; every write is still decided by the database. */
+export const getPermissionKeys = cache(async () => new Set((await getEffectivePermissions()).flatMap((p) => (p.effective ? [p.permission_key] : []))));
+
+export const getModules = cache(async (): Promise<{ module: Module; count: number }[]> => {
+  const data = await getEffectivePermissions();
   const counts = new Map<string, number>();
   for (const p of data) {
     if (p.effective && p.capability_group) counts.set(p.capability_group, (counts.get(p.capability_group) ?? 0) + 1);

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";

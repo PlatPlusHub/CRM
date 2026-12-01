@@ -16,20 +16,24 @@ function findRoot(dir = process.cwd()) {
 
 const repoRoot = findRoot();
 
-/** The pinned CLI from the root devDependency when installed, else the one on PATH; SUPABASE_CLI overrides both. */
+/**
+ * The pinned CLI from the root devDependency when installed (supabase 3.x ships it as one Node script), else the one on
+ * PATH; SUPABASE_CLI overrides both. Returns the command and the arguments that come before the CLI's own.
+ */
 function cli() {
-  if (process.env.SUPABASE_CLI) return process.env.SUPABASE_CLI;
-  const bin = join(repoRoot, "node_modules", "supabase", "bin", process.platform === "win32" ? "supabase.exe" : "supabase");
-  return existsSync(bin) ? bin : "supabase";
+  if (process.env.SUPABASE_CLI) return [process.env.SUPABASE_CLI, []];
+  const script = join(repoRoot, "node_modules", "supabase", "dist", "supabase.js");
+  return existsSync(script) ? [process.execPath, [script]] : ["supabase", []];
 }
 
 /** @returns {{ apiUrl: string, publishableKey: string, secretKey: string }} */
 export function stackStatus() {
   let out;
   try {
-    out = execFileSync(cli(), ["status", "-o", "json"], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    const [command, first] = cli();
+    out = execFileSync(command, [...first, "status", "-o", "json"], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch {
-    throw new Error("The local Supabase stack is not running. Start it from the repository root: supabase start");
+    throw new Error("The local Supabase stack is not running. Start it from the repository root: npx supabase start");
   }
   const s = JSON.parse(out.slice(out.indexOf("{")));
   if (!s.API_URL || !s.PUBLISHABLE_KEY || !s.SECRET_KEY) throw new Error("supabase status did not report the API URL and keys");

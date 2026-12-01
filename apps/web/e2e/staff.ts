@@ -1,0 +1,65 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import en from "../messages/en.json";
+import { accountEmail, place } from "../scripts/local-fixture.mjs";
+import { readSession, signIn } from "./support";
+
+// The staff write tests' shared helpers. The writers are Sinai Trips staff, so nothing they write changes what the read
+// tests count.
+type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger";
+const email = (who: Who) => accountEmail(test.info().project.name, who);
+export const SINAI = { branch: place("c", "b1"), sales: place("c", "d1") };
+
+/** A title no other run or project has used, so counting it counts this test's writes only. */
+export const unique = (what: string) => `${what} ${test.info().project.name} ${randomUUID().slice(0, 8)}`;
+
+/** One value as the database holds it, bypassing RLS: a reading the app under test cannot influence. */
+export function sql(query: string) {
+  return execFileSync("docker", ["exec", "-i", "supabase_db_ORVION", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", query], { encoding: "utf8" }).trim();
+}
+export const count = (query: string) => Number(sql(query));
+
+/** The account's user id in its company, as the database holds it. */
+export const userId = (who: Who) => sql(`select u.id from public.users u join auth.users a on a.id = u.auth_user_id where a.email = '${email(who)}'`);
+
+export async function as(page: Page, who: Who) {
+  await signIn(page, "en", email(who), en.SignIn);
+  await expect(page).toHaveURL(/\/en\/app$/);
+}
+
+export async function tokenOf(context: BrowserContext) {
+  return (await readSession(context)).session.access_token as string;
+}
+
+export const leadBody = (title: string, key: string | null = randomUUID()) => ({
+  p_branch_id: SINAI.branch,
+  p_department_id: SINAI.sales,
+  p_lead_source_code: "manual_entry",
+  p_title: title,
+  p_idempotency_key: key,
+});
+
+export async function logInteraction(page: Page, summary: string) {
+  await page.locator("#interactionType").selectOption("phone_call");
+  await page.getByLabel(en.Crm.write.summary).fill(summary);
+  await page.getByRole("button", { name: en.Crm.write.logInteraction }).click();
+}
+
+export const writeError = (page: Page) => page.locator("[data-error]");
+
+/** Stops the browser's next server-action POST and returns it, so a test can send it again itself. */
+export async function capture(page: Page, send: () => Promise<void>) {
+  let captured: { url: string; headers: Record<string, string>; body: Buffer | null } | undefined;
+  await page.route("**/*", async (route, request) => {
+    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.continue();
+    captured = { url: request.url(), headers: await request.allHeaders(), body: request.postDataBuffer() };
+    return route.abort();
+  });
+  await send();
+  await expect.poll(() => captured).toBeTruthy();
+  await page.unroute("**/*");
+  const { url, headers, body } = captured!;
+  const keep = Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(":") && k !== "cookie" && k !== "content-length"));
+  return (request: APIRequestContext) => request.post(url, { headers: keep, data: body ?? undefined, maxRedirects: 0 });
+}

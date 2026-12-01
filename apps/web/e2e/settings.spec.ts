@@ -1,0 +1,102 @@
+import { expect, type Page, test } from "./fixtures";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import { accountEmail } from "../scripts/local-fixture.mjs";
+import { expectAccessible, signIn } from "./support";
+
+// FE-4: the app shell's language switch and the user's own settings.
+const email = (who: "employee" | "leaver") => accountEmail(test.info().project.name, who);
+
+async function as(page: Page, who: "employee" | "leaver") {
+  await signIn(page, "en", email(who), en.SignIn);
+  await expect(page).toHaveURL(/\/en\/app$/);
+}
+
+/**
+ * With cacheComponents, Next keeps the page it left mounted but hidden (React Activity, display: none) so Back restores
+ * it; a test id can then match the hidden copy too, so a test after a client navigation reads only the shown one.
+ */
+const shown = (page: Page, id: string) => page.getByTestId(id).filter({ visible: true });
+
+async function expectNoOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test("the header switch keeps the page and its query", async ({ page }) => {
+  await as(page, "employee");
+  await page.goto("/en/app/customers?q=elsayed");
+  await expect(shown(page, "customer-row")).toHaveCount(1);
+  const link = shown(page, "locale-switch");
+  await expect(link).toHaveAccessibleName("العربية");
+  await link.click();
+  await expect(page).toHaveURL(/\/ar\/app\/customers\?q=elsayed$/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(shown(page, "customer-row")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: ar.Nav.customers })).toHaveAttribute("aria-current", "page");
+  await expectAccessible(page);
+  await expectNoOverflow(page);
+});
+
+test("settings show the user's own profile and switch language", async ({ page }) => {
+  await as(page, "employee");
+  await page.getByRole("link", { name: en.Nav.settings }).click();
+  await expect(page).toHaveURL(/\/en\/app\/settings$/);
+  await expect(page.getByRole("link", { name: en.Nav.settings })).toHaveAttribute("aria-current", "page");
+  await expect(shown(page, "settings-profile")).toContainText(email("employee"));
+  await expect(shown(page, "settings-profile")).toContainText("Nile Travel");
+  await expect(shown(page, "settings-roles")).toHaveText(en.Settings.role.employee);
+  await expect(shown(page, "settings-two-step")).toHaveText(en.Settings.twoStepOff);
+  await expectAccessible(page);
+  await expectNoOverflow(page);
+
+  await shown(page, "language-ar").click();
+  await expect(page).toHaveURL(/\/ar\/app\/settings$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ar.Settings.title);
+  await expect(shown(page, "language-ar")).toHaveAttribute("aria-current", "true");
+  await expect(shown(page, "settings-roles")).toHaveText(ar.Settings.role.employee);
+  await expectAccessible(page);
+  await expectNoOverflow(page);
+});
+
+test("signing out everywhere ends the session on the other device too", async ({ browser }) => {
+  const devices = [await browser.newContext(), await browser.newContext()];
+  const [here, there] = await Promise.all(devices.map((d) => d.newPage()));
+  await as(here, "leaver");
+  await as(there, "leaver");
+  await here.goto("/en/app/settings");
+  await shown(here, "sign-out-everywhere").click();
+  await expect(here).toHaveURL(/\/en\/sign-in$/);
+  await there.goto("/en/app/customers");
+  await expect(there).toHaveURL(/\/en\/sign-in$/);
+  await Promise.all(devices.map((d) => d.close()));
+});
+
+test("the workspace shows the four figures the user's access counts", async ({ page }) => {
+  await as(page, "employee");
+  const kpis = shown(page, "kpis");
+  await expect(kpis.locator("li")).toHaveCount(4);
+  await expect(shown(page, "kpi-open-leads")).toHaveText(/^\d[\d,]*$/);
+  await expect(page.getByRole("link", { name: en.Nav.workspace })).toHaveAttribute("aria-current", "page");
+  await expectAccessible(page);
+  await expectNoOverflow(page);
+});
+
+test("the theme switch turns dark mode on and keeps it after a reload", async ({ page }) => {
+  await as(page, "employee");
+  const html = page.locator("html");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await shown(page, "theme-toggle").click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await expectAccessible(page);
+
+  await page.goto("/en/app/settings");
+  await expect(shown(page, "appearance-dark")).toHaveAttribute("aria-pressed", "true");
+  await shown(page, "appearance-light").click();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await expect(shown(page, "appearance-light")).toHaveAttribute("aria-pressed", "true");
+  await expectAccessible(page);
+});

@@ -1,8 +1,9 @@
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Form from "next/form";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Ltr, When } from "@/components/crm/display";
 import { Pagination } from "@/components/crm/pagination";
 import { Button } from "@/components/ui/button";
@@ -19,9 +20,17 @@ export default function CustomersPage({ params, searchParams }: PageProps<"/[loc
   setRequestLocale(locale);
   const t = useTranslations("Crm");
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("customers")}</h1>
-      <Suspense fallback={<div className="h-40 rounded-lg border bg-background" aria-busy="true" />}>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 md:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{t("customers")}</h1>
+        <Button asChild>
+          <Link href="/app/customers/new">
+            <Plus aria-hidden />
+            {t("newCustomer")}
+          </Link>
+        </Button>
+      </div>
+      <Suspense fallback={<Busy />}>
         <Customers locale={locale} searchParams={searchParams} />
       </Suspense>
     </main>

@@ -2,18 +2,21 @@ import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
+import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Facts, Ltr, money, PageTitle, PriorityBadge, Section, StatusBadge, When } from "@/components/crm/display";
+import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
-import { InteractionForm } from "@/components/crm/write-forms";
+import { AssignForm, CloseForm, ConversionForm, ConvertForm, InteractionForm, MoveForm } from "@/components/crm/write-forms";
 import { Link } from "@/i18n/navigation";
-import { getInteractionTypes, getLead, getTenantCurrency } from "@/lib/crm";
+import { getInteractionTypes, getLead, getLeadAssignments, getLeadControls, getMarketingOptions, getTenantCurrency, listConversions } from "@/lib/crm";
+import { isFinished, LEAD_MOVES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
-/** One lead: its facts, the interactions logged on it and its timeline, all as RLS returns them. */
+/** One lead: its facts, its work (readiness, origin and the moves this user may make), the interactions logged on it and its timeline, all as RLS returns them. */
 export default function LeadPage({ params }: PageProps<"/[locale]/app/leads/[id]">) {
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
-      <Suspense fallback={<div className="h-64 rounded-lg border bg-background" aria-busy="true" />}>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
+      <Suspense fallback={<Busy className="h-64 rounded-lg border bg-background" />}>
         <Lead params={params} />
       </Suspense>
     </main>
@@ -24,14 +27,22 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [data, currency, types, t, format] = await Promise.all([
+  const [data, currency, types, marketing, t, format] = await Promise.all([
     getLead(id),
     getTenantCurrency(),
     getInteractionTypes(),
+    getMarketingOptions(),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();
+  const showMarketing = marketing.mayView || marketing.mayManage;
+  const [controls, history, conversions, m] = await Promise.all([
+    getLeadControls(data.lead),
+    getLeadAssignments(data.lead.id),
+    showMarketing ? listConversions(data.lead.id) : [],
+    getTranslations({ locale, namespace: "Marketing" }),
+  ]);
   // After the dynamic reads, so each render of the lead (including the one after a logged interaction) is a new key.
   const idempotencyKey = crypto.randomUUID();
   const { lead, interactions, timeline, actors } = data;
@@ -86,6 +97,10 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
         />
       </Section>
 
+      <Section id="work" title={t("work.title")}>
+        <Work lead={lead} controls={controls} history={history} t={t} format={format} />
+      </Section>
+
       <Section id="interactions" title={t("interactions")}>
         <InteractionForm key={idempotencyKey} idempotencyKey={idempotencyKey} leadId={lead.id} types={types} />
         {interactions.length === 0 ? (
@@ -108,9 +123,119 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
         )}
       </Section>
 
+      {showMarketing ? (
+        <Section id="marketing" title={m("recordTitle")}>
+          {marketing.mayManage && marketing.conversionTypes.length ? (
+            <ConversionForm key={idempotencyKey} leadId={lead.id} since={new Date().toISOString()} options={marketing} clickLinked={!!lead.attribution_click_id} />
+          ) : null}
+          {conversions.length === 0 ? (
+            <Empty>{m("conversionsEmpty")}</Empty>
+          ) : (
+            <ul aria-label={m("recorded")} className="flex flex-col rounded-lg border bg-background">
+              {conversions.map((c) => (
+                <li key={c.id} data-testid="conversion" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b px-4 py-3 text-sm last:border-b-0">
+                  <span className="font-medium">{codeLabel(m, "conversionType", c.conversion_event_type_code)}</span>
+                  <span className="text-muted-foreground">{c.campaign?.campaign_name ?? m("noCampaign")}</span>
+                  <span className="tabular-nums">{money(format, c.conversion_value, c.currency_code)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    <When value={c.conversion_at} format={format} /> · {codeLabel(m, "delivery", c.delivery ?? "none")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      ) : null}
+
+      <RecordTasks t={t} format={format} type="lead" id={lead.id} />
+
       <Section id="timeline" title={t("timeline")}>
         <Timeline t={t} format={format} events={timeline} actors={actors} />
       </Section>
     </>
+  );
+}
+
+type LeadData = NonNullable<Awaited<ReturnType<typeof getLead>>>["lead"];
+type Controls = Awaited<ReturnType<typeof getLeadControls>>;
+type History = Awaited<ReturnType<typeof getLeadAssignments>>;
+type T = Awaited<ReturnType<typeof getTranslations<"Crm">>>;
+type Format = Awaited<ReturnType<typeof getFormatter>>;
+
+/**
+ * What can happen to the lead next. Each control shows only where the database would accept it from this user (the
+ * same permission keys and transition table the functions check), so the page offers no move the database refuses;
+ * the database still decides every move.
+ */
+function Work({ lead, controls, history, t, format }: { lead: LeadData; controls: Controls; history: History; t: T; format: Format }) {
+  const status = lead.lead_status_code;
+  const open = !isFinished(status);
+  const moves = LEAD_MOVES[status];
+  const mayMove = controls.isHandler || controls.mayAssign;
+  const forward = open && mayMove ? (moves?.forward ?? []) : [];
+  const closeTargets = open && controls.mayClose ? (moves?.close ?? []) : [];
+  const canAssign = open && status === "new" && !lead.assigned_user_id && controls.mayAssign;
+  const canReassign = open && !!lead.assigned_user_id && controls.mayReassign;
+  const canConvert = status === "won" && mayMove;
+  const contactHint = status === "assigned" && controls.isHandler;
+  const nothing = !forward.length && !closeTargets.length && !canAssign && !canReassign && !canConvert && !contactHint;
+  const { readiness, origin } = controls;
+  return (
+    <>
+      <Facts
+        items={[
+          [t("work.readiness"), readiness ? <span key="ready" data-readiness={readiness.reason_code}>{codeLabel(t, "work.ready", readiness.reason_code)}</span> : null],
+          [t("work.firstHandler"), origin ? (origin.name ?? t("system")) : t("unassigned")],
+          [t("work.firstAssigned"), origin ? <When key="first" value={origin.at} format={format} /> : null],
+          [t("work.assignments"), origin ? format.number(origin.count) : format.number(0)],
+        ]}
+      />
+      {contactHint ? <p className="text-sm text-muted-foreground">{t("work.contactHint")}</p> : null}
+      {forward.length ? (
+        <div className="flex flex-wrap gap-3">
+          {forward.map((to) => (
+            <MoveForm key={`${status}-${to}`} leadId={lead.id} from={status} to={to} />
+          ))}
+        </div>
+      ) : null}
+      {canConvert ? (
+        lead.customer ? (
+          <ConvertForm leadId={lead.id} customer={lead.customer.full_name} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("work.needsCustomer")}</p>
+        )
+      ) : null}
+      {canAssign || canReassign ? (
+        <AssignForm key={`${status}-${lead.assigned_user_id ?? "none"}`} leadId={lead.id} current={lead.assigned_user_id} assignees={controls.assignees} />
+      ) : null}
+      {closeTargets.length ? <CloseForm key={status} leadId={lead.id} from={status} targets={closeTargets} reasons={controls.closureReasons} /> : null}
+      {nothing ? <Empty>{open ? t("work.nothing") : t("work.finished")}</Empty> : null}
+      {history.length ? <AssignmentHistory history={history} t={t} format={format} /> : null}
+    </>
+  );
+}
+
+/** Who has held the lead, newest first: each hand-over with who made it, why, and whether it still stands. */
+function AssignmentHistory({ history, t, format }: { history: History; t: T; format: Format }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">{t("work.history")}</h3>
+      <ul aria-label={t("work.history")} className="flex flex-col rounded-lg border bg-background">
+        {history.map((a) => (
+          <li key={a.id} data-testid="assignment" data-current={a.is_current} className="flex flex-col gap-0.5 border-b px-4 py-3 text-sm last:border-b-0">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-medium">{a.assignee ?? t("system")}</span>
+              <span className="text-xs text-muted-foreground">
+                <When value={a.assigned_at} format={format} />
+                {" · "}
+                {a.is_current ? t("work.current") : t("work.ended")}
+              </span>
+            </div>
+            {a.assignment_reason ? <p className="whitespace-pre-line break-words">{a.assignment_reason}</p> : null}
+            <span className="text-xs text-muted-foreground">{a.by ? t("by", { name: a.by }) : t("system")}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

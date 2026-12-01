@@ -1,74 +1,22 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
-import { accountEmail, SINAI_VISA, TENANTS } from "../scripts/local-fixture.mjs";
-import { api, expectAccessible, localEnv, readSession, signIn } from "./support";
+import { place, SINAI_VISA, TENANTS } from "../scripts/local-fixture.mjs";
+import { as, capture, count, leadBody, logInteraction, SINAI, tokenOf, unique, writeError } from "./staff";
+import { api, expectAccessible, localEnv } from "./support";
 
 // FE-3: the first client writes, on the local stack only. The writers are Sinai Trips staff, so nothing written here
 // changes what the read tests count. Every refusal is the database's (create_lead, record_lead_interaction, RLS) or the
 // server's; the test only checks that the app shows it and that the row count is what one request should leave.
-type Who = "seller" | "manager" | "newcomer" | "other";
-const email = (who: Who) => accountEmail(test.info().project.name, who);
-const SINAI = { branch: "fe1c0000-0000-0000-0000-0000000000b1", sales: "fe1c0000-0000-0000-0000-0000000000d1" };
 const SALES_PLACE = `${SINAI.branch}|${SINAI.sales}`;
 const W = en.Crm.write;
 
-/** A title no other run or project has used, so counting it counts this test's writes only. */
-const unique = (what: string) => `${what} ${test.info().project.name} ${randomUUID().slice(0, 8)}`;
-
-/** Rows as the database holds them, bypassing RLS: a count the app under test cannot influence. */
-function count(sql: string) {
-  const out = execFileSync("docker", ["exec", "-i", "supabase_db_ORVION", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" });
-  return Number(out.trim());
-}
 const leadsTitled = (title: string) => count(`select count(*) from public.leads where title = $t$${title}$t$`);
 const interactionsOn = (leadId: string) => count(`select count(*) from public.lead_interactions where lead_id = '${leadId}'`);
-
-async function as(page: Page, who: Who) {
-  await signIn(page, "en", email(who), en.SignIn);
-  await expect(page).toHaveURL(/\/en\/app$/);
-}
-
-async function tokenOf(context: BrowserContext) {
-  return (await readSession(context)).session.access_token as string;
-}
-
-const leadBody = (title: string, key: string | null = randomUUID()) => ({
-  p_branch_id: SINAI.branch,
-  p_department_id: SINAI.sales,
-  p_lead_source_code: "manual_entry",
-  p_title: title,
-  p_idempotency_key: key,
-});
 
 async function fillLead(page: Page, title: string, placement = SALES_PLACE) {
   await page.getByLabel(W.title).fill(title);
   await page.locator("#placement").selectOption(placement);
-}
-
-async function logInteraction(page: Page, summary: string) {
-  await page.locator("#interactionType").selectOption("phone_call");
-  await page.getByLabel(W.summary).fill(summary);
-  await page.getByRole("button", { name: W.logInteraction }).click();
-}
-
-const writeError = (page: Page) => page.locator("[data-error]");
-
-/** Stops the browser's next server-action POST and returns it, so a test can send it again itself. */
-async function capture(page: Page, send: () => Promise<void>) {
-  let captured: { url: string; headers: Record<string, string>; body: Buffer | null } | undefined;
-  await page.route("**/*", async (route, request) => {
-    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.continue();
-    captured = { url: request.url(), headers: await request.allHeaders(), body: request.postDataBuffer() };
-    return route.abort();
-  });
-  await send();
-  await expect.poll(() => captured).toBeTruthy();
-  await page.unroute("**/*");
-  const { url, headers, body } = captured!;
-  const keep = Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(":") && k !== "cookie" && k !== "content-length"));
-  return (request: APIRequestContext) => request.post(url, { headers: keep, data: body ?? undefined, maxRedirects: 0 });
 }
 
 test("a seller creates a lead, may not log on it, and their manager logs an interaction", async ({ page, browser }) => {
@@ -129,7 +77,7 @@ test("a placement the database refuses shows the refusal and writes nothing", as
     option.value = value;
     option.text = "forged";
     select.append(option);
-  }, `fe1b0000-0000-0000-0000-0000000000b1|fe1b0000-0000-0000-0000-0000000000d1`);
+  }, `${place("b", "b1")}|${place("b", "d1")}`);
   await page.locator("#placement").selectOption({ label: "forged" });
   await page.getByRole("button", { name: W.createLead }).click();
   await expect(writeError(page)).toHaveAttribute("data-error", /^(denied|invalid)$/);

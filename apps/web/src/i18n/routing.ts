@@ -5,7 +5,12 @@ export const routing = defineRouting({
   defaultLocale: "ar",
   // Arabic is the approved default (FE-0 choice); a browser language never overrides it.
   localeDetection: false,
+  // The proxy keeps the user's explicit choice in its own cookie (LOCALE_COOKIE); next-intl's cookie stays off.
+  localeCookie: false,
 });
+
+/** The cookie holding the language the user last opened; only the proxy reads and writes it. */
+export const LOCALE_COOKIE = "orvion-locale";
 
 export const rtlLocales = new Set(["ar"]);
 

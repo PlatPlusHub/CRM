@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
 import { api, COOKIE, localEnv, readSession, signIn } from "./support";

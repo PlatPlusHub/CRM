@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const cases = [
   { locale: "ar", dir: "rtl", title: "أورفيون", other: "en" },
@@ -9,6 +9,23 @@ const cases = [
 test("the root redirects to the Arabic default", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/ar$/);
+});
+
+test("an unprefixed page goes to the Arabic default", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/ar\/sign-in$/);
+});
+
+test("the language opened last is remembered", async ({ page }) => {
+  await page.goto("/en/sign-in");
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/en\/sign-in$/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/en$/);
+  await page.getByTestId("locale-switch").click();
+  await expect(page).toHaveURL(/\/ar$/);
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/ar\/sign-in$/);
 });
 
 test("an English browser still lands on Arabic", async ({ browser }) => {
@@ -44,9 +61,19 @@ for (const c of cases) {
       expect(result.violations).toEqual([]);
     });
 
+    test("the sign-in page switches language in one click", async ({ page }) => {
+      await page.goto(`/${c.locale}/sign-in`);
+      const link = page.getByTestId("locale-switch");
+      await expect(link).toHaveAccessibleName(c.other === "ar" ? "العربية" : "English");
+      await expect(link).toHaveAttribute("hreflang", c.other);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/${c.other}/sign-in$`));
+      await expect(page.locator("html")).toHaveAttribute("lang", c.other);
+    });
+
     test("switches language", async ({ page }) => {
       await page.goto(`/${c.locale}`);
-      await page.getByRole("link").first().click();
+      await page.getByTestId("locale-switch").click();
       await expect(page).toHaveURL(new RegExp(`/${c.other}$`));
       await expect(page.locator("html")).toHaveAttribute("lang", c.other);
     });

@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { Noto_Sans_Arabic } from "next/font/google";
+import { Inter, Noto_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import { ThemeProvider } from "@/components/app/theme-provider";
 import { DirectionProvider } from "@/components/ui/direction";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { routing, rtlLocales } from "@/i18n/routing";
 import "../globals.css";
 
-const fontSans = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-sans" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic" });
 
 export const metadata: Metadata = { title: "ORVION" };
 
@@ -21,11 +24,16 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
   const dir = rtlLocales.has(locale) ? "rtl" : "ltr";
   return (
-    <html lang={locale} dir={dir} className={fontSans.variable}>
+    // suppressHydrationWarning: next-themes sets the theme class on <html> before React hydrates (one level deep only).
+    <html lang={locale} dir={dir} className={`${inter.variable} ${arabic.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
-        <DirectionProvider dir={dir}>
-          <NextIntlClientProvider>{children}</NextIntlClientProvider>
-        </DirectionProvider>
+        <ThemeProvider>
+          <DirectionProvider dir={dir}>
+            <TooltipProvider>
+              <NextIntlClientProvider>{children}</NextIntlClientProvider>
+            </TooltipProvider>
+          </DirectionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

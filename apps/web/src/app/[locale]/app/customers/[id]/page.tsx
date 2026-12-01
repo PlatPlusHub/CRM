@@ -2,19 +2,25 @@ import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
+import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Facts, type Formatter, type Labels, Ltr, money, PageTitle, Section, When } from "@/components/crm/display";
 import { LeadTable } from "@/components/crm/lead-table";
+import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
+import { ConsentForm, ContactForm, MergeForm, NoteForm } from "@/components/crm/write-forms";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "@/i18n/navigation";
-import { getCustomer360 } from "@/lib/crm";
-import { requireStaff } from "@/lib/dal";
+import { Link, redirect } from "@/i18n/navigation";
+import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget } from "@/lib/crm";
+import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
-/** Customer 360: every block is what RLS returns for this staff member; credit appears only when may_view is true. */
+/**
+ * Customer 360: every block is what RLS returns for this staff member; credit appears only when may_view is true. A
+ * holder of CREATE_CUSTOMER also gets the forms that add a contact method, a note and a consent decision.
+ */
 export default function CustomerPage({ params }: PageProps<"/[locale]/app/customers/[id]">) {
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
-      <Suspense fallback={<div className="h-64 rounded-lg border bg-background" aria-busy="true" />}>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
+      <Suspense fallback={<Busy className="h-64 rounded-lg border bg-background" />}>
         <Customer params={params} />
       </Suspense>
     </main>
@@ -25,9 +31,27 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [data, t, format] = await Promise.all([getCustomer360(id), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
-  if (!data) notFound();
+  const [data, keys, options, t, format] = await Promise.all([
+    getCustomer360(id),
+    getPermissionKeys(),
+    getCustomerFormOptions(),
+    getTranslations({ locale, namespace: "Crm" }),
+    getFormatter({ locale }),
+  ]);
+  if (!data) {
+    // A merged customer is archived; its old links lead to the record that kept its history.
+    const target = await getMergeTarget(id);
+    if (target) redirect({ href: `/app/customers/${target}`, locale });
+    notFound();
+  }
+  const mayWrite = keys.has("CREATE_CUSTOMER");
+  // After the dynamic reads above: each render, and each return after a write, starts a new replay window.
+  const since = new Date().toISOString();
   const { customer, contacts, consents, notes, leads, credit, timeline, actors } = data;
+  const whatsapp = contacts.find((c) => c.contact_method_type_code === "whatsapp")?.value ?? null;
+  const duplicates = keys.has("MERGE_CUSTOMER_IDENTITY")
+    ? ((await findCustomerDuplicates({ phone: customer.primary_phone, email: customer.primary_email, whatsapp })) ?? []).filter((d) => d.customer_id !== customer.id)
+    : [];
   return (
     <>
       <PageTitle
@@ -81,6 +105,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
             ))}
           </ul>
         )}
+        {mayWrite ? <ContactForm key={since} customerId={customer.id} types={options.contactTypes} /> : null}
       </Section>
 
       <Section id="leads" title={t("leads")}>
@@ -105,6 +130,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
             ))}
           </ul>
         )}
+        {mayWrite ? <NoteForm key={since} customerId={customer.id} since={since} /> : null}
       </Section>
 
       <Section id="consents" title={t("consents")}>
@@ -127,7 +153,28 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
             ))}
           </ul>
         )}
+        {mayWrite ? <ConsentForm key={since} customerId={customer.id} since={since} channels={options.channels} /> : null}
       </Section>
+
+      {duplicates.length ? (
+        <Section id="duplicates" title={t("merge.duplicates")}>
+          <ul aria-label={t("merge.duplicates")} className="flex flex-col rounded-lg border bg-background">
+            {duplicates.map((d) => (
+              <li key={d.customer_id} data-testid="duplicate" className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
+                <Link href={`/app/customers/${d.customer_id}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                  {d.full_name}
+                </Link>
+                <span className="text-xs text-muted-foreground">
+                  {codeLabel(t, "write.signal", d.matched_signal_type)} · <Ltr>{d.matched_value}</Ltr>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <MergeForm key={since} sourceId={customer.id} name={customer.full_name} candidates={duplicates} />
+        </Section>
+      ) : null}
+
+      <RecordTasks t={t} format={format} type="customer" id={customer.id} />
 
       <Section id="timeline" title={t("timeline")}>
         <Timeline t={t} format={format} events={timeline} actors={actors} />

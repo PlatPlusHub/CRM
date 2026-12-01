@@ -1,0 +1,80 @@
+import { useTranslations } from "next-intl";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense, use } from "react";
+import { Busy } from "@/components/crm/busy";
+import { Empty } from "@/components/crm/display";
+import { TaskList } from "@/components/crm/task-list";
+import { TaskForm } from "@/components/crm/write-forms";
+import { Link } from "@/i18n/navigation";
+import { getTaskOptions, listTasks, type TaskRow } from "@/lib/crm";
+import { TASK_GROUPS, TASK_VIEWS, taskGroup, taskView } from "@/lib/crm-params";
+import { requireStaff } from "@/lib/dal";
+
+export default function TasksPage({ params, searchParams }: PageProps<"/[locale]/app/tasks">) {
+  const { locale } = use(params);
+  setRequestLocale(locale);
+  const t = useTranslations("Crm");
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 md:px-6">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("tasks.title")}</h1>
+      <Suspense fallback={<Busy />}>
+        <Tasks locale={locale} searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Tasks({ locale, searchParams }: { locale: string; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireStaff(locale);
+  const view = taskView((await searchParams).view);
+  const [{ rows, total, names }, options, t, format] = await Promise.all([listTasks({ view }), getTaskOptions(), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
+  const now = new Date();
+  const back = view === "mine" ? "/app/tasks" : `/app/tasks?view=${view}`;
+  const groups =
+    view === "done"
+      ? [{ key: "done", rows }]
+      : TASK_GROUPS.map((key) => ({ key, rows: rows.filter((r) => taskGroup(r.due_at, r.task_status_code, now) === key) })).filter((g) => g.rows.length);
+  return (
+    <>
+      <nav aria-label={t("tasks.label")} className="flex flex-wrap gap-1 border-b">
+        {TASK_VIEWS.map((v) => (
+          <Link
+            key={v}
+            href={v === "mine" ? "/app/tasks" : `/app/tasks?view=${v}`}
+            aria-current={v === view ? "page" : undefined}
+            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+          >
+            {t(`tasks.views.${v}`)}
+          </Link>
+        ))}
+      </nav>
+      {options.mayCreate && view !== "done" ? (
+        <details className="group rounded-lg border bg-muted/30 p-3">
+          <summary className="cursor-pointer text-sm font-medium">{t("tasks.new")}</summary>
+          <div className="mt-3">
+            <TaskForm key={now.toISOString()} since={now.toISOString()} back={back} options={options} />
+          </div>
+        </details>
+      ) : null}
+      <p role="status" className="text-sm text-muted-foreground">
+        {total > rows.length ? t("tasks.shown", { shown: rows.length, total }) : t("tasks.count", { count: rows.length })}
+      </p>
+      {rows.length ? (
+        groups.map((g) => <Group key={g.key} id={`group-${g.key}`} title={t(`tasks.group.${g.key}`)} rows={g.rows} names={names} t={t} format={format} back={back} options={options} />)
+      ) : (
+        <Empty>{t(`tasks.empty.${view}`)}</Empty>
+      )}
+    </>
+  );
+}
+
+function Group({ id, title, rows, ...rest }: { id: string; title: string; rows: TaskRow[] } & Omit<React.ComponentProps<typeof TaskList>, "rows">) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="text-sm font-semibold text-muted-foreground">
+        {title} <span className="font-normal">({rows.length})</span>
+      </h2>
+      <TaskList rows={rows} {...rest} />
+    </section>
+  );
+}

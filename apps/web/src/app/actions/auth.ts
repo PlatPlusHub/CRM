@@ -27,6 +27,13 @@ export async function signOut(formData: FormData) {
   redirect({ href: "/sign-in", locale: localeOf(formData) });
 }
 
+/** Ends every session of this user on every device (Supabase global scope), then returns to sign-in. */
+export async function signOutEverywhere(formData: FormData) {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "global" });
+  redirect({ href: "/sign-in", locale: localeOf(formData) });
+}
+
 /** Starts TOTP enrolment, first removing any unverified factor left by an abandoned attempt. */
 export async function beginEnrollment(): Promise<EnrollState> {
   const session = await getSession();

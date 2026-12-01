@@ -2,7 +2,6 @@
   "Home": {
     "title": "ORVION",
     "subtitle": "Customer management",
-    "switch": "العربية",
     "signIn": "Sign in"
   },
   "SignIn": {
@@ -46,7 +45,9 @@
     "claiming": "Checking…",
     "claimHint": "If an administrator added this email to a company, join it here.",
     "claimNone": "No company has added this email yet. Ask your administrator.",
-    "claimFailed": "Could not check right now. Try again."
+    "claimFailed": "Could not check right now. Try again.",
+    "skip": "Skip to content",
+    "loadingPage": "Loading…"
   },
   "Modules": {
     "CRM": "Customers and leads",
@@ -61,7 +62,11 @@
     "label": "Main",
     "workspace": "Workspace",
     "customers": "Customers",
-    "leads": "Leads"
+    "leads": "Leads",
+    "settings": "Settings",
+    "tasks": "Tasks",
+    "openTasks": "{count, plural, one {# open task} other {# open tasks}}",
+    "marketing": "Marketing"
   },
   "NotFound": {
     "title": "Not found",
@@ -264,7 +269,12 @@
       "lead_marked_spam": "Marked as spam",
       "lead_marked_duplicate": "Marked as duplicate",
       "lead_reopened": "Lead reopened",
-      "lead_sla_warning": "Response time warning"
+      "lead_sla_warning": "Response time warning",
+      "task_created": "Task created",
+      "task_assigned": "Task handed over",
+      "task_completed": "Task completed",
+      "task_cancelled": "Task cancelled",
+      "task_overdue": "Task overdue"
     },
     "closureReasonLabel": "Closure reason",
     "unconvertible": "Amounts in {currencies} are not included: no exchange rate.",
@@ -285,13 +295,288 @@
         "invalid": "Some values were not accepted. Check the fields and try again.",
         "denied": "You are not allowed to do this here.",
         "conflict": "This form was already sent with different values. Reload the page to start a new one.",
-        "failed": "Could not save right now. Try again."
+        "failed": "Could not save right now. Try again.",
+        "stale": "This record changed since the page loaded. Reload to see it.",
+        "duplicate": "A customer with these details already exists.",
+        "noHandler": "Nobody in this lead's branch and department can take it right now."
+      },
+      "newCustomer": "New customer",
+      "createCustomer": "Create customer",
+      "duplicatesTitle": "These customers already hold the same details",
+      "createAnyway": "Create a separate customer anyway",
+      "createAnywayHint": "Only when this is a different person; otherwise open the customer above.",
+      "contactType": "Contact type",
+      "contactValue": "Value",
+      "makePrimary": "Make it the primary one of its type",
+      "addContact": "Add contact method",
+      "noteText": "Note",
+      "pin": "Pin to the top",
+      "confidentialHint": "Seen only by you and by staff who read the whole company.",
+      "addNote": "Add note",
+      "consentHint": "The customer's own decision on using their data for advertising measurement.",
+      "consentDecision": "Decision",
+      "consentChannel": "Given through",
+      "evidence": "Evidence (optional)",
+      "recordConsent": "Record decision",
+      "signal": {
+        "phone": "Phone",
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "passport_number": "Passport number",
+        "official_document_number": "Official document number"
       }
+    },
+    "work": {
+      "title": "Work",
+      "readiness": "Booking readiness",
+      "ready": {
+        "ready": "Ready to book",
+        "lead_archived": "Archived",
+        "lead_closed_negative": "Closed without a sale",
+        "no_customer_linked": "No customer linked"
+      },
+      "firstHandler": "First handled by",
+      "firstAssigned": "First assigned",
+      "assignments": "Assignments",
+      "moveTo": "Move to {status}",
+      "close": "Close lead",
+      "closeAs": "Close as",
+      "note": "Note (optional)",
+      "convert": "Convert to customer",
+      "convertHint": "Converts this won lead for {name}.",
+      "needsCustomer": "Link a customer to this lead before it can be converted.",
+      "assign": "Assign",
+      "reassign": "Reassign",
+      "handler": "Handler",
+      "contactHint": "Log an interaction below to mark this lead contacted.",
+      "nothing": "Nothing here for you to do on this lead.",
+      "finished": "This lead is finished.",
+      "why": "Reason",
+      "history": "Assignment history",
+      "current": "Current",
+      "ended": "Ended"
+    },
+    "newCustomer": "New customer",
+    "tasks": {
+      "title": "Tasks",
+      "label": "Task views",
+      "views": {
+        "mine": "My tasks",
+        "all": "All open",
+        "done": "Done"
+      },
+      "count": "{count, plural, =0 {No tasks} one {# task} other {# tasks}}",
+      "shown": "Showing the first {shown} of {total} tasks",
+      "empty": {
+        "mine": "You have no open tasks.",
+        "all": "No open tasks you can see.",
+        "done": "No finished tasks yet."
+      },
+      "group": {
+        "overdue": "Overdue",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "week": "This week",
+        "later": "Later",
+        "none": "No due date",
+        "done": "Finished"
+      },
+      "new": "New task",
+      "add": "Add task",
+      "name": "Task",
+      "type": "Type",
+      "details": "Details",
+      "due": "Due",
+      "dueHint": "Cairo time",
+      "owner": "Owner",
+      "me": "Me",
+      "linkedTo": "For",
+      "hidden": "A record you cannot open",
+      "none": "No tasks here yet.",
+      "finishedAt": "Finished",
+      "note": "Note (optional)",
+      "handOver": "Hand over",
+      "handOverTo": "New owner",
+      "moves": "Task actions",
+      "move": {
+        "in_progress": "Start",
+        "completed": "Complete",
+        "cancelled": "Cancel task"
+      }
+    },
+    "taskStatus": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "taskType": {
+      "call_customer": "Call customer",
+      "send_quotation": "Send quotation",
+      "issue_ticket": "Issue ticket",
+      "verify_passport": "Verify passport",
+      "collect_payment": "Collect payment",
+      "approve_refund": "Approve refund",
+      "follow_up": "Follow up",
+      "upload_document": "Upload document",
+      "review_booking": "Review booking",
+      "resolve_complaint": "Resolve complaint",
+      "other": "Other"
+    },
+    "routing": {
+      "title": "{count, plural, one {# new lead waits for a handler} other {# new leads wait for a handler}}",
+      "hint": "Tick the leads to hand out. Each goes to the person in its branch and department who was assigned least recently.",
+      "send": "Distribute"
+    },
+    "merge": {
+      "duplicates": "Possible duplicates",
+      "title": "Merge into another record",
+      "target": "Keep this record",
+      "confirm": "Archive {name} and move its history to the record above",
+      "hint": "This cannot be undone from the app.",
+      "send": "Merge"
     }
   },
   "Error": {
     "title": "Something went wrong",
     "body": "This page could not be loaded. Your data is unchanged; try again.",
     "retry": "Try again"
+  },
+  "Settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "profileHint": "Your administrator keeps these details. Ask them to change anything here.",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "company": "Company",
+    "roles": "Roles",
+    "none": "Not set",
+    "language": "Language",
+    "languageHint": "The app opens in the language you chose last.",
+    "security": "Security",
+    "twoStep": "Two-step verification",
+    "twoStepOn": "On",
+    "twoStepOff": "Off",
+    "thisSession": "This session",
+    "sessionVerified": "Verified with your authenticator",
+    "sessionPassword": "Password only",
+    "twoStepRequired": "Your role requires two-step verification.",
+    "sessions": "Devices",
+    "sessionsHint": "Sign out on every device, for example after losing a phone or laptop.",
+    "signOutEverywhere": "Sign out everywhere",
+    "role": {
+      "owner": "Owner",
+      "ceo": "CEO",
+      "branch_manager": "Branch manager",
+      "department_manager": "Department manager",
+      "finance_manager": "Finance manager",
+      "senior_employee": "Senior employee",
+      "employee": "Employee",
+      "trainee": "Trainee",
+      "system_administrator": "System administrator"
+    }
+  },
+  "Shell": {
+    "brand": "ORVION",
+    "product": "Travel CRM",
+    "toggleSidebar": "Show or hide the menu",
+    "groupOverview": "Overview",
+    "groupCrm": "CRM",
+    "theme": "Switch between light and dark",
+    "groupMarketing": "Marketing"
+  },
+  "Kpi": {
+    "heading": "At a glance",
+    "openLeads": "Open leads",
+    "mine": "{count} assigned to you",
+    "pipeline": "Pipeline value",
+    "pipelineHint": "Expected value of open leads",
+    "winRate": "Win rate",
+    "winRateHint": "{won} won of {closed} closed",
+    "noClosed": "No closed leads yet",
+    "mySales": "My sales this month",
+    "mySalesHint": "{count, plural, =0 {No items sold yet} one {# item sold} other {# items sold}}"
+  },
+  "Appearance": {
+    "title": "Appearance",
+    "hint": "Kept on this device. System follows your device's setting.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "Marketing": {
+    "title": "Marketing",
+    "intro": "Your ad campaigns, and the calls they bring marked by quality. Conversions are kept here; sending them to Google Ads comes in a later step.",
+    "campaigns": "Campaigns",
+    "count": "{count, plural, =0 {No campaigns} one {# campaign} other {# campaigns}}",
+    "empty": "No campaigns yet. Add the Google Ads campaign that brings your calls.",
+    "new": "New campaign",
+    "create": "Add campaign",
+    "name": "Campaign name",
+    "platform": "Platform",
+    "externalId": "Campaign ID in the platform",
+    "externalIdHint": "Optional. The ID the ad platform shows, so its reports match.",
+    "startedAt": "Started",
+    "startedHint": "Cairo time",
+    "status": "Status",
+    "campaignStatus": {
+      "draft": "Draft",
+      "active": "Active",
+      "paused": "Paused",
+      "ended": "Ended",
+      "archived": "Archived"
+    },
+    "platformCode": {
+      "google_ads": "Google Ads",
+      "meta_ads": "Meta Ads",
+      "whatsapp_cloud_api": "WhatsApp",
+      "website": "Website",
+      "manual": "Manual",
+      "other": "Other"
+    },
+    "moves": "Campaign status",
+    "move": {
+      "active": "Run",
+      "paused": "Pause",
+      "ended": "End",
+      "archived": "Archive"
+    },
+    "conversions": "Recent conversions",
+    "conversionsEmpty": "No conversions recorded yet.",
+    "conversionType": {
+      "qualified_phone_call": "Qualified phone call",
+      "qualified_lead": "Qualified lead",
+      "booking_created": "Booking created",
+      "payment_received": "Payment received",
+      "ticket_issued": "Ticket issued"
+    },
+    "delivery": {
+      "pending": "Waiting to send",
+      "sent": "Sent",
+      "failed": "Failed",
+      "retried": "Retried",
+      "ingested": "Accepted by the platform",
+      "none": "Not sent"
+    },
+    "sentTo": "Sent to the platform",
+    "type": "Type",
+    "value": "Value",
+    "when": "When",
+    "lead": "Lead",
+    "openLead": "Open the lead",
+    "conversionAt": "Time of the call",
+    "campaign": "Campaign",
+    "noCampaign": "No campaign",
+    "record": "Record conversion",
+    "recordTitle": "Call quality for Google Ads",
+    "recordHint": "Mark a good call so Google Ads learns which ads bring real customers. The value is in {currency}.",
+    "recorded": "Recorded for this lead",
+    "clickLinked": "Linked to the ad click",
+    "duplicate": "A campaign with this platform ID already exists.",
+    "logCall": "Log a call",
+    "callHint": "A call from an ad: the caller's phone is required so the lead can be followed up.",
+    "noAccess": "Marketing is open to staff who hold the marketing permission. Ask your administrator if you need it."
   }
 }

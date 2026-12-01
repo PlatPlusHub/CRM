@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
@@ -88,7 +88,8 @@ test("an owner must enrol TOTP, is challenged on the next sign-in, and then sees
   // At aal2 the owner reads what RLS hides from the employee (crm.spec.ts): the Visa lead, the confidential note, credit.
   await page.goto("/en/app/leads?status=all");
   await expect(page.getByTestId("lead-row")).toHaveCount(6);
-  await expect(page.getByText("Schengen visa for a family of 3")).toBeVisible();
+  // In its row: an owner holds ASSIGN_LEAD, so a new unassigned lead is also named in the round-robin list (FE-4d).
+  await expect(page.getByTestId("lead-row").getByText("Schengen visa for a family of 3")).toBeVisible();
   await page.goto("/en/app/customers?q=elsayed");
   await page.getByTestId("customer-row").getByRole("link", { name: "Mona El-Sayed" }).click();
   await expect(page.getByTestId("note")).toHaveCount(2);
