@@ -72,8 +72,8 @@ begin
                             'service_requests','quotations','conversation_messages','quotation_items',
                             'booking_item_passengers','lead_interactions','lead_assignments','invoices',
                             'payments','refunds','receipts','payment_allocations','notifications',
-                            'notification_deliveries','customer_notes');
-    if n <> 21 then raise exception 'CHECK 5c FAILED: expected 21 scope_isolation policies, found %', n; end if;
+                            'notification_deliveries','customer_notes','offline_conversions');
+    if n <> 22 then raise exception 'CHECK 5c FAILED: expected 22 scope_isolation policies, found %', n; end if;
 
     -- 5d. Identity and organization tables must not be writable on the strength of tenancy alone --
     --     that was the path by which any employee could grant themselves the owner role.

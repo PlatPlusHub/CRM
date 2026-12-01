@@ -151,12 +151,15 @@ select lives_ok($$update public.tasks set owner_branch_id = '13400000-0000-0000-
 -- 16-21. The surface's other refusals: tenant, step-up, DELETE, the non-holder, the state machine.
 -- ================================================================================================
 set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"13400000-0000-0000-0000-0000000000a3","aal":"aal2"}',true);
+-- Since SPEC-350 a task born in other hands already costs ASSIGN_TASK at the table door, so the
+-- tenant wall is pinned with the ASSIGN_TASK holder: the guard lets them through and RLS refuses.
+select set_config('request.jwt.claims','{"sub":"13400000-0000-0000-0000-0000000000a1","aal":"aal2"}',true);
 select throws_ok($$insert into public.tasks (tenant_id,owner_user_id,owner_department_id,owner_branch_id,task_type_code,task_status_code,title)
                    values ('13400000-0000-0000-0000-000000000002','13400000-0000-0000-0000-000000000091','13400000-0000-0000-0000-0000000000d9',
                            '13400000-0000-0000-0000-0000000000b9','follow_up','open','planted')$$,
   '42501','new row violates row-level security policy for table "tasks"',
-  'TENANT: the employee cannot plant a task in another tenant');
+  'TENANT: even an ASSIGN_TASK holder cannot plant a task in another tenant');
+select set_config('request.jwt.claims','{"sub":"13400000-0000-0000-0000-0000000000a3","aal":"aal2"}',true);
 update public.tasks set title = 'rewritten' where id = '13400000-0000-0000-0000-0000000000e9';
 select throws_ok($$delete from public.tasks where id = '13400000-0000-0000-0000-0000000000e1'$$,
   '42501','permission denied for table tasks',

@@ -436,11 +436,11 @@ function CodeSelect({ id, label, group, codes, value, required, empty }: { id: s
 export type CustomerFormOptions = { customerTypes: string[]; preferredContacts: string[]; contactTypes: string[]; channels: string[] };
 
 /**
- * The customer forms carry no idempotency key (the database's functions take none). Each carries `since`, the moment its
- * page was rendered, instead: a resend finds the row this user already wrote since then and opens it rather than
- * writing a second.
+ * The customer, note and consent forms each carry their own idempotency key, made by their page: a resend of a write
+ * that went through returns the row it made rather than writing a second. A key is never shared between two forms,
+ * because the database refuses the same key for a different request.
  */
-export function CustomerForm({ since, options }: { since: string; options: CustomerFormOptions }) {
+export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: string; options: CustomerFormOptions }) {
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createCustomer, undefined);
@@ -449,7 +449,7 @@ export function CustomerForm({ since, options }: { since: string; options: Custo
   return (
     <form action={action} aria-label={t("write.newCustomer")}>
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
         {duplicates.length ? (
@@ -546,7 +546,7 @@ export function ContactForm({ customerId, types }: { customerId: string; types: 
   );
 }
 
-export function NoteForm({ customerId, since }: { customerId: string; since: string }) {
+export function NoteForm({ customerId, idempotencyKey }: { customerId: string; idempotencyKey: string }) {
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(addCustomerNote, undefined);
@@ -555,7 +555,7 @@ export function NoteForm({ customerId, since }: { customerId: string; since: str
     <form action={action} aria-label={t("write.addNote")} className="rounded-lg border bg-background p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="customerId" value={customerId} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
         <Field>
@@ -575,7 +575,7 @@ export function NoteForm({ customerId, since }: { customerId: string; since: str
 }
 
 /** The one purpose the database takes today is advertising data use (ad_user_data); it refuses any other. */
-export function ConsentForm({ customerId, since, channels }: { customerId: string; since: string; channels: string[] }) {
+export function ConsentForm({ customerId, idempotencyKey, channels }: { customerId: string; idempotencyKey: string; channels: string[] }) {
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordConsent, undefined);
@@ -584,7 +584,7 @@ export function ConsentForm({ customerId, since, channels }: { customerId: strin
     <form action={action} aria-label={t("write.recordConsent")} className="rounded-lg border bg-background p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="customerId" value={customerId} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="purpose" value="ad_user_data" />
       <FieldGroup>
         <WriteAlert error={state?.error} />
@@ -628,11 +628,11 @@ export function ClaimForm() {
 export type TaskFormOptions = { types: string[]; priorities: string[]; mayAssign: boolean; staffId: string | null; assignees: Assignee[] };
 
 /**
- * A new task. create_task takes no idempotency key, so the form carries `since` (the moment its page rendered): a resend
- * finds the task this user already created since then and returns without a second one. `back` is the page to return
+ * A new task. The form carries its own idempotency key, made by its page: a resend of a create that went through returns
+ * without a second task. `back` is the page to return
  * to; the action accepts only the task list, a lead or a customer. The due time is read as Cairo wall-clock time.
  */
-export function TaskForm({ since, back, options, related }: { since: string; back: string; options: TaskFormOptions; related?: { type: "lead" | "customer"; id: string } }) {
+export function TaskForm({ idempotencyKey, back, options, related }: { idempotencyKey: string; back: string; options: TaskFormOptions; related?: { type: "lead" | "customer"; id: string } }) {
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createTask, undefined);
@@ -640,7 +640,7 @@ export function TaskForm({ since, back, options, related }: { since: string; bac
   return (
     <form action={action} aria-label={t("tasks.new")} className="rounded-lg border bg-background p-4">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="back" value={back} />
       {related ? (
         <>

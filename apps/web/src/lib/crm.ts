@@ -309,24 +309,6 @@ export async function findCustomerDuplicates(input: { phone: string | null; emai
 }
 
 /**
- * The replay check of the keyless customer writes (see replaySince in crm-forms.ts): the id of a row this caller wrote
- * at or after `since` with the same values, or null. It reads as the caller, so RLS bounds it like any other read.
- */
-export async function findOwnRecent(
-  table: "customers" | "customer_notes" | "customer_consents" | "tasks",
-  since: string,
-  match: Record<string, string | null>,
-) {
-  const staff = await getStaff();
-  if (!staff) return null;
-  let query = (await database()).from(table).select("id").eq("created_by", staff.id).gte("created_at", since);
-  for (const [column, value] of Object.entries(match)) query = value === null ? query.is(column, null) : query.eq(column, value);
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(1);
-  if (error) fail("recent writes");
-  return data[0]?.id ?? null;
-}
-
-/**
  * Where a merged customer went: the target of the merge that archived `sourceId`, or null. A refused merge reads it to
  * tell a replay (already merged into the same target) from a customer that changed since the page loaded.
  */
@@ -546,7 +528,7 @@ export async function getCampaignState(id: string) {
   return data;
 }
 
-/** Recent conversions, or one lead's, each with its latest delivery attempt (none yet means not sent). */
+/** Recent conversions, or one lead's, each with its latest delivery attempt (none yet means not sent); RLS returns none without a marketing permission. */
 export async function listConversions(leadId?: string) {
   let query = (await database()).from("offline_conversions").select(CONVERSION_ROW);
   if (leadId) query = query.eq("lead_id", leadId);

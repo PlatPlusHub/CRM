@@ -9,9 +9,18 @@ export { type BrowserContext, expect, type Page } from "@playwright/test";
  * reload waits until no hidden segment is left (a reload streams the page again: SPEC-347's hosted preflight saw
  * marketing's campaign form match twice right after one). Client navigations stream through React itself and never
  * leave one.
+ *
+ * A user also acts only once the page answers: a click that lands after the load event but before React hydrates the
+ * button submits its form natively (seen in SPEC-350's run 3: the MFA page's Start posted as a plain form and the page
+ * stayed blank). So the wait also lasts until React has hydrated every button and form, which it marks with its
+ * __reactProps$ key.
  */
 export async function streamed(page: Page) {
-  await page.waitForFunction(() => !document.querySelector('body > div[hidden][id^="S:"]'));
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('body > div[hidden][id^="S:"]') &&
+      [...document.querySelectorAll("button, form")].every((el) => Object.keys(el).some((k) => k.startsWith("__reactProps$"))),
+  );
 }
 
 const patched = new WeakSet<object>();

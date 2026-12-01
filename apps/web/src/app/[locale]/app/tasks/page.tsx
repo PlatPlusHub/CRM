@@ -29,6 +29,7 @@ async function Tasks({ locale, searchParams }: { locale: string; searchParams: P
   const view = taskView((await searchParams).view);
   const [{ rows, total, names }, options, t, format] = await Promise.all([listTasks({ view }), getTaskOptions(), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
   const now = new Date();
+  const taskKey = crypto.randomUUID();
   const back = view === "mine" ? "/app/tasks" : `/app/tasks?view=${view}`;
   const groups =
     view === "done"
@@ -52,7 +53,7 @@ async function Tasks({ locale, searchParams }: { locale: string; searchParams: P
         <details className="group rounded-lg border bg-muted/30 p-3">
           <summary className="cursor-pointer text-sm font-medium">{t("tasks.new")}</summary>
           <div className="mt-3">
-            <TaskForm key={now.toISOString()} since={now.toISOString()} back={back} options={options} />
+            <TaskForm key={taskKey} idempotencyKey={taskKey} back={back} options={options} />
           </div>
         </details>
       ) : null}

@@ -24,8 +24,8 @@ async function NewCustomer({ params }: { params: Promise<{ locale: string }> }) 
   setRequestLocale(locale);
   await requireStaff(locale);
   const [options, keys, t] = await Promise.all([getCustomerFormOptions(), getPermissionKeys(), getTranslations({ locale, namespace: "Crm" })]);
-  // After the dynamic reads above, so every render (and every return after a success) starts a new replay window.
-  const since = new Date().toISOString();
+  // After the dynamic reads above, so every render (and every return after a success) gives the form a new key.
+  const idempotencyKey = crypto.randomUUID();
   return (
     <>
       <PageTitle title={t("write.newCustomer")}>
@@ -34,7 +34,7 @@ async function NewCustomer({ params }: { params: Promise<{ locale: string }> }) 
           {t("customers")}
         </Link>
       </PageTitle>
-      {keys.has("CREATE_CUSTOMER") ? <CustomerForm key={since} since={since} options={options} /> : <Empty>{t("write.error.denied")}</Empty>}
+      {keys.has("CREATE_CUSTOMER") ? <CustomerForm key={idempotencyKey} idempotencyKey={idempotencyKey} options={options} /> : <Empty>{t("write.error.denied")}</Empty>}
     </>
   );
 }

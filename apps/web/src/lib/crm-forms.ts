@@ -184,10 +184,11 @@ export function parseMergeForm(fields: Fields): Parsed<MergeInput> {
 }
 
 /**
- * The customer writes (create_customer, add_customer_contact_method, add_customer_note, record_customer_consent) take no
- * idempotency key. Their forms carry `since`, the time the page rendered, instead: a write that finds a row this caller
- * already wrote since then with the same values is a replay (a double submit, a retry after a lost reply) and writes
- * nothing. A missing, malformed, future or day-old `since` turns the check off, so the write goes through as before.
+ * The marketing writes (create_marketing_campaign, create_offline_conversion) take no idempotency key. Their forms carry
+ * `since`, the time the page rendered, instead: a write that finds an event this caller already recorded since then with
+ * the same values is a replay (a double submit, a retry after a lost reply) and writes nothing. A missing, malformed,
+ * future or day-old `since` turns the check off, so the write goes through as before. The task and customer writes take
+ * a key from their form instead (see `key` below), which the database claims once per caller.
  */
 const DAY = 24 * 60 * 60 * 1000;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
@@ -203,8 +204,13 @@ function flag(fields: Fields, name: string) {
   return text(fields, name) === "on";
 }
 
-/** A phone as the database keeps it (app.normalize_phone): trimmed, without spaces, brackets, dots or dashes. */
-export const normalizePhone = (value: string) => value.replace(/[\s().-]/g, "") || null;
+/**
+ * The idempotency key a form carries (made by its page with crypto.randomUUID). The database claims it once per caller,
+ * so a resend of the same form returns the row the first send made. A form without a valid key does not write.
+ */
+function key(fields: Fields) {
+  return uuid(fields, "idempotencyKey");
+}
 
 export type CustomerInput = {
   typeCode: string;
@@ -215,17 +221,18 @@ export type CustomerInput = {
   preferredContactCode: string | null;
   marketingOptIn: boolean;
   allowDuplicate: boolean;
-  since: string | null;
+  key: string;
 };
 
-export function parseCustomerForm(fields: Fields, now = Date.now()): Parsed<CustomerInput> {
+export function parseCustomerForm(fields: Fields): Parsed<CustomerInput> {
+  const idempotencyKey = key(fields);
   const typeCode = code(fields, "customerType");
   const fullName = line(fields, "fullName", 200);
   const phone = line(fields, "primaryPhone", 40);
   const email = line(fields, "primaryEmail", 254);
   const whatsapp = line(fields, "whatsapp", 40);
   const preferredContactCode = code(fields, "preferredContact");
-  if (!typeCode || !fullName || phone === undefined || email === undefined || whatsapp === undefined || preferredContactCode === undefined) {
+  if (!idempotencyKey || !typeCode || !fullName || phone === undefined || email === undefined || whatsapp === undefined || preferredContactCode === undefined) {
     return { ok: false };
   }
   return {
@@ -239,7 +246,7 @@ export function parseCustomerForm(fields: Fields, now = Date.now()): Parsed<Cust
       preferredContactCode,
       marketingOptIn: flag(fields, "marketingOptIn"),
       allowDuplicate: flag(fields, "allowDuplicate"),
-      since: replaySince(fields, now),
+      key: idempotencyKey,
     },
   };
 }
@@ -254,29 +261,31 @@ export function parseContactForm(fields: Fields): Parsed<ContactInput> {
   return { ok: true, value: { customerId, typeCode, value, isPrimary: flag(fields, "isPrimary") } };
 }
 
-export type NoteInput = { customerId: string; text: string; isPinned: boolean; isConfidential: boolean; since: string | null };
+export type NoteInput = { customerId: string; text: string; isPinned: boolean; isConfidential: boolean; key: string };
 
-export function parseNoteForm(fields: Fields, now = Date.now()): Parsed<NoteInput> {
+export function parseNoteForm(fields: Fields): Parsed<NoteInput> {
+  const idempotencyKey = key(fields);
   const customerId = uuid(fields, "customerId");
   const note = text(fields, "noteText");
-  if (!customerId || !note || note.length > 2000 || CONTROL.test(note)) return { ok: false };
+  if (!idempotencyKey || !customerId || !note || note.length > 2000 || CONTROL.test(note)) return { ok: false };
   return {
     ok: true,
-    value: { customerId, text: note, isPinned: flag(fields, "isPinned"), isConfidential: flag(fields, "isConfidential"), since: replaySince(fields, now) },
+    value: { customerId, text: note, isPinned: flag(fields, "isPinned"), isConfidential: flag(fields, "isConfidential"), key: idempotencyKey },
   };
 }
 
-export type ConsentInput = { customerId: string; purposeCode: string; statusCode: string; channelCode: string; evidence: string | null; since: string | null };
+export type ConsentInput = { customerId: string; purposeCode: string; statusCode: string; channelCode: string; evidence: string | null; key: string };
 
-export function parseConsentForm(fields: Fields, now = Date.now()): Parsed<ConsentInput> {
+export function parseConsentForm(fields: Fields): Parsed<ConsentInput> {
+  const idempotencyKey = key(fields);
   const customerId = uuid(fields, "customerId");
   const purposeCode = code(fields, "purpose");
   const statusCode = code(fields, "consentStatus");
   const channelCode = code(fields, "consentChannel");
   const evidence = text(fields, "evidence");
-  if (!customerId || !purposeCode || !statusCode || !channelCode) return { ok: false };
+  if (!idempotencyKey || !customerId || !purposeCode || !statusCode || !channelCode) return { ok: false };
   if (evidence.length > 500 || CONTROL.test(evidence)) return { ok: false };
-  return { ok: true, value: { customerId, purposeCode, statusCode, channelCode, evidence: evidence || null, since: replaySince(fields, now) } };
+  return { ok: true, value: { customerId, purposeCode, statusCode, channelCode, evidence: evidence || null, key: idempotencyKey } };
 }
 
 /**
@@ -299,7 +308,7 @@ export type TaskInput = {
   ownerId: string | null;
   relatedType: TaskRelated | null;
   relatedId: string | null;
-  since: string | null;
+  key: string;
   back: string;
 };
 
@@ -307,7 +316,8 @@ export type TaskInput = {
  * A new task (create_task). The due time arrives from a datetime-local input and is read as Cairo wall-clock time,
  * whatever the browser's zone. The record link comes in pairs: both a type the UI offers and an id, or neither.
  */
-export function parseTaskForm(fields: Fields, now = Date.now()): Parsed<TaskInput> {
+export function parseTaskForm(fields: Fields): Parsed<TaskInput> {
+  const idempotencyKey = key(fields);
   const title = line(fields, "title", 200);
   const typeCode = code(fields, "taskType");
   const priorityCode = code(fields, "priority");
@@ -317,13 +327,13 @@ export function parseTaskForm(fields: Fields, now = Date.now()): Parsed<TaskInpu
   const ownerId = uuid(fields, "owner");
   const type = text(fields, "relatedType");
   const relatedId = uuid(fields, "relatedId");
-  if (!title || !typeCode || priorityCode === undefined || ownerId === undefined || relatedId === undefined) return { ok: false };
+  if (!idempotencyKey || !title || !typeCode || priorityCode === undefined || ownerId === undefined || relatedId === undefined) return { ok: false };
   if (description.length > 2000 || CONTROL.test(description) || (due && !dueAt)) return { ok: false };
   const relatedType = (TASK_RELATED as readonly string[]).includes(type) ? (type as TaskRelated) : null;
   if ((type !== "" && !relatedType) || (relatedType === null) !== (relatedId === null)) return { ok: false };
   return {
     ok: true,
-    value: { title, typeCode, priorityCode, description: description || null, dueAt, ownerId, relatedType, relatedId, since: replaySince(fields, now), back: backPath(fields) },
+    value: { title, typeCode, priorityCode, description: description || null, dueAt, ownerId, relatedType, relatedId, key: idempotencyKey, back: backPath(fields) },
   };
 }
 

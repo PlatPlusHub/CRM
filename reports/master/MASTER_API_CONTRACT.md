@@ -53,7 +53,7 @@ call it -- see section 6 for what that does and does not establish.
 |---|---|---|---|---|---|---|---|---|
 | `activate_membership` |  | `TABLE(membership_id uuid, tenant_id uuid, tenant_name text, is_active boolean)` | invoker | - | - | users | 4 | yes |
 | `add_customer_contact_method` | p_customer_id uuid, p_contact_method_type_code text, p_value text, p_is_primary boolean | `uuid` | invoker | CREATE_CUSTOMER | customer_contact_methods | customer_contact_methods | 4 | yes |
-| `add_customer_note` | p_customer_id uuid, p_note_text text, p_is_pinned boolean, p_is_confidential boolean | `uuid` | invoker | CREATE_CUSTOMER | customer_notes | - | 3 | yes |
+| `add_customer_note` | p_customer_id uuid, p_note_text text, p_is_pinned boolean, p_is_confidential boolean, p... | `uuid` | invoker | CREATE_CUSTOMER | customer_notes | - | 3 | yes |
 | `add_document_version` | p_document_id uuid, p_file_name text, p_file_type_code text, p_file_size bigint | `uuid` | invoker | CREATE_DOCUMENT_VERSION | document_versions | document_versions, documents | 4 | yes |
 | `add_quotation_item` | p_quotation_id uuid, p_service_type_code text, p_unit_price numeric, p_quantity numeric... | `uuid` | invoker | CREATE_QUOTATION | quotation_items | - | 5 | yes |
 | `advance_booking` | p_booking_id uuid, p_to_status text, p_reason text | `text` | invoker | per transition: APPROVE_BOOKING, CANCEL_BOOKING, CREATE_BOOKING, ISSUE_BOOKING, REFUND_BOOKING, REISSUE_BOOKING | - | bookings | 4 | yes |
@@ -207,7 +207,7 @@ or archive flag changes -- so a DESCRIPTIVE edit passes it. That is SEC-2, and i
 | `notification_deliveries` | `S---` | no | no | scope_isolation |
 | `notifications` | `S---` | no | no | scope_isolation |
 | `offline_conversion_deliveries` | `S---` | no | no | tenant_isolation |
-| `offline_conversions` | `SIU-` | yes | conditional | tenant_isolation |
+| `offline_conversions` | `SIU-` | yes | conditional | scope_isolation |
 | `otp_challenges` | `S---` | no | no | owner_only |
 | `passengers` | `SIU-` | yes | conditional | tenant_isolation |
 | `payment_allocations` | `SIU-` | yes | conditional | scope_isolation |

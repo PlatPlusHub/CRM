@@ -2984,7 +2984,7 @@ isOneToOne: false
 { Args: { "p_contact_method_type_code": string,"p_customer_id": string,"p_is_primary"?: boolean,"p_value": string }; Returns: string
                            },
 "add_customer_note":
-{ Args: { "p_customer_id": string,"p_is_confidential"?: boolean,"p_is_pinned"?: boolean,"p_note_text": string }; Returns: string
+{ Args: { "p_customer_id": string,"p_idempotency_key"?: string,"p_is_confidential"?: boolean,"p_is_pinned"?: boolean,"p_note_text": string }; Returns: string
                            },
 "add_document_version":
 { Args: { "p_document_id": string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string }; Returns: string
@@ -3064,7 +3064,7 @@ isOneToOne: false
 { Args: { "p_booking_id"?: string,"p_booking_item_id"?: string,"p_complaint_category_code": string,"p_complaint_severity_code"?: string,"p_customer_id": string,"p_description"?: string,"p_title": string }; Returns: string
                            },
 "create_customer":
-{ Args: { "p_allow_duplicate"?: boolean,"p_branch_id"?: string,"p_company_name"?: string,"p_customer_type_code": string,"p_family_name"?: string,"p_first_name"?: string,"p_full_name": string,"p_marketing_opt_in"?: boolean,"p_preferred_contact_method_code"?: string,"p_preferred_language_code"?: string,"p_primary_email"?: string,"p_primary_phone"?: string,"p_whatsapp"?: string }; Returns: string
+{ Args: { "p_allow_duplicate"?: boolean,"p_branch_id"?: string,"p_company_name"?: string,"p_customer_type_code": string,"p_family_name"?: string,"p_first_name"?: string,"p_full_name": string,"p_idempotency_key"?: string,"p_marketing_opt_in"?: boolean,"p_preferred_contact_method_code"?: string,"p_preferred_language_code"?: string,"p_primary_email"?: string,"p_primary_phone"?: string,"p_whatsapp"?: string }; Returns: string
                            },
 "create_department":
 { Args: { "p_branch_id": string,"p_department_type_code": string,"p_name": string }; Returns: string
@@ -3094,7 +3094,7 @@ isOneToOne: false
 { Args: { "p_credit_limit_amount"?: number,"p_credit_limit_currency_code"?: string,"p_email"?: string,"p_name": string,"p_payment_term_code"?: string,"p_phone"?: string,"p_supplier_type_code": string }; Returns: string
                            },
 "create_task":
-{ Args: { "p_description"?: string,"p_due_at"?: string,"p_owner_branch_id"?: string,"p_owner_department_id"?: string,"p_owner_user_id"?: string,"p_priority_code"?: string,"p_related_entity_id"?: string,"p_related_entity_type"?: string,"p_task_type_code": string,"p_title": string }; Returns: string
+{ Args: { "p_description"?: string,"p_due_at"?: string,"p_idempotency_key"?: string,"p_owner_branch_id"?: string,"p_owner_department_id"?: string,"p_owner_user_id"?: string,"p_priority_code"?: string,"p_related_entity_id"?: string,"p_related_entity_type"?: string,"p_task_type_code": string,"p_title": string }; Returns: string
                            },
 "create_tenant_user":
 { Args: { "p_auth_user_id"?: string,"p_email": string,"p_full_name": string,"p_phone"?: string }; Returns: string
@@ -3181,7 +3181,7 @@ isOneToOne: false
 { Args: { "p_assignee_user_id": string,"p_lead_id": string,"p_reason"?: string }; Returns: string
                            },
 "record_customer_consent":
-{ Args: { "p_channel_code": string,"p_consent_status_code": string,"p_customer_id": string,"p_evidence"?: string,"p_purpose_code": string }; Returns: string
+{ Args: { "p_channel_code": string,"p_consent_status_code": string,"p_customer_id": string,"p_evidence"?: string,"p_idempotency_key"?: string,"p_purpose_code": string }; Returns: string
                            },
 "record_lead_interaction":
 { Args: { "p_idempotency_key"?: string,"p_interaction_type_code": string,"p_lead_id": string,"p_metadata"?: Json,"p_summary"?: string }; Returns: string

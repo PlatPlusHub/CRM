@@ -3,7 +3,6 @@ import {
   backPath,
   DISTRIBUTE_MAX,
   echo,
-  normalizePhone,
   parseAssignForm,
   parseCampaignForm,
   parseCampaignMoveForm,
@@ -278,18 +277,11 @@ describe("replaySince", () => {
   });
 });
 
-describe("normalizePhone", () => {
-  it("strips what app.normalize_phone strips", () => {
-    expect(normalizePhone("+20 (100) 555-01.01")).toBe("+201005550101");
-    expect(normalizePhone(" - ")).toBeNull();
-  });
-});
-
 describe("parseCustomerForm", () => {
-  const customer = (over: Record<string, string> = {}) => form({ customerType: "person", fullName: " Hala Mahmoud ", since: SINCE, ...over });
+  const customer = (over: Record<string, string> = {}) => form({ customerType: "person", fullName: " Hala Mahmoud ", idempotencyKey: KEY, ...over });
 
   it("reads a minimal customer and every optional field", () => {
-    expect(parseCustomerForm(customer(), NOW)).toEqual({
+    expect(parseCustomerForm(customer())).toEqual({
       ok: true,
       value: {
         typeCode: "person",
@@ -300,24 +292,24 @@ describe("parseCustomerForm", () => {
         preferredContactCode: null,
         marketingOptIn: false,
         allowDuplicate: false,
-        since: SINCE,
+        key: KEY,
       },
     });
     const full = parseCustomerForm(
       customer({ primaryPhone: "+20 100 555 0101", primaryEmail: "hala@example.test", whatsapp: "+201005550101", preferredContact: "whatsapp", marketingOptIn: "on", allowDuplicate: "on" }),
-      NOW,
     );
     expect(full.ok && full.value).toMatchObject({ phone: "+20 100 555 0101", email: "hala@example.test", preferredContactCode: "whatsapp", marketingOptIn: true, allowDuplicate: true });
   });
 
   it("requires a type and a name and bounds every field", () => {
-    expect(parseCustomerForm(customer({ customerType: "" }), NOW).ok).toBe(false);
-    expect(parseCustomerForm(customer({ fullName: " " }), NOW).ok).toBe(false);
-    expect(parseCustomerForm(customer({ fullName: "x".repeat(201) }), NOW).ok).toBe(false);
-    expect(parseCustomerForm(customer({ primaryPhone: "1".repeat(41) }), NOW).ok).toBe(false);
-    expect(parseCustomerForm(customer({ primaryEmail: "a\nb@x" }), NOW).ok).toBe(false);
-    expect(parseCustomerForm(customer({ preferredContact: "E-mail" }), NOW).ok).toBe(false);
-    expect(parseCustomerForm(customer({ since: "" }), NOW)).toMatchObject({ ok: true, value: { since: null } });
+    expect(parseCustomerForm(customer({ customerType: "" })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ fullName: " " })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ fullName: "x".repeat(201) })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ primaryPhone: "1".repeat(41) })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ primaryEmail: "a\nb@x" })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ preferredContact: "E-mail" })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ idempotencyKey: "" })).ok).toBe(false);
+    expect(parseCustomerForm(customer({ idempotencyKey: "not-a-key" })).ok).toBe(false);
   });
 });
 
@@ -334,32 +326,33 @@ describe("parseContactForm", () => {
 
 describe("parseNoteForm", () => {
   it("reads a note with its flags and keeps line breaks", () => {
-    expect(parseNoteForm(form({ customerId: LEAD, noteText: " Prefers sea view.\nVegetarian. ", isConfidential: "on", since: SINCE }), NOW)).toEqual({
+    expect(parseNoteForm(form({ customerId: LEAD, noteText: " Prefers sea view.\nVegetarian. ", isConfidential: "on", idempotencyKey: KEY }))).toEqual({
       ok: true,
-      value: { customerId: LEAD, text: "Prefers sea view.\nVegetarian.", isPinned: false, isConfidential: true, since: SINCE },
+      value: { customerId: LEAD, text: "Prefers sea view.\nVegetarian.", isPinned: false, isConfidential: true, key: KEY },
     });
-    expect(parseNoteForm(form({ customerId: LEAD, noteText: "" }), NOW).ok).toBe(false);
-    expect(parseNoteForm(form({ customerId: LEAD, noteText: "x".repeat(2001) }), NOW).ok).toBe(false);
-    expect(parseNoteForm(form({ customerId: LEAD, noteText: "a\u0007" }), NOW).ok).toBe(false);
+    expect(parseNoteForm(form({ customerId: LEAD, noteText: "", idempotencyKey: KEY })).ok).toBe(false);
+    expect(parseNoteForm(form({ customerId: LEAD, noteText: "x".repeat(2001), idempotencyKey: KEY })).ok).toBe(false);
+    expect(parseNoteForm(form({ customerId: LEAD, noteText: "a\u0007", idempotencyKey: KEY })).ok).toBe(false);
+    expect(parseNoteForm(form({ customerId: LEAD, noteText: "Fine" })).ok).toBe(false);
   });
 });
 
 describe("parseConsentForm", () => {
   const consent = (over: Record<string, string> = {}) =>
-    form({ customerId: LEAD, purpose: "ad_user_data", consentStatus: "granted", consentChannel: "phone", since: SINCE, ...over });
+    form({ customerId: LEAD, purpose: "ad_user_data", consentStatus: "granted", consentChannel: "phone", idempotencyKey: KEY, ...over });
 
   it("reads a consent and its optional evidence", () => {
-    expect(parseConsentForm(consent({ evidence: " Said yes on the call " }), NOW)).toEqual({
+    expect(parseConsentForm(consent({ evidence: " Said yes on the call " }))).toEqual({
       ok: true,
-      value: { customerId: LEAD, purposeCode: "ad_user_data", statusCode: "granted", channelCode: "phone", evidence: "Said yes on the call", since: SINCE },
+      value: { customerId: LEAD, purposeCode: "ad_user_data", statusCode: "granted", channelCode: "phone", evidence: "Said yes on the call", key: KEY },
     });
-    const bare = parseConsentForm(consent(), NOW);
+    const bare = parseConsentForm(consent());
     expect(bare.ok && bare.value.evidence).toBeNull();
   });
 
   it("refuses a missing code and an oversize evidence", () => {
-    for (const missing of ["purpose", "consentStatus", "consentChannel"]) expect(parseConsentForm(consent({ [missing]: "" }), NOW).ok, missing).toBe(false);
-    expect(parseConsentForm(consent({ evidence: "x".repeat(501) }), NOW).ok).toBe(false);
+    for (const missing of ["purpose", "consentStatus", "consentChannel", "idempotencyKey"]) expect(parseConsentForm(consent({ [missing]: "" })).ok, missing).toBe(false);
+    expect(parseConsentForm(consent({ evidence: "x".repeat(501) })).ok).toBe(false);
   });
 });
 
@@ -375,16 +368,15 @@ describe("backPath", () => {
 });
 
 describe("parseTaskForm", () => {
-  const NOW = Date.parse("2026-11-30T10:00:00Z");
-  const task = (over: Record<string, string> = {}) => form({ title: " Call back ", taskType: "call_customer", ...over });
+  const task = (over: Record<string, string> = {}) => form({ title: " Call back ", taskType: "call_customer", idempotencyKey: KEY, ...over });
   it("reads a minimal task", () => {
-    expect(parseTaskForm(task(), NOW)).toEqual({
+    expect(parseTaskForm(task())).toEqual({
       ok: true,
-      value: { title: "Call back", typeCode: "call_customer", priorityCode: null, description: null, dueAt: null, ownerId: null, relatedType: null, relatedId: null, since: null, back: "/app/tasks" },
+      value: { title: "Call back", typeCode: "call_customer", priorityCode: null, description: null, dueAt: null, ownerId: null, relatedType: null, relatedId: null, key: KEY, back: "/app/tasks" },
     });
   });
   it("reads the due time as Cairo wall-clock time and keeps the record link", () => {
-    const parsed = parseTaskForm(task({ dueAt: "2026-12-01T09:30", relatedType: "lead", relatedId: KEY, owner: BRANCH, back: `/app/leads/${KEY}` }), NOW);
+    const parsed = parseTaskForm(task({ dueAt: "2026-12-01T09:30", relatedType: "lead", relatedId: KEY, owner: BRANCH, back: `/app/leads/${KEY}` }));
     expect(parsed).toMatchObject({ ok: true, value: { dueAt: "2026-12-01T07:30:00.000Z", relatedType: "lead", relatedId: KEY, ownerId: BRANCH, back: `/app/leads/${KEY}` } });
   });
   it("refuses a missing title or type, a bad due time, a half or foreign link, and a bad owner", () => {
@@ -400,8 +392,9 @@ describe("parseTaskForm", () => {
       { owner: "me" },
       { description: "x".repeat(2001) },
       { title: "two\nlines" },
+      { idempotencyKey: "" },
     ]) {
-      expect(parseTaskForm(task(over), NOW)).toEqual({ ok: false });
+      expect(parseTaskForm(task(over))).toEqual({ ok: false });
     }
   });
 });

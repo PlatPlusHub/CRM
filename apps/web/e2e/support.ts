@@ -62,6 +62,9 @@ export async function signIn(page: Page, locale: string, email: string, labels: 
 }
 
 export async function expectAccessible(page: Page) {
+  // A client navigation changes the URL before its title arrives; under load axe could scan the moment between the two
+  // and report a page with no title. Require the title first, then scan.
+  await expect(page).toHaveTitle(/\S/);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations).toEqual([]);
 }

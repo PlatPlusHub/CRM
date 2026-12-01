@@ -3,10 +3,9 @@
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
-import { findCustomerDuplicates, findOwnRecent, findOwnRecentEvent, getCampaignState, getLeadState, getMergeTarget, getTaskState, getTenantCurrency } from "@/lib/crm";
+import { findCustomerDuplicates, findOwnRecentEvent, getCampaignState, getLeadState, getMergeTarget, getTaskState, getTenantCurrency } from "@/lib/crm";
 import {
   echo,
-  normalizePhone,
   parseAssignForm,
   parseCampaignForm,
   parseCampaignMoveForm,
@@ -215,8 +214,8 @@ const taskReturn = (back: string, formData: FormData) => redirect({ href: back, 
 
 /**
  * A new task (create_task, CREATE_TASK), owned by the caller unless an ASSIGN_TASK holder names someone; the owner's
- * department and branch come from their placement. Keyless, so a replay of a create that went through (replaySince)
- * returns without a second task.
+ * department and branch come from their placement. The form's idempotency key makes a resend return without a
+ * second task.
  */
 export async function createTask(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, TASK_FIELDS);
@@ -225,8 +224,6 @@ export async function createTask(_prev: WriteState, formData: FormData): Promise
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const match = { title: input.title, task_type_code: input.typeCode, related_entity_type: input.relatedType, related_entity_id: input.relatedId };
-  if (input.since && (await findOwnRecent("tasks", input.since, match))) return taskReturn(input.back, formData);
   const { error } = await supabase.rpc("create_task", {
     p_title: input.title,
     p_task_type_code: input.typeCode,
@@ -236,6 +233,7 @@ export async function createTask(_prev: WriteState, formData: FormData): Promise
     p_due_at: input.dueAt ?? undefined,
     p_related_entity_type: input.relatedType ?? undefined,
     p_related_entity_id: input.relatedId ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };
   return taskReturn(input.back, formData);
@@ -293,8 +291,9 @@ const customerPage = (customerId: string, formData: FormData) => redirect({ href
 /**
  * A new customer (create_customer, CREATE_CUSTOMER). Before it writes, the people already holding the phone, email or
  * WhatsApp number are shown, and the form must be sent again with "create anyway" to add one more; the database itself
- * refuses a second customer on the same primary phone unless that is set. A replay of a create that went through
- * (replaySince) opens the customer it made instead of making a second.
+ * refuses a second customer on the same primary phone unless that is set. The form's idempotency key makes a resend
+ * of a create that went through open the customer it made instead of a second (a resend that first meets the duplicate
+ * list and is then sent with "create anyway" is a different request under the same key, which the database refuses).
  */
 export async function createCustomer(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, CUSTOMER_FIELDS);
@@ -303,10 +302,6 @@ export async function createCustomer(_prev: WriteState, formData: FormData): Pro
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  if (input.since) {
-    const made = await findOwnRecent("customers", input.since, { full_name: input.fullName, primary_phone: input.phone && normalizePhone(input.phone) });
-    if (made) return customerPage(made, formData);
-  }
   if (!input.allowDuplicate) {
     const duplicates = await findCustomerDuplicates(input);
     // Fail closed: the database refuses only a second primary phone, so without this answer an email or WhatsApp
@@ -323,6 +318,7 @@ export async function createCustomer(_prev: WriteState, formData: FormData): Pro
     p_preferred_contact_method_code: input.preferredContactCode ?? undefined,
     p_marketing_opt_in: input.marketingOptIn,
     p_allow_duplicate: input.allowDuplicate,
+    p_idempotency_key: input.key,
   });
   if (error || !data) {
     const refused = writeError(error);
@@ -362,14 +358,12 @@ export async function addCustomerNote(_prev: WriteState, formData: FormData): Pr
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  if (input.since && (await findOwnRecent("customer_notes", input.since, { customer_id: input.customerId, note_text: input.text }))) {
-    return customerPage(input.customerId, formData);
-  }
   const { error } = await supabase.rpc("add_customer_note", {
     p_customer_id: input.customerId,
     p_note_text: input.text,
     p_is_pinned: input.isPinned,
     p_is_confidential: input.isConfidential,
+    p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };
   return customerPage(input.customerId, formData);
@@ -387,14 +381,13 @@ export async function recordConsent(_prev: WriteState, formData: FormData): Prom
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const same = { customer_id: input.customerId, purpose_code: input.purposeCode, channel_code: input.channelCode, consent_status_code: input.statusCode };
-  if (input.since && (await findOwnRecent("customer_consents", input.since, same))) return customerPage(input.customerId, formData);
   const { error } = await supabase.rpc("record_customer_consent", {
     p_customer_id: input.customerId,
     p_purpose_code: input.purposeCode,
     p_consent_status_code: input.statusCode,
     p_channel_code: input.channelCode,
     p_evidence: input.evidence ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };
   return customerPage(input.customerId, formData);

@@ -45,8 +45,11 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
     notFound();
   }
   const mayWrite = keys.has("CREATE_CUSTOMER");
-  // After the dynamic reads above: each render, and each return after a write, starts a new replay window.
+  // After the dynamic reads above: each render, and each return after a write, gives the forms new keys and a new mount.
   const since = new Date().toISOString();
+  // One idempotency key per keyed form: the database refuses one key for two different requests.
+  const noteKey = crypto.randomUUID();
+  const consentKey = crypto.randomUUID();
   const { customer, contacts, consents, notes, leads, credit, timeline, actors } = data;
   const whatsapp = contacts.find((c) => c.contact_method_type_code === "whatsapp")?.value ?? null;
   const duplicates = keys.has("MERGE_CUSTOMER_IDENTITY")
@@ -130,7 +133,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
             ))}
           </ul>
         )}
-        {mayWrite ? <NoteForm key={since} customerId={customer.id} since={since} /> : null}
+        {mayWrite ? <NoteForm key={noteKey} customerId={customer.id} idempotencyKey={noteKey} /> : null}
       </Section>
 
       <Section id="consents" title={t("consents")}>
@@ -153,7 +156,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
             ))}
           </ul>
         )}
-        {mayWrite ? <ConsentForm key={since} customerId={customer.id} since={since} channels={options.channels} /> : null}
+        {mayWrite ? <ConsentForm key={consentKey} customerId={customer.id} idempotencyKey={consentKey} channels={options.channels} /> : null}
       </Section>
 
       {duplicates.length ? (

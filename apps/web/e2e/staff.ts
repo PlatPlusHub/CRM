@@ -20,8 +20,20 @@ export function sql(query: string) {
 }
 export const count = (query: string) => Number(sql(query));
 
-/** The account's user id in its company, as the database holds it. */
-export const userId = (who: Who) => sql(`select u.id from public.users u join auth.users a on a.id = u.auth_user_id where a.email = '${email(who)}'`);
+/**
+ * The account's user id in its company, as the database holds it. A linked id never changes within a run, so it is read once
+ * per worker: each read is a docker exec that takes seconds under a full parallel run, and a test that read the same id
+ * several times could spend its whole timeout on readbacks. An empty answer (an account not yet linked) is not kept.
+ */
+const ids = new Map<string, string>();
+export function userId(who: Who) {
+  const key = email(who);
+  const known = ids.get(key);
+  if (known) return known;
+  const id = sql(`select u.id from public.users u join auth.users a on a.id = u.auth_user_id where a.email = '${key}'`);
+  if (id) ids.set(key, id);
+  return id;
+}
 
 export async function as(page: Page, who: Who) {
   await signIn(page, "en", email(who), en.SignIn);
