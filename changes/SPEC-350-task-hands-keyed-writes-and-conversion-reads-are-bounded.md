@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -1920,6 +1920,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-01 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-350 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), the owner order of 2026-11-30 to continue the whole frontend roadmap so the owner can test the CRM (owner-2026-11-30-continue-all-fe-roadmap-test-asap.txt, SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the frontend delegation to a complete local prototype (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 45198C2CC769B29CC238EE4EBE420BFBC140EEB6B890AFDA8C56441C7F9262A6, Git blob 11b76961790bf0a50e5bfba1dc31e692d3846e0a, CRM baseline 98885f1 (SPEC-349 Complete, bound and released). Closes the three database obligations SPEC-347 recorded (TASK-5, DC-2 for four writers, CONV-12) in one migration 20261201100000 with its pgTAP test and the apps/web keyed forms. Native isolated Approve 5b2b1da (20 source anchors match), the implement replayed the literal steps (files: 22, mismatches: 0), the product criterion checks on the rehearsal tree passed 35 of 35, the local stack suite pgTAP 201 files 4058 tests and Playwright 120 of 120 passed on the prototype, and the isolated implement commit was refused only by RECOVER-1 for the one undeployed migration (sandbox-implement-consistency.log SHA-256 44308d1095e00e937e93943056fa56ae5a24b5bb2d607e9bf26aa8993115b49d; prototype final-tree log SHA-256 bdd1a734c5e20920f6a4fad594930fb79ba116c346f32268013cd829e6ec50b6). This record is Gate 1 only; Gate 2 is decided in GATE2-SPEC-350-DELEGATED.md under the standing Gate 2 words after the Step 23 readiness and a live Primary preflight. Immediately before allocation the hash, the Draft blob 11b76961790bf0a50e5bfba1dc31e692d3846e0a, all 20 source anchors, the baseline HEAD 98885f160471824044bbab888860b8dbecc266b4 against refreshed origin/main 98885f160471824044bbab888860b8dbecc266b4 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 926ae7f. No implementation performed before this transition.
 
 ## Review Gate
 
