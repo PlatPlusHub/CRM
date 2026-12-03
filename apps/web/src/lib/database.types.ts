@@ -2910,7 +2910,7 @@ isOneToOne: false
           Views: {
             "booking_item_profit": {
                   Row: {
-                    "booking_id": string | null,"booking_item_id": string | null,"cost_amount": number | null,"cost_locked": boolean | null,"currency_code": string | null,"profit": number | null,"selling_amount": number | null
+                    "booking_id": string,"booking_item_id": string,"cost_amount": number | null,"cost_locked": boolean | null,"currency_code": string | null,"profit": number | null,"selling_amount": number | null
                   }
                   ComputedFields: never
                   Relationships: [

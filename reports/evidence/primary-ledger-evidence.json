@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "project_ref": "vrvtsxexkiiiivlkdxzp",
-  "read_at": "2026-12-01T16:33:34.554356Z",
+  "read_at": "2026-12-03T03:33:54.631249Z",
   "read_query": "select now() at time zone 'utc' as read_at, count(*) as migration_count, max(version) as latest, md5(string_agg(version||'_'||name,',' order by version||'_'||name)) as ledger_fingerprint, jsonb_agg(version||'_'||name order by version||'_'||name) as ledger from supabase_migrations.schema_migrations",
-  "repository_head": "3fd38ed07e355f4ec6fccce3735cd5708c050ffc",
-  "migration_count": 280,
-  "ledger_fingerprint": "cf9420a11f521327a290015c10042c9a",
+  "repository_head": "5150f48f0bf44cdc9d13f0ff695e5a7e25cdfa78",
+  "migration_count": 281,
+  "ledger_fingerprint": "99acc093bd6cf5d0e0f307163ab6e217",
   "function_surface_hash": "3eb07b186ed61d85d2af37972a882205",
   "function_count": 366,
-  "structural_surface_hash": "3a40775ba4a659c1320acdbd3b0056cf",
+  "structural_surface_hash": "4502ca4236060b59ac80fd3dcec7da51",
   "structural_object_count": 3228,
-  "surface_read_queries": "Independent read from Platinum Primary in read-only transactions after convergence to migration 20261201100000. The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows) supplied all ten section signatures and the combined signature on both Primary and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants. The ordered ledger and every section match the Original local stack.",
+  "surface_read_queries": "Independent read from Platinum Primary in read-only transactions after convergence to migration 20261203100000. The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows) supplied all ten section signatures and the combined signature on both Primary and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants. The ordered ledger and every section match the Original local stack.",
   "ledger": [
     "202607041200_enable_extensions",
     "202607041300_create_system_catalog_tables",
@@ -291,6 +291,7 @@
     "20261122100000_a_ledger_entry_balances_in_one_currency_and_a_payment_carries_value",
     "20261129100000_a_client_write_is_applied_once",
     "20261129110000_an_unassigned_lead_has_no_handler",
-    "20261201100000_task_hands_keyed_writes_and_conversion_reads_are_bounded"
+    "20261201100000_task_hands_keyed_writes_and_conversion_reads_are_bounded",
+    "20261203100000_booking_item_profit_reads_are_bounded"
   ]
 }
