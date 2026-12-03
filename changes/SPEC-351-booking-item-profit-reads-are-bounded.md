@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -540,6 +540,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-03 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-351 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner instruction of 2026-12-03 to fix at its root any backend error or gap found during the front-end and never build on it while flawed (owner-2026-12-03-fix-backend-gaps-found-during-frontend.txt, SHA-256 425d82f861908bb9c37a89443c5f406e1bf0d4c89342e9b9b12eb220848a37db), the owner order of 2026-11-30 to continue the whole frontend roadmap (SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the frontend delegation (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 210B66A35B07DC6DFC89FEF949651AC2B0E0D2996E833557AC5495D1AFAE9F89, Git blob 6df7bdb980f92215db8ed1961128715a6a025f5d, CRM baseline e6771e1 (SPEC-350 Complete, bound and released). Fixes PERF-3, found by the FE-4 S2 gate, in one migration 20261203100000 with pgTAP 202: a filtered read of reporting.booking_item_profit reaches booking_items before the profit function runs (603 ms to 27.9 ms locally, same rows for every caller). Native isolated Approve cf9d5b3 (5 source anchors match), implement replayed the literal steps (files: 7, mismatches: 0), criterion checks 21 of 21 passed on the rehearsal tree, local pgTAP 202 files 4072 tests and Playwright 120 of 120 passed on the prototype, and the isolated implement commit was refused only by RECOVER-1 for the one undeployed migration (sandbox-implement-consistency.log SHA-256 12aadc8234cee089c5e164f17c21f5bd7364a259f85a84b6ec45012a226b470b; prototype final-tree log SHA-256 3c3a56c13922ab84b04f322ac5145c9475a64dae3df8bb35f81a428d68d10940). This record is Gate 1 only; Gate 2 is decided in GATE2-SPEC-351-DELEGATED.md under the standing Gate 2 words after the Step 8 readiness and a live Primary preflight. Immediately before allocation the hash, the Draft blob 6df7bdb980f92215db8ed1961128715a6a025f5d, all 5 source anchors, the baseline HEAD e6771e14e260d4fada9a91adeec0b2caa096c35a against refreshed origin/main e6771e14e260d4fada9a91adeec0b2caa096c35a and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as dfd18c5. No implementation performed before this transition.
 
 ## Review Gate
 
