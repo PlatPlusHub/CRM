@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { beginEnrollment, confirmEnrollment, type FormState, verifyChallenge } from "@/app/actions/auth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ function CodeForm({ action, submit, factorId }: { action: (p: FormState, f: Form
   const t = useTranslations("Mfa");
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, undefined);
+  const hydrated = useHydrated();
   return (
     <form action={formAction}>
       <input type="hidden" name="locale" value={locale} />
@@ -37,7 +39,7 @@ function CodeForm({ action, submit, factorId }: { action: (p: FormState, f: Form
             autoFocus
           />
         </Field>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={!hydrated || pending}>
           {pending ? t("pending") : submit}
         </Button>
       </FieldGroup>
@@ -53,6 +55,7 @@ export function ChallengeForm() {
 export function EnrollForm() {
   const t = useTranslations("Mfa");
   const [enrollment, start, starting] = useActionState(beginEnrollment, undefined);
+  const hydrated = useHydrated();
   if (!enrollment || "error" in enrollment) {
     return (
       <form action={start}>
@@ -62,7 +65,7 @@ export function EnrollForm() {
               <AlertDescription>{t("errorFailed")}</AlertDescription>
             </Alert>
           ) : null}
-          <Button type="submit" disabled={starting}>
+          <Button type="submit" disabled={!hydrated || starting}>
             {starting ? t("starting") : t("start")}
           </Button>
         </FieldGroup>

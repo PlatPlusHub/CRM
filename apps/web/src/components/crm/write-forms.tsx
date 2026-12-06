@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   addContactMethod,
   addCustomerNote,
@@ -61,6 +62,7 @@ export function LeadForm({ idempotencyKey, options, customer, call }: { idempote
   const m = useTranslations("Marketing");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createLead, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   const firstSource = (call ? ["google_ads_call", "direct_call"] : ["manual_entry"]).find((c) => options.leadSources.includes(c)) ?? "";
   return (
@@ -143,7 +145,7 @@ export function LeadForm({ idempotencyKey, options, customer, call }: { idempote
           <FieldLabel htmlFor="expectedValue">{t("expectedValue")}</FieldLabel>
           <Input id="expectedValue" name="expectedValue" inputMode="decimal" pattern="\d{1,12}(\.\d{1,2})?" dir="ltr" defaultValue={v?.expectedValue} />
         </Field>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.createLead")}
         </Button>
       </FieldGroup>
@@ -155,6 +157,7 @@ export function InteractionForm({ idempotencyKey, leadId, types }: { idempotency
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordInteraction, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("write.logInteraction")} className="rounded-lg border bg-background p-4">
@@ -180,7 +183,7 @@ export function InteractionForm({ idempotencyKey, leadId, types }: { idempotency
           <FieldLabel htmlFor="summary">{t("write.summary")}</FieldLabel>
           <Textarea id="summary" name="summary" maxLength={2000} rows={3} defaultValue={v?.summary} />
         </Field>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.logInteraction")}
         </Button>
       </FieldGroup>
@@ -197,6 +200,7 @@ export function MoveForm({ leadId, from, to }: { leadId: string; from: string; t
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(moveLead, undefined);
+  const hydrated = useHydrated();
   const label = t("work.moveTo", { status: codeLabel(t, "leadStatus", to) ?? to });
   return (
     <form action={action} aria-label={label} className="flex flex-col gap-2">
@@ -205,7 +209,7 @@ export function MoveForm({ leadId, from, to }: { leadId: string; from: string; t
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="to" value={to} />
       <WriteAlert error={state?.error} />
-      <Button type="submit" variant="outline" disabled={pending} className="w-fit">
+      <Button type="submit" variant="outline" disabled={!hydrated || pending} className="w-fit">
         {pending ? t("write.pending") : label}
       </Button>
     </form>
@@ -216,6 +220,7 @@ export function CloseForm({ leadId, from, targets, reasons }: { leadId: string; 
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(moveLead, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("work.close")} className="rounded-lg border bg-background p-4">
@@ -256,7 +261,7 @@ export function CloseForm({ leadId, from, targets, reasons }: { leadId: string; 
           <FieldLabel htmlFor="closeNote">{t("work.note")}</FieldLabel>
           <Textarea id="closeNote" name="reason" maxLength={500} rows={2} defaultValue={v?.reason} />
         </Field>
-        <Button type="submit" variant="destructive" disabled={pending} className="w-fit">
+        <Button type="submit" variant="destructive" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("work.close")}
         </Button>
       </FieldGroup>
@@ -268,13 +273,14 @@ export function ConvertForm({ leadId, customer }: { leadId: string; customer: st
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(convertLead, undefined);
+  const hydrated = useHydrated();
   return (
     <form action={action} aria-label={t("work.convert")} className="flex flex-col gap-2">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="leadId" value={leadId} />
       <WriteAlert error={state?.error} />
       <p className="text-sm text-muted-foreground">{t("work.convertHint", { name: customer })}</p>
-      <Button type="submit" disabled={pending} className="w-fit">
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
         {pending ? t("write.pending") : t("work.convert")}
       </Button>
     </form>
@@ -287,6 +293,7 @@ export function AssignForm({ leadId, current, assignees }: { leadId: string; cur
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(assignLead, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   const label = current ? t("work.reassign") : t("work.assign");
   return (
@@ -317,7 +324,7 @@ export function AssignForm({ leadId, current, assignees }: { leadId: string; cur
           <FieldLabel htmlFor="assignNote">{current ? t("work.why") : t("work.note")}</FieldLabel>
           <Textarea id="assignNote" name="reason" maxLength={500} rows={2} required={!!current} defaultValue={v?.reason} />
         </Field>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : label}
         </Button>
       </FieldGroup>
@@ -334,6 +341,7 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(distributeLeads, undefined);
+  const hydrated = useHydrated();
   return (
     <details className="rounded-lg border bg-muted/30 p-3" open={!!state?.error}>
       <summary className="cursor-pointer text-sm font-medium">{t("routing.title", { count: leads.length })}</summary>
@@ -349,7 +357,7 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
             </label>
           ))}
         </fieldset>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("routing.send")}
         </Button>
       </form>
@@ -368,6 +376,7 @@ export function MergeForm({ sourceId, name, candidates }: { sourceId: string; na
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(mergeCustomer, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("merge.title")} className="rounded-lg border bg-background p-4">
@@ -393,7 +402,7 @@ export function MergeForm({ sourceId, name, candidates }: { sourceId: string; na
           <Textarea id="mergeReason" name="reason" maxLength={500} rows={2} required defaultValue={v?.reason} />
         </Field>
         <Check id="confirm" label={t("merge.confirm", { name })} hint={t("merge.hint")} />
-        <Button type="submit" variant="destructive" disabled={pending} className="w-fit">
+        <Button type="submit" variant="destructive" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("merge.send")}
         </Button>
       </FieldGroup>
@@ -444,6 +453,7 @@ export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: stri
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createCustomer, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   const duplicates = state?.duplicates ?? [];
   return (
@@ -511,7 +521,7 @@ export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: stri
           empty={t("write.notSpecified")}
         />
         <Check id="marketingOptIn" label={t("marketingOptIn")} defaultChecked={v?.marketingOptIn === "on"} />
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.createCustomer")}
         </Button>
       </FieldGroup>
@@ -523,6 +533,7 @@ export function ContactForm({ customerId, types }: { customerId: string; types: 
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(addContactMethod, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("write.addContact")} className="rounded-lg border bg-background p-4">
@@ -538,7 +549,7 @@ export function ContactForm({ customerId, types }: { customerId: string; types: 
           </Field>
         </div>
         <Check id="isPrimary" label={t("write.makePrimary")} defaultChecked={v?.isPrimary === "on"} />
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.addContact")}
         </Button>
       </FieldGroup>
@@ -550,6 +561,7 @@ export function NoteForm({ customerId, idempotencyKey }: { customerId: string; i
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(addCustomerNote, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("write.addNote")} className="rounded-lg border bg-background p-4">
@@ -566,7 +578,7 @@ export function NoteForm({ customerId, idempotencyKey }: { customerId: string; i
           <Check id="isPinned" label={t("write.pin")} defaultChecked={v?.isPinned === "on"} />
           <Check id="isConfidential" label={t("confidential")} hint={t("write.confidentialHint")} defaultChecked={v?.isConfidential === "on"} />
         </div>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.addNote")}
         </Button>
       </FieldGroup>
@@ -579,6 +591,7 @@ export function ConsentForm({ customerId, idempotencyKey, channels }: { customer
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordConsent, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("write.recordConsent")} className="rounded-lg border bg-background p-4">
@@ -597,7 +610,7 @@ export function ConsentForm({ customerId, idempotencyKey, channels }: { customer
           <FieldLabel htmlFor="evidence">{t("write.evidence")}</FieldLabel>
           <Input id="evidence" name="evidence" maxLength={500} autoComplete="off" defaultValue={v?.evidence} />
         </Field>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.recordConsent")}
         </Button>
       </FieldGroup>
@@ -609,6 +622,7 @@ export function ClaimForm() {
   const t = useTranslations("App");
   const locale = useLocale();
   const [state, action, pending] = useActionState(claimMembership, undefined);
+  const hydrated = useHydrated();
   return (
     <form action={action} aria-label={t("claim")} className="flex flex-col gap-3">
       <input type="hidden" name="locale" value={locale} />
@@ -618,7 +632,7 @@ export function ClaimForm() {
           <AlertDescription data-error={state.error}>{t(state.error === "none" ? "claimNone" : "claimFailed")}</AlertDescription>
         </Alert>
       ) : null}
-      <Button type="submit" disabled={pending} className="w-fit">
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
         {pending ? t("claiming") : t("claim")}
       </Button>
     </form>
@@ -636,6 +650,7 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createTask, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("tasks.new")} className="rounded-lg border bg-background p-4">
@@ -696,7 +711,7 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
           <FieldLabel htmlFor="taskDescription">{t("tasks.details")}</FieldLabel>
           <Textarea id="taskDescription" name="description" maxLength={2000} rows={2} defaultValue={v?.description} />
         </Field>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("tasks.add")}
         </Button>
       </FieldGroup>
@@ -712,6 +727,7 @@ export function TaskMoves({ taskId, from, back }: { taskId: string; from: string
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(advanceTask, undefined);
+  const hydrated = useHydrated();
   const moves = TASK_MOVES[from] ?? [];
   if (!moves.length) return null;
   return (
@@ -723,7 +739,7 @@ export function TaskMoves({ taskId, from, back }: { taskId: string; from: string
       <WriteAlert error={state?.error} />
       <div className="flex flex-wrap gap-2">
         {moves.map((to) => (
-          <Button key={to} type="submit" name="to" value={to} size="sm" variant={to === "completed" ? "default" : to === "cancelled" ? "ghost" : "outline"} disabled={pending}>
+          <Button key={to} type="submit" name="to" value={to} size="sm" variant={to === "completed" ? "default" : to === "cancelled" ? "ghost" : "outline"} disabled={!hydrated || pending}>
             {t(`tasks.move.${to}`)}
           </Button>
         ))}
@@ -737,6 +753,7 @@ export function TaskHandOver({ taskId, current, back, assignees }: { taskId: str
   const t = useTranslations("Crm");
   const locale = useLocale();
   const [state, action, pending] = useActionState(assignTask, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   const id = `owner-${taskId}`;
   return (
@@ -769,7 +786,7 @@ export function TaskHandOver({ taskId, current, back, assignees }: { taskId: str
             <Input id={`${id}-note`} name="reason" maxLength={500} autoComplete="off" defaultValue={v?.reason} />
           </Field>
         </div>
-        <Button type="submit" size="sm" variant="outline" disabled={pending} className="w-fit">
+        <Button type="submit" size="sm" variant="outline" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("tasks.handOver")}
         </Button>
       </form>
@@ -807,6 +824,7 @@ export function CampaignForm({ since, platforms }: { since: string; platforms: s
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createCampaign, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("new")} className="rounded-lg border bg-background p-4">
@@ -835,7 +853,7 @@ export function CampaignForm({ since, platforms }: { since: string; platforms: s
             <FieldDescription id="startedAt-hint">{t("startedHint")}</FieldDescription>
           </Field>
         </div>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("create")}
         </Button>
       </FieldGroup>
@@ -848,6 +866,7 @@ export function CampaignMoves({ campaignId, from, name }: { campaignId: string; 
   const t = useTranslations("Marketing");
   const locale = useLocale();
   const [state, action, pending] = useActionState(advanceCampaign, undefined);
+  const hydrated = useHydrated();
   const moves = CAMPAIGN_MOVES[from] ?? [];
   if (!moves.length) return null;
   return (
@@ -858,7 +877,7 @@ export function CampaignMoves({ campaignId, from, name }: { campaignId: string; 
       <WriteAlert error={state?.error} />
       <div className="flex flex-wrap gap-2">
         {moves.map((to) => (
-          <Button key={to} type="submit" name="to" value={to} size="sm" variant={to === "active" ? "default" : to === "archived" ? "ghost" : "outline"} disabled={pending}>
+          <Button key={to} type="submit" name="to" value={to} size="sm" variant={to === "active" ? "default" : to === "archived" ? "ghost" : "outline"} disabled={!hydrated || pending}>
             {t(`move.${to}`)}
           </Button>
         ))}
@@ -879,6 +898,7 @@ export function ConversionForm({ leadId, since, options, clickLinked }: { leadId
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordConversion, undefined);
+  const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("recordTitle")} className="rounded-lg border bg-background p-4">
@@ -925,7 +945,7 @@ export function ConversionForm({ leadId, since, options, clickLinked }: { leadId
             <FieldDescription id="conversionAt-hint">{t("startedHint")}</FieldDescription>
           </Field>
         </div>
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("record")}
         </Button>
       </FieldGroup>

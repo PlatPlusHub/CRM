@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -71,7 +71,7 @@ Founder Secondary, `supabase config push`, hosting, deployment, spend, keys, any
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -1403,6 +1403,27 @@ Post-Implementation Proof Obligation: A fresh approved Primary apply and a separ
 ## Execution Log
 
 None.
+
+
+### 2026-12-06 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 922e056adf283655a4caa1eb7c2fe4f4cda6362d and every source anchor matched there; Draft allocated as 33ebc01 and approved as 1641fac with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `supabase/migrations/20261206100000_permission_checks_are_planned_once.sql` edited exactly as the step states; blob 962e553faa17d60a161ce6132867aea68cdd87c1 (214 insertions, 0 deletions (created)).
+- Step 3 Applied: `supabase/tests/203_permission_checks_are_planned_once_test.sql` edited exactly as the step states; blob 9797077417417a12d2bceeef0fdf004f8459794b (192 insertions, 0 deletions (created)).
+- Step 4 Applied: `apps/web/src/hooks/use-hydrated.ts` edited exactly as the step states; blob a92ced4f0360b13d1c752fe4b9aa67e29cf48d48 (16 insertions, 0 deletions (created)).
+- Step 5 Applied: `apps/web/src/components/auth/sign-in-form.tsx` edited exactly as the step states; blob df6ec66b803bfa476e40b10c2b5f65cd10f38f68 (3 insertions, 1 deletions).
+- Step 6 Applied: `apps/web/src/components/auth/totp-forms.tsx` edited exactly as the step states; blob 7ca6ffb9aff3597689a6a78b693e790ede4f0372 (5 insertions, 2 deletions).
+- Step 7 Applied: `apps/web/src/components/crm/write-forms.tsx` edited exactly as the step states; blob 56139d9c5a797901a60eeccf35191caf6633465e (39 insertions, 19 deletions).
+- Step 8 Applied: `apps/web/e2e/auth.spec.ts` edited exactly as the step states; blob 83c92e91e2af253ac25254cd1301252d7f7270a5 (14 insertions, 0 deletions).
+- Step 9 Applied: `reports/master/MASTER_EXECUTION_PLAN.md` edited exactly as the step states; blob 2361232bbd63b210dd8cf4b4417d90e5796b4d53 (3 insertions, 1 deletions).
+- Step 10 Applied: `reports/master/MASTER_GAP_REGISTER.md` edited exactly as the step states; blob fdb43bbd45a8cf53445cb77c2c74f6375f44f55f (4 insertions, 1 deletions).
+- Step 11 Applied: `reports/master/MASTER_SURFACE_DISPOSITION.md` edited exactly as the step states; blob 587c0a2ac5eaa0b2b07a98ab10bc39cb7738031f (4 insertions, 2 deletions).
+- Step 12 Applied: `_ORVION_CANONICAL/manifest.md` edited exactly as the step states (Draft Step 11, pre-deploy Live state, blob 2b5f3a74d7b191d2f90b8a0757203b447936ca3b); Draft Step 14 then replaced that Live state with the verified 282 state, committed blob 405c8809a7250154ce50cbf2182a5b6d58006821 (1 insertions, 1 deletions against the Approve commit).
+- Draft Step 12 Applied: native DATABASE readiness passed (pgTAP 203 files / 4088 twice, Result PASS; smoke ALL CHECKS PASSED at 79 public tables; DATABASE RUNTIME VERIFICATION PASSED) (Workbench spec352/runtime/original-step12-readiness.log); local ledger 282 / 20261206100000 / 80c242f03128b4fcde8ed54b4180658f MATCH; generated API contract blob 4226167877ca8447bcddd4c80f94aa657d733c18 equals the tracked file (original-step12-local.log); Primary read-only preflight 281 / 20261203100000 / 99acc093bd6cf5d0e0f307163ab6e217, target absent, booking_items 0 rows, no scoped locks, no other client sessions (primary-preflight-read.log); consistency guard reported only RECOVER-1 (original-implement-consistency.log).
+- Draft Step 13 Applied: under the recorded delegated Gate 2 on this exact Draft SHA-256 CD163C18F1C91E505B28D859E92012039646B18DAE5D63CF531CDCBB692512C6, 20261206100000 applied once to Platinum Primary vrvtsxexkiiiivlkdxzp (transmitted MD5 = file MD5 b7bc66551aaa134525c38f318d30f9e0; connector version 20261206142327 renamed by the guarded block, row_count 1); post-deploy ledger 282 / 20261206100000 / 80c242f03128b4fcde8ed54b4180658f, the four helpers plpgsql and item_financials with offset 0, every other attribute and grant unchanged, the scoped facts and all ten ACL parity surfaces plus combined 4db53b5e228511fc8c527680a8823140 (3228) equal the local 282 state (original-primary-postdeploy-read.log). Founder Secondary untouched.
+- Draft Step 14 Applied: `reports/evidence/primary-ledger-evidence.json` records the ordered 282-entry ledger read from Primary at 2026-12-06 14:26:12 UTC (fingerprint 80c242f03128b4fcde8ed54b4180658f), function surface 945f710201e55b0a485a2eff54e43084 (366) and structural surface 4db53b5e228511fc8c527680a8823140 (3228), blob 01fb285a7a434b34bae9b88a65b0a9c30c42ed79 (9 insertions, 8 deletions); the manifest Live state carries the native fields and the suite count; check_primary_ledger RECOVER-1 CLEAN, parity evidence CLEAN, `generate-ai-map.ps1 -Check` exit 0, repository consistency CLEAN (original-step14.log); the change names only Write Scope paths. Fresh timed and watched Finish, Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

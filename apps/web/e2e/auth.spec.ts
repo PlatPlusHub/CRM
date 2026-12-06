@@ -25,6 +25,20 @@ for (const locale of ["ar", "en"] as const) {
   });
 }
 
+test("before React hydrates, sign-in cannot be submitted, so no click posts a form whose answer React draws", async ({ page }) => {
+  // With the scripts blocked the page never hydrates: the server HTML alone must hold the button disabled
+  // (MFA-PREHYDRATION-DECISION). The fixture's goto waits for hydration, so the page is opened from the address bar.
+  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+  await page.goto("about:blank");
+  const address = new URL("/en/sign-in", test.info().project.use.baseURL).href;
+  await page.evaluate((url) => window.location.assign(url), address);
+  await page.waitForURL(/\/en\/sign-in$/);
+  await expect(page.getByRole("button", { name: labels("en").submit })).toBeDisabled();
+  await page.unroute("**/_next/static/chunks/**");
+  await page.goto("/en/sign-in");
+  await expect(page.getByRole("button", { name: labels("en").submit })).toBeEnabled();
+});
+
 test("an employee lands on their modules without TOTP and sees no Finance or Organization", async ({ page }) => {
   await signIn(page, "en", email("employee"), labels("en"));
   await expect(page).toHaveURL(/\/en\/app$/);
