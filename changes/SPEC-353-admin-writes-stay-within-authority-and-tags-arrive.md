@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -3877,49 +3877,49 @@ Post-Implementation Proof Obligation: All of the following must hold:
 
 ## Acceptance Criteria
 
-- [ ] The G14/G15/G8/G9 migration exists exactly. `check: blob supabase/migrations/20261207100000_admin_authority_tags_catalogs.sql a760dae08c52b684bcf40427467b8945479bbab1`
-- [ ] The admin authority test exists exactly. `check: blob supabase/tests/204_admin_writes_are_bounded_by_the_callers_authority_test.sql 36fbbde86969daa3d86fa97d25282a5988f6d6aa`
-- [ ] The admin RPC test exists exactly. `check: blob supabase/tests/205_admin_rpcs_change_identity_records_within_authority_test.sql 355202ce0463cbda2cf6a780e99021ed459db2d2`
-- [ ] The tags and catalogs test exists exactly. `check: blob supabase/tests/206_tags_department_types_and_sub_status_families_hold_at_the_door_test.sql 9293de15b8f46170f8cdeb67dbb83c987356a7af`
-- [ ] The grant model inventory credits the tag tables. `check: blob supabase/tests/10_grant_model_test.sql 4452b2e09140deed7cada5d44e947e1bba52113c`
-- [ ] The catalog code test counts the new catalogs. `check: blob supabase/tests/12_catalog_code_enforcement_test.sql 8a11ee75c1ae2edc3546af753ea98cffd56e49f2`
-- [ ] The API surface test counts the new endpoints. `check: blob supabase/tests/53_api_surface_test.sql a86bd0c94b782e474a7a4a5b75c12a8673ea744f`
-- [ ] The tenant administration test pins the named last-owner refusal. `check: blob supabase/tests/76_tenant_administration_test.sql f14ca0510ca8d6e64a29bc76047db21b3dec25a9`
-- [ ] The capability grant test asserts both tenant layers. `check: blob supabase/tests/92_capability_grant_model_test.sql 4d7275e445248b3a6fe435a6138fac64ea37c1e0`
-- [ ] The definer surface test counts 81 RLS tables. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql ac80648063f6c2d635eca6f646a93c504f7aa458`
-- [ ] The membership authority test seats a co-owner. `check: blob supabase/tests/118_membership_authority_and_audit_test.sql 4e43f09c973b50229355259a7e5e27f64e5b5fc7`
-- [ ] The role grant test pins the widened guard. `check: blob supabase/tests/162_a_role_grant_changes_only_by_revoke_and_assign_test.sql 5880bc7ad56935df0a6649377d49ad4bf4f4b955`
-- [ ] The role matrix test refuses a deactivated permission. `check: blob supabase/tests/179_the_role_matrix_is_written_by_no_member_and_an_inactive_role_or_permission_grants_nothing_test.sql b7cc9ac80e8396deb8215b7cee4dba040bac7347`
-- [ ] The ceiling inventory names the tag tables. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 01c94337c86ec94f96b81aef84603f49c378255a`
-- [ ] The function refusal test uses a service without a family. `check: blob supabase/tests/196_each_function_refusal_is_reached_by_a_call_test.sql 06cdc110f0434168555089c6b9307fd23f8a5d84`
-- [ ] The trigger refusal test uses a service without a family. `check: blob supabase/tests/198_each_trigger_refusal_is_reached_test.sql 965e20dfe8913bb9a22a07ef7e06820682bc470b`
-- [ ] The HTTP end-to-end check covers the new doors. `check: blob scripts/verify_api_end_to_end.ps1 91124b4069eb25560d4480ffe55cfdb4a3a75a91`
-- [ ] The database smoke counts 81 tables and 77/658 catalogs. `check: blob scripts/verify_database.sql 6c41fe9f74044d5100b4bdfafcd5f5c47ee84212`
-- [ ] The database types are regenerated. `check: blob apps/web/src/lib/database.types.ts ba2775847b337f79c11583b9607cf52593501955`
-- [ ] The generated API contract is regenerated. `check: blob reports/master/MASTER_API_CONTRACT.md 67bcc65124cedde4288b3d5b3b5c22c6b432cfb8`
-- [ ] The plan records the dated header. `check: blob reports/master/MASTER_EXECUTION_PLAN.md c547a974a8da269bebce5c4a74cc872f8fccf683`
-- [ ] The gap register records ADMIN-4, TAG-1, CAT-10 and CAT-11. `check: blob reports/master/MASTER_GAP_REGISTER.md 99d2cb5fbeb9f381cf424407d3534a82ca286116`
-- [ ] The disposition records the tag tables and the changed rows. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 269918bbffd64377718a9dbf6b044a193ef4174d`
-- [ ] The booking statuses canon names the sub-statuses. `check: blob _ORVION_CANONICAL/13_booking_statuses_and_rules.md 1c15b74de436a424846873f88a1a797095cc2909`
-- [ ] The catalog registry canon names the new catalogs. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 39cabeba114eb59c38dd9528a3a186438d0510ae`
-- [ ] The state machines canon names the sub-status families. `check: blob _ORVION_CANONICAL/26_state_machines.md b482dacef85205e92560b24e66fd5b4fdfd15e6e`
-- [ ] The event catalog canon names branch_changed. `check: blob _ORVION_CANONICAL/27_event_catalog.md 4980cdfc42b8f28cd73631923ed82e6f638c20fc`
-- [ ] The permissions matrix canon names the administrative authority. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md f6f99196e36c125d258dfa6aa93002f60b2a7393`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The root package manifest is unchanged. `check: same package.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **206 files / 4191 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; ADMIN-4, TAG-1, CAT-10 and CAT-11 are closed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest 76 of 76, Knip, build, 122 end-to-end runs with zero axe violations against the local stack, and 54 HTTP checks) pass in the native Finish; nothing is deployed beyond the one approved migration.
+- [x] The G14/G15/G8/G9 migration exists exactly. `check: blob supabase/migrations/20261207100000_admin_authority_tags_catalogs.sql a760dae08c52b684bcf40427467b8945479bbab1`
+- [x] The admin authority test exists exactly. `check: blob supabase/tests/204_admin_writes_are_bounded_by_the_callers_authority_test.sql 36fbbde86969daa3d86fa97d25282a5988f6d6aa`
+- [x] The admin RPC test exists exactly. `check: blob supabase/tests/205_admin_rpcs_change_identity_records_within_authority_test.sql 355202ce0463cbda2cf6a780e99021ed459db2d2`
+- [x] The tags and catalogs test exists exactly. `check: blob supabase/tests/206_tags_department_types_and_sub_status_families_hold_at_the_door_test.sql 9293de15b8f46170f8cdeb67dbb83c987356a7af`
+- [x] The grant model inventory credits the tag tables. `check: blob supabase/tests/10_grant_model_test.sql 4452b2e09140deed7cada5d44e947e1bba52113c`
+- [x] The catalog code test counts the new catalogs. `check: blob supabase/tests/12_catalog_code_enforcement_test.sql 8a11ee75c1ae2edc3546af753ea98cffd56e49f2`
+- [x] The API surface test counts the new endpoints. `check: blob supabase/tests/53_api_surface_test.sql a86bd0c94b782e474a7a4a5b75c12a8673ea744f`
+- [x] The tenant administration test pins the named last-owner refusal. `check: blob supabase/tests/76_tenant_administration_test.sql f14ca0510ca8d6e64a29bc76047db21b3dec25a9`
+- [x] The capability grant test asserts both tenant layers. `check: blob supabase/tests/92_capability_grant_model_test.sql 4d7275e445248b3a6fe435a6138fac64ea37c1e0`
+- [x] The definer surface test counts 81 RLS tables. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql ac80648063f6c2d635eca6f646a93c504f7aa458`
+- [x] The membership authority test seats a co-owner. `check: blob supabase/tests/118_membership_authority_and_audit_test.sql 4e43f09c973b50229355259a7e5e27f64e5b5fc7`
+- [x] The role grant test pins the widened guard. `check: blob supabase/tests/162_a_role_grant_changes_only_by_revoke_and_assign_test.sql 5880bc7ad56935df0a6649377d49ad4bf4f4b955`
+- [x] The role matrix test refuses a deactivated permission. `check: blob supabase/tests/179_the_role_matrix_is_written_by_no_member_and_an_inactive_role_or_permission_grants_nothing_test.sql b7cc9ac80e8396deb8215b7cee4dba040bac7347`
+- [x] The ceiling inventory names the tag tables. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 01c94337c86ec94f96b81aef84603f49c378255a`
+- [x] The function refusal test uses a service without a family. `check: blob supabase/tests/196_each_function_refusal_is_reached_by_a_call_test.sql 06cdc110f0434168555089c6b9307fd23f8a5d84`
+- [x] The trigger refusal test uses a service without a family. `check: blob supabase/tests/198_each_trigger_refusal_is_reached_test.sql 965e20dfe8913bb9a22a07ef7e06820682bc470b`
+- [x] The HTTP end-to-end check covers the new doors. `check: blob scripts/verify_api_end_to_end.ps1 91124b4069eb25560d4480ffe55cfdb4a3a75a91`
+- [x] The database smoke counts 81 tables and 77/658 catalogs. `check: blob scripts/verify_database.sql 6c41fe9f74044d5100b4bdfafcd5f5c47ee84212`
+- [x] The database types are regenerated. `check: blob apps/web/src/lib/database.types.ts ba2775847b337f79c11583b9607cf52593501955`
+- [x] The generated API contract is regenerated. `check: blob reports/master/MASTER_API_CONTRACT.md 67bcc65124cedde4288b3d5b3b5c22c6b432cfb8`
+- [x] The plan records the dated header. `check: blob reports/master/MASTER_EXECUTION_PLAN.md c547a974a8da269bebce5c4a74cc872f8fccf683`
+- [x] The gap register records ADMIN-4, TAG-1, CAT-10 and CAT-11. `check: blob reports/master/MASTER_GAP_REGISTER.md 99d2cb5fbeb9f381cf424407d3534a82ca286116`
+- [x] The disposition records the tag tables and the changed rows. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 269918bbffd64377718a9dbf6b044a193ef4174d`
+- [x] The booking statuses canon names the sub-statuses. `check: blob _ORVION_CANONICAL/13_booking_statuses_and_rules.md 1c15b74de436a424846873f88a1a797095cc2909`
+- [x] The catalog registry canon names the new catalogs. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 39cabeba114eb59c38dd9528a3a186438d0510ae`
+- [x] The state machines canon names the sub-status families. `check: blob _ORVION_CANONICAL/26_state_machines.md b482dacef85205e92560b24e66fd5b4fdfd15e6e`
+- [x] The event catalog canon names branch_changed. `check: blob _ORVION_CANONICAL/27_event_catalog.md 4980cdfc42b8f28cd73631923ed82e6f638c20fc`
+- [x] The permissions matrix canon names the administrative authority. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md f6f99196e36c125d258dfa6aa93002f60b2a7393`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The root package manifest is unchanged. `check: same package.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **206 files / 4191 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; ADMIN-4, TAG-1, CAT-10 and CAT-11 are closed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest 76 of 76, Knip, build, 122 end-to-end runs with zero axe violations against the local stack, and 54 HTTP checks) pass in the native Finish; nothing is deployed beyond the one approved migration.
 
 ## Execution Log
 
@@ -3978,12 +3978,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 06E417BB2FDBB7D2009BABC72D92CCA4B7ADF067F7507CC61520A0D79C3B8236, allocated blob b838f3d8e59328c4de7b9815a53c0a9af686ac0c, the 29 literal outputs (the migration, its three pgTAP tests, the twelve updated tests and checks, the regenerated database types and API contract, the four master registers, the five canon files and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 13 unchanged files and the declared scope verified; the migration applied once to Platinum Primary under the recorded Gate 2 with its ledger evidence; the five guards, the API end-to-end check and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt 422d41bb39de4b8f9111c5c7f8e9be62956d2e1ca1d0c623dc9f51db535d07de, finishHead a64acbed8e1a2784396a74240667c0e7ceecbe87, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 422d41bb39de4b8f9111c5c7f8e9be62956d2e1ca1d0c623dc9f51db535d07de and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
