@@ -17,7 +17,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('92000000-0000-0000-0000-0000000000a1','emp@rbac92.test',   now()),
@@ -229,21 +229,30 @@ select throws_ok(
 -- 19. THE PLAN GATE STILL WINS. A tenant administrator must not be able to grant past a commercial
 --     entitlement -- canon 28: "Plan denial overrides user role permission".
 -- =============================================================================================
--- First, tenant isolation on the new table itself. The session acts as TENANT 1's OWNER at aal2 (since
--- Batch 6 slice 51 an employee is refused MANAGE_PERMISSIONS before the FK is ever reached), so
--- `derive_created_by` stamps a tenant-1 actor onto a tenant-2 row -- and the composite
--- FK refuses it. This is TENANT-1's rule holding on a table added years after it, and it is asserted
--- rather than worked around because the first draft of the statement below hit it for real.
+-- First, tenant isolation on the new table itself, at two layers. The session acts as TENANT 1's OWNER
+-- at aal2 writing a tenant-2 row: since SPEC-353 the grant guard's tenant door refuses it by name before
+-- any constraint runs. Under it the composite created_by FK still holds on its own: a session-less write
+-- (provisioning keeps explicit attribution and the guard exempts it) that records a tenant-1 actor on a
+-- tenant-2 row is refused by the FK. This is TENANT-1's rule holding on a table added years after it,
+-- and it is asserted rather than worked around because the first draft of the statement below hit it.
 reset role;
 select set_config('request.jwt.claims','{"sub":"92000000-0000-0000-0000-0000000000a2","aal":"aal2"}', true);
 select throws_ok(
   $$insert into public.user_permission_grants (tenant_id, user_id, permission_id, effect)
     select '92000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-000000000013', p.id, 'grant'
     from public.permissions p where p.key='MANAGE_SUPPLIER_CREDIT'$$,
-  '23503', null,
-  'TENANT ISOLATION: a grant cannot record an actor from another tenant -- the composite created_by FK, not a convention');
+  '42501', 'permission denied: the permission grant is not in your tenant',
+  'TENANT ISOLATION: a session cannot write a grant into another tenant -- the guard''s tenant door refuses first');
 
 select set_config('request.jwt.claims', null, true);
+select throws_ok(
+  $$insert into public.user_permission_grants (tenant_id, user_id, permission_id, effect, created_by)
+    select '92000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-000000000013', p.id, 'grant',
+           '92000000-0000-0000-0000-000000000012'
+    from public.permissions p where p.key='MANAGE_SUPPLIER_CREDIT'$$,
+  '23503', 'insert or update on table "user_permission_grants" violates foreign key constraint "user_permission_grants_created_by_fkey"',
+  'TENANT ISOLATION: a grant cannot record an actor from another tenant -- the composite created_by FK, not a convention');
+
 insert into public.user_permission_grants (tenant_id, user_id, permission_id, effect, reason)
 select '92000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-000000000013', p.id, 'grant', 'plan test'
 from public.permissions p where p.key='MANAGE_SUPPLIER_CREDIT';

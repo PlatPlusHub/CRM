@@ -295,6 +295,27 @@ Usage:
 - Customer communication preference
 - Future localization
 
+## record_tag
+
+Ownership: Tenant-Extendable System Catalog
+
+Values (system):
+
+- vip
+- corporate
+- repeat
+- group
+- family
+
+Usage:
+
+- Tags an agent places on a customer (`customer_tags`) or a lead (`lead_tags`) through `app.add_customer_tag`, `app.remove_customer_tag`, `app.add_lead_tag` and `app.remove_lead_tag` (SPEC-353, gap G15)
+- Filtering and segmenting customers and leads
+
+Tenant additions:
+
+Allowed through the catalog screen once tenants can edit catalogs. Until then the five system tags are the vocabulary.
+
 ---
 
 # Organization Catalogs
@@ -312,6 +333,14 @@ Values:
 - customer_service
 - administration
 - management
+- visa
+- hotels
+- tourism
+- umrah_hajj
+- human_resources
+- marketing
+
+The last six were added by SPEC-353 (migration `20261207100000`, gap G8) so an agency can create the departments it actually runs.
 
 Usage:
 
@@ -630,6 +659,83 @@ Values:
 Usage:
 
 - Hotel booking item detail
+
+## umrah_sub_status
+
+Ownership: System Catalog
+
+Values:
+
+- documents_pending
+- visa_submitted
+- visa_issued
+- travelled
+
+Usage:
+
+- Umrah booking item detail (SPEC-353, gap G9)
+
+## hajj_sub_status
+
+Ownership: System Catalog
+
+Values:
+
+- registered
+- permit_issued
+- visa_issued
+- travelled
+
+Usage:
+
+- Hajj booking item detail (SPEC-353, gap G9)
+
+## tour_sub_status
+
+Ownership: System Catalog
+
+Values:
+
+- reserved
+- confirmed
+- in_progress
+- completed
+
+Usage:
+
+- Tour package booking item detail (SPEC-353, gap G9)
+
+## insurance_sub_status
+
+Ownership: System Catalog
+
+Values:
+
+- requested
+- issued
+- claim_open
+- claim_closed
+
+Usage:
+
+- Insurance booking item detail (SPEC-353, gap G9)
+
+## transport_sub_status
+
+Ownership: System Catalog
+
+Values:
+
+- requested
+- confirmed
+- dispatched
+- completed
+
+Usage:
+
+- Transport booking item detail (SPEC-353, gap G9)
+
+`custom_service` has no sub-status vocabulary: `app.sub_status_family` returns null for it and a sub-status is refused.
 
 ## passenger_type
 

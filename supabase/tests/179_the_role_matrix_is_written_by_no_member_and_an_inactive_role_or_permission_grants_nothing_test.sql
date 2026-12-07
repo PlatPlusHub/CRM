@@ -19,7 +19,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(14);
+select plan(15);
 
 select set_config('t179.totals',
   (select count(*) from public.role_permissions)::text || '/' || (select count(*) from public.permissions)
@@ -122,8 +122,18 @@ select is(
   'a deactivated permission is gone from has_permission, effective_permissions and the lead handler pool');
 
 reset role;
--- the grant guard asks who grants: the tenant's owner at aal2, who holds MANAGE_PERMISSIONS
+-- SPEC-353: a grant needs a caller who holds the key, and nobody holds a deactivated one, so even the owner at aal2
+-- cannot stage a grant that would come alive when the key is reactivated.
 select set_config('request.jwt.claims', '{"sub":"17900000-0000-0000-0000-0000000000a1","aal":"aal2"}', true);
+set local role authenticated;
+select throws_ok($$ insert into public.user_permission_grants (tenant_id, user_id, permission_id, effect)
+                    select '17900000-0000-0000-0000-000000000001', '17900000-0000-0000-0000-000000000012', id, 'grant'
+                    from public.permissions where key = 'CLOSE_LEAD' $$,
+                 '42501', 'permission denied: you do not hold CLOSE_LEAD',
+                 'the owner cannot grant a deactivated permission');
+reset role;
+-- A grant written before the deactivation, here session-less as provisioning writes, still grants nothing.
+select set_config('request.jwt.claims', null, true);
 insert into public.user_permission_grants (tenant_id, user_id, permission_id, effect)
 select '17900000-0000-0000-0000-000000000001', '17900000-0000-0000-0000-000000000012', id, 'grant'
 from public.permissions where key = 'CLOSE_LEAD';

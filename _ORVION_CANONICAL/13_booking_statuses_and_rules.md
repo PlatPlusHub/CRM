@@ -64,6 +64,18 @@ Hotel sub-statuses:
 - checked_in
 - checked_out
 
+Umrah sub-statuses: documents_pending, visa_submitted, visa_issued, travelled.
+
+Hajj sub-statuses: registered, permit_issued, visa_issued, travelled.
+
+Tour package sub-statuses: reserved, confirmed, in_progress, completed.
+
+Insurance sub-statuses: requested, issued, claim_open, claim_closed.
+
+Transport sub-statuses: requested, confirmed, dispatched, completed.
+
+Custom service carries no sub-status. `app.sub_status_family` maps each service type to its catalog (canon 25); a sub-status outside the family is refused (SPEC-353, gap G9).
+
 ---
 
 # Booking Item Independence

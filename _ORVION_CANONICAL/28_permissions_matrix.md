@@ -489,6 +489,38 @@ Write authority over identity, organization and configuration tables is enforced
 
 ---
 
+# Administrative Authority
+
+Implemented by SPEC-353 (`20261207100000`, gap G14). Holding `MANAGE_USERS` or `MANAGE_PERMISSIONS` lets a
+user act only within their own authority. The checks live in the table triggers
+(`app.guard_role_assignment_change`, `app.guard_permission_grant_authority`, `app.guard_membership_authority`),
+so the RPCs and a direct table write are refused alike.
+
+- **No escalation.** A role is granted, reactivated or ended only by a caller who holds every key the role
+  carries (`app.holds_all_role_keys`); a per-user grant or deny only by a caller who covers its key
+  (`app.caller_covers_key`). `VIEW_ALL_BRANCHES` covers `VIEW_BRANCH_DATA`, `VIEW_DEPARTMENT_QUEUE` and
+  `VIEW_DEPARTMENT_RECORDS`. An active key that no active role carries is covered by `MANAGE_PERMISSIONS`.
+- **Owner and system administrator are owner acts.** Only a live owner grants, ends or overrides the
+  `owner` and `system_administrator` roles, or edits or deactivates an owner. An administrator never denies
+  itself or lifts a deny on itself, and only an owner sets an override on an owner.
+- **A tenant keeps at least one active owner.** `app.assert_owner_remains`, serialized per tenant by an
+  advisory lock, refuses the act that would leave none (`23514` 'a tenant keeps at least one active owner').
+- **Scope is bounded.** A tenant grant never carries platform scope; a department-scoped grant names its
+  branch and the department must sit in that branch (composite FK).
+
+| Door | Key |
+| --- | --- |
+| `app.update_tenant_user`, `app.set_user_active`, `app.end_user_branch`, `app.assign_user_role` | MANAGE_USERS |
+| `app.update_branch`, `app.set_branch_active` | MANAGE_BRANCHES |
+| `app.update_department`, `app.set_department_active` | MANAGE_DEPARTMENTS |
+| `app.grant_user_permission`, `app.revoke_user_permission` | MANAGE_PERMISSIONS |
+| `app.add_customer_tag`, `app.remove_customer_tag` | CREATE_CUSTOMER |
+| `app.add_lead_tag`, `app.remove_lead_tag` | the lead's handler, or ASSIGN_LEAD |
+
+Every door is SECURITY INVOKER: RLS and the triggers decide; the RPC adds the tenant and name checks.
+
+---
+
 # Plan Gating Enforcement
 
 Implemented by SPEC-146 (`202607052500_plan_gating.sql`). Until then "Plan denial overrides user role
@@ -530,9 +562,9 @@ Deactivating the user (`users.is_active = false`) cuts `app.current_tenant_id()`
 removes access to all 72 tables at once. Expiry (`user_role_assignments.ends_at`), role
 deactivation (`roles.is_active`) and user deactivation are three routes to the same result.
 
-`MANAGE_ROLES` and `MANAGE_PERMISSIONS` have no enforcement point by design: `roles`, `permissions`
-and `role_permissions` grant `authenticated` SELECT only, so no tenant user has a writable surface to
-guard.
+`MANAGE_ROLES` has no enforcement point by design: `roles`, `permissions` and `role_permissions` grant
+`authenticated` SELECT only, so no tenant user has a writable surface to guard. `MANAGE_PERMISSIONS`
+guards only per-user grants (`user_permission_grants`; Administrative Authority above).
 
 ---
 

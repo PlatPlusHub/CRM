@@ -339,8 +339,19 @@ select is(
 --        observes the post-image. It is pinned as a stated property so it cannot be rediscovered
 --        later as a defect, and it is also why authority is charged BEFORE and not AFTER: an
 --        authority check evaluated after this statement would refuse the administrator their own
---        exit.
+--        exit. Since SPEC-353 a tenant keeps at least one active owner (pgTAP 204 pins the lone owner's
+--        refusal), so a second owner is seated first, session-less, and the administrator's exit stays
+--        what this pins.
 -- =================================================================================================
+reset role;
+select set_config('request.jwt.claims', null, true);
+insert into public.users (id, tenant_id, full_name, email, is_active) values
+  ('78000000-0000-0000-0000-00000000001f','78000000-0000-0000-0000-000000000001','MA Co-owner','coowner@ma.test',true);
+insert into public.user_role_assignments (tenant_id, user_id, role_id, scope_type)
+select '78000000-0000-0000-0000-000000000001','78000000-0000-0000-0000-00000000001f', r.id,'tenant'
+from public.roles r where r.code = 'owner';
+select set_config('request.jwt.claims','{"sub":"78000000-0000-0000-0000-0000000000a1","aal":"aal2"}', true);
+set local role authenticated;
 select lives_ok(
   $$update public.users set is_active = false
      where id = '78000000-0000-0000-0000-000000000011'$$,

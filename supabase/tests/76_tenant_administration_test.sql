@@ -180,11 +180,11 @@ select throws_ok(
   'RESTORED: and with the trigger back the identical call is refused again');
 
 -- =============================================================================================
--- 15-17. TENANT LOCKOUT. Zero owners is structurally unreachable -- but only because
---        `emit_role_change` is an AFTER trigger that re-checks MANAGE_USERS once the granting row
---        is already inactive. That protection is REAL and ACCIDENTAL, so it is pinned here: a
---        future refactor moving that trigger to BEFORE, or dropping its authorize() call, would
---        make a tenant permanently unadministrable with nothing else noticing.
+-- 15-17. TENANT LOCKOUT. Zero owners is unreachable. Until SPEC-353 that held only by accident
+--        (`emit_role_change`, an AFTER trigger, re-checked MANAGE_USERS once the granting row was
+--        already inactive). SPEC-353 made it deliberate: `app.assert_owner_remains`, called by the
+--        role-grant guard and the membership guard, refuses by name the change that would leave a
+--        tenant with no active owner, and `emit_role_change` no longer re-authorizes an UPDATE.
 -- =============================================================================================
 select lives_ok(
   $q$select app.revoke_user_role('76000000-0000-0000-0000-0000000000f2')$q$,
@@ -192,7 +192,7 @@ select lives_ok(
 
 select throws_ok(
   $q$select app.revoke_user_role('76000000-0000-0000-0000-0000000000f1')$q$,
-  '42501', null,
+  '23514', 'a tenant keeps at least one active owner',
   'but revoking the LAST grant that confers MANAGE_USERS is refused -- zero-owner is unreachable, which is why a tenant cannot be locked out of its own administration');
 
 reset role;

@@ -123,7 +123,9 @@ select is(
 --    or remove a trigger, and the set changes and this fails. Each current member is excused for a
 --    reason that is measured, not assumed:
 --
---    * ticket_/hotel_/visa_sub_status  -- CAT-5. The governing family DEPENDS ON `service_type_code`,
+--    * ticket_/hotel_/visa_sub_status
+--      and, since SPEC-353 (G9), umrah_/hajj_/tour_/insurance_/transport_sub_status
+--                                      -- CAT-5. The governing family DEPENDS ON `service_type_code`,
 --                                         so a static mapping cannot express it; `app.sub_status_family`
 --                                         enforces it by trigger on `booking_items` instead.
 --    * related_entity_type             -- enforced by `app.enforce_entity_reference` (202607050700),
@@ -155,10 +157,10 @@ select is(
      from public.catalog_values cv
     where cv.is_active and cv.catalog_type_code not in (select family from fams)),
   'confidentiality_level_code,document_link_target_type,document_storage_finding_resolution,'
-  || 'document_storage_finding_type,event_severity_code,event_type,hotel_sub_status,'
-  || 'otp_challenge_status,related_entity_type,security_event_type,ticket_sub_status,'
-  || 'usage_metric_code,verification_method,visa_sub_status',
-  'COMPLETENESS: every active catalog family without an enforce_catalog_codes site is one of these fourteen, each excused for a measured reason in the comment above. trusted_device_status was silently absent from this list until 202607061700 -- seeding a family and never wiring it now fails HERE instead of waiting for someone to attack the column');
+  || 'document_storage_finding_type,event_severity_code,event_type,hajj_sub_status,hotel_sub_status,'
+  || 'insurance_sub_status,otp_challenge_status,related_entity_type,security_event_type,ticket_sub_status,'
+  || 'tour_sub_status,transport_sub_status,umrah_sub_status,usage_metric_code,verification_method,visa_sub_status',
+  'COMPLETENESS: every active catalog family without an enforce_catalog_codes site is one of these nineteen, each excused for a measured reason in the comment above. trusted_device_status was silently absent from this list until 202607061700 -- seeding a family and never wiring it now fails HERE instead of waiting for someone to attack the column');
 
 select * from finish();
 rollback;

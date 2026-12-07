@@ -865,6 +865,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customer_tags": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"customer_id": string,"id": string,"is_active": boolean,"removed_at": string | null,"removed_by": string | null,"tag_code": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"customer_id": string,"id"?: string,"is_active"?: boolean,"removed_at"?: string | null,"removed_by"?: string | null,"tag_code": string,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"id"?: string,"is_active"?: boolean,"removed_at"?: string | null,"removed_by"?: string | null,"tag_code"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_tags_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "customer_tags_customer_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "customer_tags_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "customer_tags_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"customers": {
                   Row: {
                     "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"company_name": string | null,"created_at": string,"created_by": string | null,"credit_limit_amount": number | null,"credit_limit_currency_code": string | null,"customer_type_code": string,"duplicate_phone_approved": boolean,"family_name": string | null,"first_name": string | null,"first_registered_branch_id": string | null,"first_registered_user_id": string | null,"full_name": string,"id": string,"is_archived": boolean,"last_interaction_at": string | null,"last_interaction_branch_id": string | null,"last_interaction_user_id": string | null,"marketing_opt_in": boolean,"preferred_contact_method_code": string | null,"preferred_language_code": string | null,"primary_email": string | null,"primary_phone": string | null,"tenant_id": string,"updated_at": string
@@ -1657,6 +1695,44 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"lead_tags": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"lead_id": string,"removed_at": string | null,"removed_by": string | null,"tag_code": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"lead_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"tag_code": string,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"lead_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"tag_code"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lead_tags_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "lead_tags_lead_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "lead_tags_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "lead_tags_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
     }
                   ]
                 },"leads": {
@@ -2866,6 +2942,12 @@ isOneToOne: false
       referencedRelation: "departments"
       referencedColumns: ["tenant_id","id"]
     },{
+      foreignKeyName: "user_role_assignments_department_in_branch_fkey"
+      columns: ["tenant_id","branch_id","department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["tenant_id","branch_id","id"]
+    },{
       foreignKeyName: "user_role_assignments_role_id_fkey"
       columns: ["role_id"]
 isOneToOne: false
@@ -2986,8 +3068,14 @@ isOneToOne: false
 "add_customer_note":
 { Args: { "p_customer_id": string,"p_idempotency_key"?: string,"p_is_confidential"?: boolean,"p_is_pinned"?: boolean,"p_note_text": string }; Returns: string
                            },
+"add_customer_tag":
+{ Args: { "p_customer_id": string,"p_tag_code": string }; Returns: string
+                           },
 "add_document_version":
 { Args: { "p_document_id": string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string }; Returns: string
+                           },
+"add_lead_tag":
+{ Args: { "p_lead_id": string,"p_tag_code": string }; Returns: string
                            },
 "add_quotation_item":
 { Args: { "p_description"?: string,"p_quantity"?: number,"p_quotation_id": string,"p_service_type_code": string,"p_unit_price": number }; Returns: string
@@ -3119,6 +3207,9 @@ isOneToOne: false
               "action_kind": string,"capability_group": string,"effective": boolean,"from_role": boolean,"permission_key": string,"plan_allows": boolean,"user_deny": boolean,"user_grant": boolean
             }[]
                            },
+"end_user_branch":
+{ Args: { "p_assignment_id": string }; Returns: undefined
+                           },
 "expiring_documents":
 { Args: { "p_within_days"?: number }; Returns: {
               "days_until_expiry": number,"document_id": string,"document_type_code": string,"expires_at": string,"is_confidential": boolean,"title": string
@@ -3133,6 +3224,9 @@ isOneToOne: false
 { Args: { "p_document_number"?: string,"p_email"?: string,"p_passport_number"?: string,"p_phone"?: string,"p_whatsapp"?: string }; Returns: {
               "customer_id": string,"full_name": string,"matched_signal_type": string,"matched_value": string
             }[]
+                           },
+"grant_user_permission":
+{ Args: { "p_effect"?: string,"p_ends_at"?: string,"p_permission_key": string,"p_user_id": string }; Returns: string
                            },
 "issue_invoice":
 { Args: { "p_invoice_id": string,"p_reason"?: string }; Returns: string
@@ -3204,6 +3298,12 @@ isOneToOne: false
 "redeem_license_token":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"remove_customer_tag":
+{ Args: { "p_customer_id": string,"p_tag_code": string }; Returns: undefined
+                           },
+"remove_lead_tag":
+{ Args: { "p_lead_id": string,"p_tag_code": string }; Returns: undefined
+                           },
 "request_finance_approval":
 { Args: { "p_booking_item_id": string,"p_reason"?: string }; Returns: string
                            },
@@ -3215,6 +3315,9 @@ isOneToOne: false
                            },
 "revoke_trusted_device":
 { Args: { "p_device_id": string }; Returns: undefined
+                           },
+"revoke_user_permission":
+{ Args: { "p_grant_id": string }; Returns: undefined
                            },
 "revoke_user_role":
 { Args: { "p_assignment_id": string }; Returns: undefined
@@ -3230,8 +3333,17 @@ isOneToOne: false
 "send_conversation_message":
 { Args: { "p_body"?: string,"p_conversation_id": string,"p_message_direction_code": string,"p_sender_type_code": string }; Returns: string
                            },
+"set_branch_active":
+{ Args: { "p_branch_id": string,"p_is_active": boolean }; Returns: undefined
+                           },
+"set_department_active":
+{ Args: { "p_department_id": string,"p_is_active": boolean }; Returns: undefined
+                           },
 "set_document_legal_hold":
 { Args: { "p_active": boolean,"p_document_id": string,"p_reason": string }; Returns: undefined
+                           },
+"set_user_active":
+{ Args: { "p_is_active": boolean,"p_user_id": string }; Returns: undefined
                            },
 "start_conversation":
 { Args: { "p_booking_id"?: string,"p_booking_item_id"?: string,"p_channel_code": string,"p_customer_id"?: string,"p_lead_id"?: string }; Returns: string
@@ -3250,6 +3362,15 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "feature_code": string,"is_enabled": boolean,"limit_value": number
             }[]
+                           },
+"update_branch":
+{ Args: { "p_address": string,"p_branch_id": string,"p_branch_type": string,"p_name": string,"p_primary_phone": string }; Returns: undefined
+                           },
+"update_department":
+{ Args: { "p_department_id": string,"p_department_type_code": string,"p_name": string }; Returns: undefined
+                           },
+"update_tenant_user":
+{ Args: { "p_full_name": string,"p_phone": string,"p_user_id": string }; Returns: undefined
                            },
 "upload_document":
 { Args: { "p_document_type_code": string,"p_expires_at"?: string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string,"p_is_confidential"?: boolean,"p_link_target_id": string,"p_link_target_type": string,"p_title": string }; Returns: string

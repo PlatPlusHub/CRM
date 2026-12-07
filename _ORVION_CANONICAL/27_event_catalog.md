@@ -239,6 +239,12 @@ Severity: info
 
 Severity: info
 
+## branch_changed
+
+Severity: info
+
+Recorded on every branch edit that changes the name, type, phone, address or active state, with the previous and current values in the payload (SPEC-353, `app.emit_branch_change`), as `department_changed` already is for departments. An edit that changes none of them records nothing.
+
 ## department_created
 
 Severity: info

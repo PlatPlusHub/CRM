@@ -276,6 +276,13 @@ Examples:
 - Ticket: reserved, ticketed, reissued, void
 - Visa: documents_pending, embassy_submitted, approved, rejected
 - Hotel: reserved, confirmed, checked_in, checked_out
+- Umrah: documents_pending, visa_submitted, visa_issued, travelled
+- Hajj: registered, permit_issued, visa_issued, travelled
+- Tour package: reserved, confirmed, in_progress, completed
+- Insurance: requested, issued, claim_open, claim_closed
+- Transport: requested, confirmed, dispatched, completed
+
+Custom service has no sub-status; `app.sub_status_family` (SPEC-353) is the one map from service type to sub-status catalog, read by `app.create_booking_item`, `app.advance_booking_item` and `app.enforce_sub_status_code`.
 
 Sub-status transitions must create events but do not require separate tables.
 
@@ -879,6 +886,19 @@ draft
 - marketing_campaign_paused
 - marketing_campaign_ended
 - marketing_campaign_archived
+
+---
+
+# Record Tag State Machine
+
+Implemented by SPEC-353 (`20261207100000`). A tag on a customer (`customer_tags`) or a lead (`lead_tags`) is placed active and leaves only by removal:
+
+| From | To | Rule |
+| --- | --- | --- |
+| (none) | active | `app.add_customer_tag` / `app.add_lead_tag`; one active row per record and tag |
+| active | removed | `app.remove_customer_tag` / `app.remove_lead_tag`; the trigger stamps `removed_at` and `removed_by` |
+
+`removed` is terminal: a removed row is never reactivated or rewritten (`23514` 'a tag is only removed; place a new one instead'), and no role holds DELETE. Placing the tag again inserts a new row, so the history stays. `app.guard_record_tag_change` enforces it on the table door for every session caller; session-less platform writes are its one exemption (canon 35 principle 6).
 
 ---
 

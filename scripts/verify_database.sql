@@ -5,7 +5,9 @@
 -- freshly reset database: raises an exception on the first broken invariant, otherwise prints
 -- "ALL CHECKS PASSED". CI-able: a non-zero exit signals a regression.
 --   docker exec -i <db> psql -U postgres -d postgres -f - < scripts/verify_database.sql
--- Expected values track the frozen baseline: 77 public base tables, 71 catalog types, 626 catalog
+-- Expected values track the frozen baseline: 81 public base tables, 77 catalog types, 658 catalog
+-- (the counts below this line are history; the CHECK constants and their comments are current).
+-- Earlier baseline: 77 public base tables, 71 catalog types, 626 catalog
 -- values (565 + 4 refund lifecycle events registered by 202607049800, audit 2026-08-10; + 14
 -- related_entity_type values seeded by 202607050700 / SPEC-130, which also added the 68th type).
 -- NOTE (2026-08-29, GOV-5): this comment said "74 public base tables" while CHECK 2 eighteen lines
@@ -38,7 +40,9 @@ begin
     -- added and is live on Primary, never to make a failing guard pass.
     -- 79 since 20261129100000 (DC-2, SPEC-346): `idempotency_keys` records a client write applied once per
     -- tenant, user and key.
-    if n <> 79 then raise exception 'CHECK 2 FAILED: expected 79 public tables, found %', n; end if;
+    -- 81 since 20261207100000 (SPEC-353, G15): `customer_tags` and `lead_tags` hold the record_tag codes
+    -- placed on a customer or a lead, one live row per code.
+    if n <> 81 then raise exception 'CHECK 2 FAILED: expected 81 public tables, found %', n; end if;
 
     -- 3. RLS enabled on every public base table
     select count(*) into n from pg_class c join pg_namespace ns on ns.oid = c.relnamespace
@@ -72,8 +76,9 @@ begin
                             'service_requests','quotations','conversation_messages','quotation_items',
                             'booking_item_passengers','lead_interactions','lead_assignments','invoices',
                             'payments','refunds','receipts','payment_allocations','notifications',
-                            'notification_deliveries','customer_notes','offline_conversions');
-    if n <> 22 then raise exception 'CHECK 5c FAILED: expected 22 scope_isolation policies, found %', n; end if;
+                            'notification_deliveries','customer_notes','offline_conversions',
+                            'customer_tags','lead_tags');
+    if n <> 24 then raise exception 'CHECK 5c FAILED: expected 24 scope_isolation policies, found %', n; end if;
 
     -- 5d. Identity and organization tables must not be writable on the strength of tenancy alone --
     --     that was the path by which any employee could grant themselves the owner role.
@@ -116,7 +121,9 @@ begin
 
     -- 6. System catalog seed present
     select count(*) into n from catalog_types;
-    if n <> 71 then raise exception 'CHECK 6a FAILED: expected 71 catalog_types, found %', n; end if;
+    -- 71 -> 77: SPEC-353 registered record_tag (G15) and the five sub-status families the booking item
+    -- had no list for: umrah, hajj, tour, insurance and transport (G9).
+    if n <> 77 then raise exception 'CHECK 6a FAILED: expected 77 catalog_types, found %', n; end if;
     select count(*) into n from catalog_values;
     -- 603 -> 605: CUST-3 registered customer_credit_threshold_exceeded/_cleared (event_type).
     -- 605 -> 607: VOID-1 registered invoice_voided (event_type) and `cancelled` on
@@ -146,7 +153,9 @@ begin
     -- of a department renamed, re-typed or deactivated; `app.record_event` refuses an unregistered code.
     -- 625 -> 626: Batch 6 slice 7 (RET-4) registered document_retention_policy_changed at sort_order 938 --
     -- the record of a retention period set or changed; `app.record_event` refuses an unregistered code.
-    if n <> 626 then raise exception 'CHECK 6b FAILED: expected 626 catalog_values, found %', n; end if;
+    -- 626 -> 658: SPEC-353 registered 6 department types (G8), 5 record tags (G15), 4 values in each of
+    -- the 5 new sub-status families (G9) and branch_changed at sort_order 939, the record of a branch edit.
+    if n <> 658 then raise exception 'CHECK 6b FAILED: expected 658 catalog_values, found %', n; end if;
 
     -- 7. Referential Action Standard: every public FK is restrict/no-action, except the documented
     --    exceptions (users.auth_user_id set null; 3 auth-support cascades to auth.users).
@@ -194,6 +203,6 @@ begin
           and not has_schema_privilege(g.grantee, ns.oid, 'USAGE');
     if bad is not null then raise exception 'CHECK 10 FAILED: role(s) hold function EXECUTE without schema USAGE (unusable grant): %', bad; end if;
 
-    raise notice 'ALL CHECKS PASSED (79 tables, RLS + policies, resolver + read-scope model, 71/626 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
+    raise notice 'ALL CHECKS PASSED (81 tables, RLS + policies, resolver + read-scope model, 77/658 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
 end
 $$;

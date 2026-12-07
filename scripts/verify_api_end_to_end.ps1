@@ -225,6 +225,80 @@ if ($perf.Count -eq 1) {
 }
 
 # =============================================================================================
+# 19a. ADMINISTRATION AND TAGS (SPEC-353). Each new door over HTTP with a real JWT: the holder of
+#      the key succeeds and the state really changes; a caller without it, or from another tenant,
+#      is refused; and the last active owner cannot be switched off.
+# =============================================================================================
+Write-Host "`n-- administration and tags --"
+$r = Rpc $jwtEmp 'add_customer_tag' @{ p_customer_id = $customerId; p_tag_code = 'vip' }
+$custTag = Val $r
+Check "the employee tags their customer VIP over HTTP" (($r.StatusCode -eq 200) -and $custTag) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtEmp 'remove_customer_tag' @{ p_customer_id = $customerId; p_tag_code = 'vip' }
+$live = (Psql "select is_active from public.customer_tags where id = '$custTag';").Trim()
+Check "...and removes it; the row stays as history, inactive" (($r.StatusCode -lt 300) -and $live -eq 'f') "$($r.StatusCode) is_active=$live"
+
+$r = Rpc $jwtEmp 'add_lead_tag' @{ p_lead_id = $leadId; p_tag_code = 'repeat' }
+$leadTag = Val $r
+Check "the assigned handler tags the lead over HTTP" (($r.StatusCode -eq 200) -and $leadTag) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtEmp 'remove_lead_tag' @{ p_lead_id = $leadId; p_tag_code = 'repeat' }
+$live = (Psql "select is_active from public.lead_tags where id = '$leadTag';").Trim()
+Check "...and removes it" (($r.StatusCode -lt 300) -and $live -eq 'f') "$($r.StatusCode) is_active=$live"
+
+$r = Rpc $jwtOther 'add_customer_tag' @{ p_customer_id = $customerId; p_tag_code = 'vip' }
+Check "the rival agency's owner cannot tag this agency's customer" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtOther 'add_lead_tag' @{ p_lead_id = $leadId; p_tag_code = 'vip' }
+Check "...nor its lead" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+
+$r = Rpc $jwtEmp 'update_branch' @{ p_branch_id = '0a710000-0000-0000-0000-00000000aa01'; p_name = 'Taken Over'; p_branch_type = $null; p_primary_phone = $null; p_address = $null }
+Check "an employee cannot edit a branch" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtEmp 'grant_user_permission' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa04'; p_permission_key = 'ASSIGN_LEAD'; p_effect = 'grant' }
+Check "...nor grant themselves a permission" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+
+$r = Rpc $jwtOwner 'update_branch' @{ p_branch_id = '0a710000-0000-0000-0000-00000000aa01'; p_name = 'Cairo HQ'; p_branch_type = $null; p_primary_phone = '+20 2 0000 0000'; p_address = $null }
+$name = (Psql "select name from public.branches where id = '0a710000-0000-0000-0000-00000000aa01';").Trim()
+Check "the owner renames the branch over HTTP" (($r.StatusCode -lt 300) -and $name -eq 'Cairo HQ') "$($r.StatusCode) name=$name $($r.Content)"
+$r1 = Rpc $jwtOwner 'set_branch_active' @{ p_branch_id = '0a710000-0000-0000-0000-00000000aa01'; p_is_active = $false }
+$off = (Psql "select is_active from public.branches where id = '0a710000-0000-0000-0000-00000000aa01';").Trim()
+$r2 = Rpc $jwtOwner 'set_branch_active' @{ p_branch_id = '0a710000-0000-0000-0000-00000000aa01'; p_is_active = $true }
+$on = (Psql "select is_active from public.branches where id = '0a710000-0000-0000-0000-00000000aa01';").Trim()
+Check "...switches it off and on again" (($r1.StatusCode -lt 300) -and ($r2.StatusCode -lt 300) -and $off -eq 'f' -and $on -eq 't') "$($r1.StatusCode)/$($r2.StatusCode) off=$off on=$on"
+
+$r = Rpc $jwtOwner 'update_department' @{ p_department_id = '0a710000-0000-0000-0000-00000000aa02'; p_name = 'Sales Floor'; p_department_type_code = 'sales' }
+$name = (Psql "select name from public.departments where id = '0a710000-0000-0000-0000-00000000aa02';").Trim()
+Check "the owner renames the department over HTTP" (($r.StatusCode -lt 300) -and $name -eq 'Sales Floor') "$($r.StatusCode) name=$name $($r.Content)"
+$r1 = Rpc $jwtOwner 'set_department_active' @{ p_department_id = '0a710000-0000-0000-0000-00000000aa02'; p_is_active = $false }
+$off = (Psql "select is_active from public.departments where id = '0a710000-0000-0000-0000-00000000aa02';").Trim()
+$r2 = Rpc $jwtOwner 'set_department_active' @{ p_department_id = '0a710000-0000-0000-0000-00000000aa02'; p_is_active = $true }
+$on = (Psql "select is_active from public.departments where id = '0a710000-0000-0000-0000-00000000aa02';").Trim()
+Check "...switches it off and on again" (($r1.StatusCode -lt 300) -and ($r2.StatusCode -lt 300) -and $off -eq 'f' -and $on -eq 't') "$($r1.StatusCode)/$($r2.StatusCode) off=$off on=$on"
+
+$r = Rpc $jwtOwner 'update_tenant_user' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa04'; p_full_name = 'Mona Employee'; p_phone = '+20 100 000 0000' }
+$phone = (Psql "select phone from public.users where id = '0a710000-0000-0000-0000-00000000aa04';").Trim()
+Check "the owner edits the employee's profile over HTTP" (($r.StatusCode -lt 300) -and $phone -eq '+20 100 000 0000') "$($r.StatusCode) phone=$phone $($r.Content)"
+$r1 = Rpc $jwtOwner 'set_user_active' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa04'; p_is_active = $false }
+$off = (Psql "select is_active from public.users where id = '0a710000-0000-0000-0000-00000000aa04';").Trim()
+$r2 = Rpc $jwtOwner 'set_user_active' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa04'; p_is_active = $true }
+$on = (Psql "select is_active from public.users where id = '0a710000-0000-0000-0000-00000000aa04';").Trim()
+Check "...deactivates and reactivates the employee" (($r1.StatusCode -lt 300) -and ($r2.StatusCode -lt 300) -and $off -eq 'f' -and $on -eq 't') "$($r1.StatusCode)/$($r2.StatusCode) off=$off on=$on"
+$r = Rpc $jwtOwner 'set_user_active' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa03'; p_is_active = $false }
+$on = (Psql "select is_active from public.users where id = '0a710000-0000-0000-0000-00000000aa03';").Trim()
+Check "the last active owner cannot switch themselves off" (($r.StatusCode -ge 400) -and $on -eq 't') "$($r.StatusCode) is_active=$on $($r.Content)"
+
+$r = Rpc $jwtOwner 'grant_user_permission' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa04'; p_permission_key = 'ASSIGN_LEAD'; p_effect = 'grant' }
+$grantId = Val $r
+Check "the owner grants the employee ASSIGN_LEAD over HTTP" (($r.StatusCode -eq 200) -and $grantId) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtOwner 'revoke_user_permission' @{ p_grant_id = $grantId }
+$live = (Psql "select is_active from public.user_permission_grants where id = '$grantId';").Trim()
+Check "...and revokes it" (($r.StatusCode -lt 300) -and $live -eq 'f') "$($r.StatusCode) is_active=$live"
+
+$r = Rpc $jwtOwner 'assign_user_branch' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa04'; p_branch_id = '0a710000-0000-0000-0000-00000000aa01'; p_is_primary = $false; p_transfer_type_code = 'permanent' }
+$asg = (Psql "select id from public.user_branch_assignments where user_id = '0a710000-0000-0000-0000-00000000aa04' and not is_primary order by created_at desc limit 1;").Trim()
+Check "a second posting exists to end" (($r.StatusCode -lt 300) -and $asg) "$($r.StatusCode) id=$asg $($r.Content)"
+$r = Rpc $jwtOwner 'end_user_branch' @{ p_assignment_id = $asg }
+$ended = (Psql "select (ends_at is not null and ends_at <= now())::text from public.user_branch_assignments where id = '$asg';").Trim()
+Check "the owner ends that posting over HTTP" (($r.StatusCode -lt 300) -and $ended -eq 'true') "$($r.StatusCode) ended=$ended $($r.Content)"
+
+# =============================================================================================
 # 20-22. ISOLATION. A rival agency's owner -- a fully privileged user in ANOTHER tenant.
 # =============================================================================================
 Write-Host "`n-- isolation --"

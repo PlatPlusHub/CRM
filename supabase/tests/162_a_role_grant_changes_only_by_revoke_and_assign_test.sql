@@ -49,53 +49,53 @@ select is(
   (select count(*)::int from pg_trigger
    where tgrelid = 'public.user_role_assignments'::regclass and not tgisinternal
      and tgname = 'user_role_assignments_guard_change'
-     and pg_get_triggerdef(oid) like '%BEFORE UPDATE ON public.user_role_assignments%'),
+     and pg_get_triggerdef(oid) like '%BEFORE INSERT OR UPDATE ON public.user_role_assignments%'),
   1,
-  'the guard fires BEFORE UPDATE');
+  'the guard fires BEFORE INSERT and UPDATE (SPEC-353 added INSERT)');
 
 -- The ceo at aal1: the RPC refuses (control), and so does every re-point at the door.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"16200000-0000-0000-0000-0000000000a1","aal":"aal1"}', true);
 select throws_ok(
   $$select app.assign_user_role('16200000-0000-0000-0000-000000000013', 'owner')$$,
-  '42501', null,
+  '42501', 'multi-factor authentication required for this role',
   'control: the RPC refuses a password-only session');
 select throws_ok(
   $$update public.user_role_assignments set role_id = (select id from public.roles where code = 'owner')
      where id = '16200000-0000-0000-0000-0000000000e3'$$,
-  '23514', null,
+  '23514', 'a role grant''s holder, role, scope and start are fixed; revoke it and assign a new one',
   'URA-1: an employee''s live grant cannot be re-pointed to owner (measured before the repair: landed at aal1, unrecorded)');
 select throws_ok(
   $$update public.user_role_assignments set user_id = '16200000-0000-0000-0000-000000000014'
      where id = '16200000-0000-0000-0000-0000000000e2'$$,
-  '23514', null,
+  '23514', 'a role grant''s holder, role, scope and start are fixed; revoke it and assign a new one',
   'URA-1: the owner''s grant cannot be moved to another user (measured: the owner lost everything, unrecorded)');
 select throws_ok(
   $$update public.user_role_assignments set branch_id = '16200000-0000-0000-0000-0000000000b2'
      where id = '16200000-0000-0000-0000-0000000000e4'$$,
-  '23514', null,
+  '23514', 'a role grant''s holder, role, scope and start are fixed; revoke it and assign a new one',
   'URA-1: a branch scope cannot be moved');
 select throws_ok(
   $$update public.user_role_assignments set starts_at = now() + interval '1 year'
      where id = '16200000-0000-0000-0000-0000000000e2'$$,
-  '23514', null,
+  '23514', 'a role grant''s holder, role, scope and start are fixed; revoke it and assign a new one',
   'URA-1: a live grant cannot be suspended by pushing its start ahead (measured: the owner lost MANAGE_USERS, unrecorded)');
 select throws_ok(
   $$update public.user_role_assignments set ends_at = now() + interval '1 day'
      where id = '16200000-0000-0000-0000-0000000000e3'$$,
-  '23514', null,
+  '23514', 'a live role grant''s end moves only by ending it; revoke it and assign a new one',
   'a live grant''s end does not move while it stays live');
 select throws_ok(
   $$update public.user_role_assignments set is_active = false where id = '16200000-0000-0000-0000-0000000000e3'$$,
-  '42501', null,
-  'control: ending a grant at aal1 is still refused by app.emit_role_change (RBAC-1, unchanged)');
+  '42501', 'multi-factor authentication required for this role',
+  'control: ending a grant at aal1 is still refused (RBAC-1; since SPEC-353 the guard''s MANAGE_USERS check refuses it first)');
 
 -- The ceo at aal2: re-points are refused as well; ending and starting grants are charged and recorded.
 select set_config('request.jwt.claims', '{"sub":"16200000-0000-0000-0000-0000000000a1","aal":"aal2"}', true);
 select throws_ok(
   $$update public.user_role_assignments set role_id = (select id from public.roles where code = 'ceo')
      where id = '16200000-0000-0000-0000-0000000000e5'$$,
-  '23514', null,
+  '23514', 'a role grant''s holder, role, scope and start are fixed; revoke it and assign a new one',
   'URA-2: a stepped-up session cannot re-point a grant either (measured: a trainee became ceo with no record)');
 reset role;
 select is(
@@ -133,12 +133,12 @@ select set_config('request.jwt.claims', '{"sub":"16200000-0000-0000-0000-0000000
 select throws_ok(
   $$update public.user_role_assignments set role_id = (select id from public.roles where code = 'employee')
      where id = '16200000-0000-0000-0000-0000000000e6'$$,
-  '23514', null,
+  '23514', 'a role grant''s holder, role, scope and start are fixed; revoke it and assign a new one',
   'URA-3: the lone owner cannot demote their own grant (measured: the tenant was left with no MANAGE_USERS holder)');
 select throws_ok(
   $$select app.revoke_user_role('16200000-0000-0000-0000-0000000000e6')$$,
-  '42501', null,
-  'control: ADMIN-2 still refuses the lone owner''s revoke');
+  '23514', 'a tenant keeps at least one active owner',
+  'control: the lone owner''s revoke is refused (ADMIN-2; since SPEC-353 the last-owner check refuses it by name)');
 select is(app.has_permission('MANAGE_USERS'), true, '...so the tenant keeps its administrator');
 
 -- The one exemption: a session-less platform write is not checked (provisioning, migrations, fixtures).
