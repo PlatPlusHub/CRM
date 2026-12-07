@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -3928,6 +3928,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-07 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-353 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner instruction of 2026-12-03 to fix at its root any backend error or gap found during the front-end and never build on it while flawed (owner-2026-12-03-fix-backend-gaps-found-during-frontend.txt, SHA-256 425d82f861908bb9c37a89443c5f406e1bf0d4c89342e9b9b12eb220848a37db), the owner order of 2026-11-30 to continue the whole frontend roadmap (SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the owner words of 2026-12-07 to continue the current tasks (SHA-256 6832ADFF04EBF6213C10018D7F71F405A36066F7012CF979E995D02DE1D982A3), the frontend delegation (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 06E417BB2FDBB7D2009BABC72D92CCA4B7ADF067F7507CC61520A0D79C3B8236, Git blob b838f3d8e59328c4de7b9815a53c0a9af686ac0c, CRM baseline 528a5b6 (SPEC-352 Complete, bound and released). Fixes ADMIN-4, TAG-1, CAT-10 and CAT-11, found by the FE-4 admin and record screens, in one migration 20261207100000 with pgTAP 204-206: admin writes bounded by the caller's authority (covered keys, owner protection, a named last-owner refusal, the department-in-branch key) with nine admin RPCs, customer and lead tags with four tag RPCs, six department types and five sub-status families. Native isolated Approve 9d270a2 (25 source anchors match), implement replayed the literal steps (files: 29, mismatches: 0), criterion checks 42 of 42 passed on the rehearsal tree, local pgTAP 206 files 4191 tests, HTTP 54 of 54 and Playwright 122 of 122 passed on the prototype, and the isolated implement commit was refused only by RECOVER-1 for the one undeployed migration (sandbox-implement-consistency.log SHA-256 762A7EE807A019EC27C4EE658123E12EBF6985FBB160C77514DD66481296C4D7; prototype final-tree log SHA-256 45ECC49D9EDD422DA44999FC4F154B1F8668E41CF1181F04EBE97F02B7BCADFA). This record is Gate 1 only; Gate 2 is decided in GATE2-SPEC-353-DELEGATED.md under the standing Gate 2 words after the Step 30 readiness and a live Primary preflight. Immediately before allocation the hash, the Draft blob b838f3d8e59328c4de7b9815a53c0a9af686ac0c, all 25 source anchors, the baseline HEAD 528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6 against refreshed origin/main 528a5b686d96ba65a7cc65050c24ac5ddbdc3fa6 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 49dda7c. No implementation performed before this transition.
 
 ## Review Gate
 
