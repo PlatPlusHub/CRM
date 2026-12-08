@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -175,22 +175,22 @@ Post-Implementation Proof Obligation: The native Finish runs the repository guar
 
 ## Acceptance Criteria
 
-- [ ] The end-to-end accessibility check finishes running finite animations before axe scans. `check: blob apps/web/e2e/support.ts e4ea3a82d4156edc140338bd02ddfc8d7a3e117d`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The root package manifest is unchanged. `check: same package.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
-- [ ] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 122 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] The end-to-end accessibility check finishes running finite animations before axe scans. `check: blob apps/web/e2e/support.ts e4ea3a82d4156edc140338bd02ddfc8d7a3e117d`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The root package manifest is unchanged. `check: same package.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @4d60b8016ece400353baf1ad185ed2881bfe8fd5`
+- [x] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 122 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -219,12 +219,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 960D6DD8A20BE8906E0844937CBAE8C641D73F7C963C039F54F8FE5F20020E8A, allocated blob e93c7c3b227b8836a0091557e1f336ff33536560, the 1 literal end-to-end output in apps/web/e2e (its Git blob equal to the Draft's), regenerated discovery (manifest, ai-map.json, repository-index.md), the 14 unchanged files and the declared scope verified; the five guards and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt 37c5abf5023b2edb77fdb44333324253c1c7f6b8488b4c8f16d7e593212c44bc, finishHead f626b7cd3d4cfc8834ade9f813bbc4e7fafa2053, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 37c5abf5023b2edb77fdb44333324253c1c7f6b8488b4c8f16d7e593212c44bc and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
