@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -199,6 +199,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-08 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-355 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner instruction of 2026-12-03 to fix at its root any error or gap found during the front-end (owner-2026-12-03-fix-backend-gaps-found-during-frontend.txt, SHA-256 425d82f861908bb9c37a89443c5f406e1bf0d4c89342e9b9b12eb220848a37db), the owner order of 2026-11-30 to continue the whole frontend roadmap (SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the owner words of 2026-12-07 to continue the current tasks (SHA-256 6832ADFF04EBF6213C10018D7F71F405A36066F7012CF979E995D02DE1D982A3), the frontend delegation (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 960D6DD8A20BE8906E0844937CBAE8C641D73F7C963C039F54F8FE5F20020E8A, Git blob e93c7c3b227b8836a0091557e1f336ff33536560, CRM baseline 4d60b80 (SPEC-354 Complete and bound). Fixes the SPEC-354 hosted preflight failure (axe scanned the won badge mid colour transition at contrast 1.96) in the shared e2e check only: finish running finite animations before axe scans; no product, database, workflow or dependency change. Causal proof 3 of 3, mobile-390 tasks spec 4 of 4, Playwright 122 of 122 and final-tree consistency CLEAN on the prototype; native isolated Approve 59a36be, implement 26a3815 (files: 1, mismatches: 0), criterion checks 15 of 15 passed on the rehearsal tree. Gate 1 only; no Gate 2 in this contract. Immediately before allocation the hash, the Draft blob e93c7c3b227b8836a0091557e1f336ff33536560, all 1 source anchors, the baseline HEAD 4d60b8016ece400353baf1ad185ed2881bfe8fd5 against refreshed origin/main 779ab5352cc666cfc5d7eda11a3597e7db755eb5 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as eeb691a. No implementation performed before this transition.
 
 ## Review Gate
 
