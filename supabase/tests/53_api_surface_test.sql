@@ -144,6 +144,12 @@ insert into _expected_endpoints (name) values
     ('update_branch'),
     ('update_department'),
     ('update_tenant_user');
+-- SPEC-354 (2026-12-08): the team's sales and commission per seller and currency (G6), behind
+-- VIEW_FINANCIAL_DOCUMENTS inside a SECURITY DEFINER app function, and the workspace figures in one
+-- SECURITY INVOKER call over the same RLS as the four reads it replaces (G11).
+insert into _expected_endpoints (name) values
+    ('team_sales_performance'),
+    ('workspace_dashboard');
 
 -- =============================================================================================
 -- 1-3. THE EXPOSED SET IS EXACTLY THE CLASSIFIED SET.
@@ -165,11 +171,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  97,
+  99,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 97 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 99 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

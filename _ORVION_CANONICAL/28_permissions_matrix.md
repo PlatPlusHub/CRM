@@ -521,6 +521,18 @@ Every door is SECURITY INVOKER: RLS and the triggers decide; the RPC adds the te
 
 ---
 
+# Team Sales Results
+
+Implemented by SPEC-354 (`20261208100000`, gap G6, register PERF-5). `public.team_sales_performance(p_from, p_to,
+p_branch_id)` returns each seller's item count, selling, cost, gross profit, commission and company profit per
+currency. It reads the cost columns `authenticated` cannot select, so it is SECURITY DEFINER and asks
+`VIEW_FINANCIAL_DOCUMENTS` once through `app.authorize` (which also asks the role's MFA), then keeps the caller's
+tenant. The key already admits its holder to every booking item in the tenant, so the one check grants nothing
+RLS would not. A seller still reads only their own results (`reporting.my_sales_performance`); a department
+manager without the key is refused. `public.workspace_dashboard` is SECURITY INVOKER: RLS decides each figure.
+
+---
+
 # Plan Gating Enforcement
 
 Implemented by SPEC-146 (`202607052500_plan_gating.sql`). Until then "Plan denial overrides user role

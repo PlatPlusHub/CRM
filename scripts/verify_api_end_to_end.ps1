@@ -299,6 +299,39 @@ $ended = (Psql "select (ends_at is not null and ends_at <= now())::text from pub
 Check "the owner ends that posting over HTTP" (($r.StatusCode -lt 300) -and $ended -eq 'true') "$($r.StatusCode) ended=$ended $($r.Content)"
 
 # =============================================================================================
+# 19b. THE TEAM'S SALES AND THE WORKSPACE FIGURES (SPEC-354). The owner reads the team's sales and
+#      commission per seller over HTTP only with VIEW_FINANCIAL_DOCUMENTS and MFA; the employee and
+#      an owner without MFA are refused; the rival agency sees none of it. The workspace figures come
+#      back in one call, scoped by the same row-level security as the reads they replace.
+# =============================================================================================
+Write-Host "`n-- team sales and workspace figures --"
+$r = Rpc $jwtOwner 'team_sales_performance' @{}
+$team = @(Val $r)
+Check "the owner reads the team's sales and commission over HTTP" (($r.StatusCode -eq 200) -and $team.Count -eq 1) "$($r.StatusCode) rows=$($team.Count) $($r.Content)"
+if ($team.Count -eq 1) {
+    $row = $team[0]
+    Check "...one seller, the employee, with the same money as their own report" (($row.sales_owner_user_id -eq '0a710000-0000-0000-0000-00000000aa04') -and ([decimal]$row.selling_total -eq 36000) -and ([decimal]$row.cost_total -eq 30000) -and ([decimal]$row.gross_profit -eq 6000) -and ([decimal]$row.commission_total -eq 600) -and ([decimal]$row.company_profit -eq 5400)) "$($r.Content)"
+}
+$r = Rpc $jwtEmp 'team_sales_performance' @{}
+Check "the employee cannot read the team's sales" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$jwtOwnerNoMfa = New-UserJwt $AU_OWNER $false
+$r = Rpc $jwtOwnerNoMfa 'team_sales_performance' @{}
+Check "...nor can the owner without MFA" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtOther 'team_sales_performance' @{}
+Check "the rival agency's owner sees none of this agency's sales" (($r.StatusCode -eq 200) -and @(Val $r).Count -eq 0) "$($r.StatusCode) $($r.Content)"
+
+$since = (Get-Date).ToUniversalTime().AddDays(-1).ToString('o')
+$day0 = (Get-Date).ToUniversalTime().AddDays(-29).ToString('yyyy-MM-dd')
+$r = Rpc $jwtEmp 'workspace_dashboard' @{ p_sales_since = $since; p_activity_since = $day0 }
+$dash = @(Val $r)
+$sale = @($dash | Where-Object { $_.section -eq 'sale' -and $_.code -eq 'EGP' })
+Check "the employee's workspace figures arrive in one call" (($r.StatusCode -eq 200) -and $dash.Count -gt 0) "$($r.StatusCode) rows=$($dash.Count)"
+Check "...with their own sale of 36000 EGP" (($sale.Count -eq 1) -and ([decimal]$sale[0].amount -eq 36000) -and ([int]$sale[0].item_count -eq 1)) "$($sale | ConvertTo-Json -Compress)"
+$r = Rpc $jwtOther 'workspace_dashboard' @{ p_sales_since = $since; p_activity_since = $day0 }
+$rival = @(Val $r)
+Check "the rival agency's owner sees no sale of this agency" (($r.StatusCode -eq 200) -and @($rival | Where-Object { $_.section -eq 'sale' }).Count -eq 0) "$($r.StatusCode) $($r.Content)"
+
+# =============================================================================================
 # 20-22. ISOLATION. A rival agency's owner -- a fully privileged user in ANOTHER tenant.
 # =============================================================================================
 Write-Host "`n-- isolation --"

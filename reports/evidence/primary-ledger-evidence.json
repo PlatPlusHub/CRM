@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "project_ref": "vrvtsxexkiiiivlkdxzp",
-  "read_at": "2026-12-07T20:48:26.830268Z",
+  "read_at": "2026-12-08T02:24:36.18229Z",
   "read_query": "select now() at time zone 'utc' as read_at, count(*) as migration_count, max(version) as latest, md5(string_agg(version||'_'||name,',' order by version||'_'||name)) as ledger_fingerprint, jsonb_agg(version||'_'||name order by version||'_'||name) as ledger from supabase_migrations.schema_migrations",
-  "repository_head": "c44f6b52e866a758724eed48eb4865e5e0a5cfe0",
-  "migration_count": 283,
-  "ledger_fingerprint": "2b6b7bd7e401efbbb8a63317d393520d",
-  "function_surface_hash": "b54cb05d811c7fce033c16165fd6ad49",
-  "function_count": 399,
-  "structural_surface_hash": "ee9526415d298753eee8daf317c45903",
-  "structural_object_count": 3317,
-  "surface_read_queries": "Independent read from Platinum Primary in read-only transactions after convergence to migration 20261207100000. The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows) supplied all ten section signatures and the combined signature on both Primary and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants. The ordered ledger and every section match the Original local stack.",
+  "repository_head": "535061aebb2ee52610f8878bf652692b8f47b28a",
+  "migration_count": 284,
+  "ledger_fingerprint": "7e0f185211ccedb54ecb6be8f767b9ed",
+  "function_surface_hash": "1d984e2b823502fd6519164276dc72d1",
+  "function_count": 403,
+  "structural_surface_hash": "834a928068db70d9d45f7263a4d75626",
+  "structural_object_count": 3321,
+  "surface_read_queries": "Independent read from Platinum Primary in read-only transactions after convergence to migration 20261208100000. The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows) supplied all ten section signatures and the combined signature on both Primary and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants. The ordered ledger and every section match the Original local stack.",
   "ledger": [
     "202607041200_enable_extensions",
     "202607041300_create_system_catalog_tables",
@@ -294,6 +294,7 @@
     "20261201100000_task_hands_keyed_writes_and_conversion_reads_are_bounded",
     "20261203100000_booking_item_profit_reads_are_bounded",
     "20261206100000_permission_checks_are_planned_once",
-    "20261207100000_admin_authority_tags_catalogs"
+    "20261207100000_admin_authority_tags_catalogs",
+    "20261208100000_team_sales_and_dashboard_in_one_call"
   ]
 }

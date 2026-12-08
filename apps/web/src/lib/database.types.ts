@@ -3358,6 +3358,11 @@ isOneToOne: false
               "credit_limit_amount": number,"credit_limit_currency_code": string,"exposure_amount": number,"permitted": boolean,"threshold_exceeded": boolean,"unconvertible_currencies": (string)[]
             }[]
                            },
+"team_sales_performance":
+{ Args: { "p_branch_id"?: string,"p_from"?: string,"p_to"?: string }; Returns: {
+              "commission_total": number,"company_profit": number,"cost_total": number,"currency_code": string,"gross_profit": number,"item_count": number,"sales_owner_user_id": string,"seller_name": string,"selling_total": number
+            }[]
+                           },
 "tenant_capabilities":
 { Args: Record<PropertyKey, never>; Returns: {
               "feature_code": string,"is_enabled": boolean,"limit_value": number
@@ -3383,6 +3388,11 @@ isOneToOne: false
                            },
 "withdraw_finance_approval":
 { Args: { "p_booking_item_id": string,"p_reason": string }; Returns: undefined
+                           },
+"workspace_dashboard":
+{ Args: { "p_activity_since": string,"p_sales_since": string }; Returns: {
+              "amount": number,"code": string,"day": string,"item_count": number,"mine_count": number,"section": string
+            }[]
                            }
           }
           Enums: {
