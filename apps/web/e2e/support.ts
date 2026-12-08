@@ -65,6 +65,15 @@ export async function expectAccessible(page: Page) {
   // A client navigation changes the URL before its title arrives; under load axe could scan the moment between the two
   // and report a page with no title. Require the title first, then scan.
   await expect(page).toHaveTitle(/\S/);
+  // A colour transition (a badge moving from secondary to default under transition-all) passes through blends below the
+  // contrast minimum; axe scanning that frame failed the SPEC-354 preflight. Bring every running finite animation to its
+  // end state first, as Playwright's screenshot option animations: "disabled" does, so axe judges what the user sees once
+  // it settles. Awaiting them instead hung a test: an animation's finished promise need not settle. A paused or infinite
+  // animation (a spinner) stays as the user sees it.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations())
+      if (animation.playState === "running" && animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
+  });
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations).toEqual([]);
 }
