@@ -318,6 +318,109 @@ Allowed through the catalog screen once tenants can edit catalogs. Until then th
 
 ---
 
+## cabin_class
+
+Ownership: System Catalog
+
+Values:
+
+- economy
+- premium_economy
+- business
+- first
+
+Usage:
+
+- Cabin of a flight segment (`booking_item_flight_segments.cabin_class_code`) (SPEC-357, gap G7)
+
+---
+
+## board_basis
+
+Ownership: System Catalog
+
+Values:
+
+- room_only
+- bed_breakfast
+- half_board
+- full_board
+- all_inclusive
+
+Usage:
+
+- Meals included in a hotel stay (`booking_item_hotel_stays.board_basis_code`) (SPEC-357, gap G7)
+
+---
+
+## visa_type
+
+Ownership: Tenant-Extendable System Catalog
+
+Values (system):
+
+- tourist
+- business
+- transit
+- umrah
+- hajj
+- work
+- family_visit
+- study
+
+Usage:
+
+- Kind of visa applied for (`booking_item_visa_applications.visa_type_code`) (SPEC-357, gap G7)
+
+Tenant additions:
+
+Allowed through the catalog screen once tenants can edit catalogs. Until then the system values are the vocabulary.
+
+---
+
+## transfer_vehicle_type
+
+Ownership: Tenant-Extendable System Catalog
+
+Values (system):
+
+- sedan
+- suv
+- van
+- minibus
+- bus
+
+Usage:
+
+- Vehicle of a transfer leg (`booking_item_transfer_legs.vehicle_type_code`) (SPEC-357, gap G7)
+
+Tenant additions:
+
+Allowed through the catalog screen once tenants can edit catalogs. Until then the system values are the vocabulary.
+
+---
+
+## pilgrimage_category
+
+Ownership: Tenant-Extendable System Catalog
+
+Values (system):
+
+- economy
+- standard
+- premium
+- vip
+
+Usage:
+
+- Category of an umrah or hajj programme (`booking_item_pilgrimages.program_category_code`) (SPEC-357, gap G7)
+
+Tenant additions:
+
+Allowed through the catalog screen once tenants can edit catalogs. Until then the system values are the vocabulary.
+
+---
+
 # Organization Catalogs
 
 ## department_type

@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -84,7 +84,7 @@ Founder Secondary, `supabase config push`, hosting, Edge Function secrets, spend
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -2002,6 +2002,32 @@ Post-Implementation Proof Obligation: All of the following must hold:
 ## Execution Log
 
 None.
+
+
+### 2026-12-12 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 83464d96b142abe97e6096de7484cc43f563b92d and every source anchor matched there; Draft allocated as fe815a3 and approved as ce19826 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `supabase/migrations/20261210100000_typed_service_details.sql` edited exactly as the step states; blob 9c913f77845da132b6bbd2be4a0a635b73330a80 (488 insertions, 0 deletions (created)).
+- Step 3 Applied: `supabase/tests/211_typed_service_details_hold_at_the_door_test.sql` edited exactly as the step states; blob f14266b5485f045724e0e553cfb0d8ea1e97d579 (353 insertions, 0 deletions (created)).
+- Step 4 Applied: `supabase/tests/10_grant_model_test.sql` edited exactly as the step states; blob bb53228b33282c019860d7488a2c322a95058e14 (20 insertions, 4 deletions).
+- Step 5 Applied: `supabase/tests/102_financial_account_identity_and_definer_surface_test.sql` edited exactly as the step states; blob 6467541b893cec9d874261ba2096a4e6a3b1423e (2 insertions, 2 deletions).
+- Step 6 Applied: `supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql` edited exactly as the step states; blob ebf3b3ec51ce6068f1e7f938763b24b35ad2abdf (6 insertions, 3 deletions).
+- Step 7 Applied: `scripts/verify_database.sql` edited exactly as the step states; blob c485ef5da8026d92a67fc377e82651590ff6be20 (18 insertions, 7 deletions).
+- Step 8 Applied: `scripts/verify_api_end_to_end.ps1` edited exactly as the step states; blob faa8444a995a20baefd268fbee4186b48fc84e26 (36 insertions, 0 deletions).
+- Step 9 Applied: `apps/web/src/lib/database.types.ts` edited exactly as the step states; blob 71f77c2e6832debeb1035495c5636bde83a65830 (300 insertions, 0 deletions).
+- Step 10 Applied: `reports/master/MASTER_API_CONTRACT.md` edited exactly as the step states; blob e4e5aeee3e221aa3b23b77e8f4795e3fa04f727d (6 insertions, 0 deletions).
+- Step 11 Applied: `reports/master/MASTER_EXECUTION_PLAN.md` edited exactly as the step states; blob 7660fe9e3a5efb4d3a01a8f7929531daf4beb7d9 (3 insertions, 1 deletions).
+- Step 12 Applied: `reports/master/MASTER_GAP_REGISTER.md` edited exactly as the step states; blob 22a1856c72bd77029bbdee592c60c67db3a5e418 (4 insertions, 1 deletions).
+- Step 13 Applied: `reports/master/MASTER_SURFACE_DISPOSITION.md` edited exactly as the step states; blob a3b41198578d966b93ca387d220c812ecbf9711e (11 insertions, 3 deletions).
+- Step 14 Applied: `reports/master/MASTER_DOMAIN_CATALOG.md` edited exactly as the step states; blob 439490869b0ada7895e5a61e286ece5ce2b496dd (2 insertions, 2 deletions).
+- Step 15 Applied: `_ORVION_CANONICAL/25_catalog_registry.md` edited exactly as the step states; blob 8de65a0c1908b2d2169bcb94fc31e61aa69650e4 (103 insertions, 0 deletions).
+- Step 16 Applied: `_ORVION_CANONICAL/28_permissions_matrix.md` edited exactly as the step states; blob 9f9d5dc1e98d8b8f3cda71fb07f49b906d8ec7da (1 insertions, 0 deletions).
+- Step 17 Applied: `_ORVION_CANONICAL/manifest.md` edited exactly as the step states (Draft Step 17, pre-deploy Live state, blob 085a59cdf0ea6a9a1501f7c38ee238730478be4e); Draft Step 19 then replaced that Live state with the verified 286 state, committed blob eab1ef905d92603a68091ed7452ba603adbed7dc (1 insertions, 1 deletions against the Approve commit).
+- Draft Step 17 Applied: native DATABASE readiness passed (pgTAP 211 files / 4374 assertions twice, Result PASS; native HTTP 80 passed, 0 failed, process exit 0; smoke ALL CHECKS PASSED at 87 tables and 82/686 catalog; DATABASE RUNTIME VERIFICATION PASSED) (Workbench spec357/runtime/original-readiness.log); local ledger 286 / 20261210100000 / 1e81daf88bb06caab082c5bdfec2880f MATCH, migration blob 9c913f77845da132b6bbd2be4a0a635b73330a80 MATCH, generated API contract blob e4e5aeee3e221aa3b23b77e8f4795e3fa04f727d equals the tracked file and the Draft output (step17-local.log); local parity 286 recorded (original-local-parity-286.log, local-target-facts-286.json); Primary read-only preflight 285 / 20261209100000 / cfed5e78c8751e4d6ac739a98a98c62c, the six booking_item_* tables and app.guard_service_detail_change absent, scoped rows 0, no scoped exclusive locks, no other client sessions, certified parity combined 5ce70fb318ea760f524bd3c95edc2ebc (3353) equal to the SPEC-356 post-deploy (primary-preflight-read-2.log, primary-preflight-step17.log); consistency guard reported only RECOVER-1 (original-implement-guard.log).
+- Draft Step 18 Applied: under the recorded delegated Gate 2 on this exact Draft SHA-256 E36F81D455A3AE004C64B7F791F20BA72C6F7532633827D49C2AA87CCD80B5FE, 20261210100000 applied once to Platinum Primary vrvtsxexkiiiivlkdxzp (transmitted MD5 = file MD5 4444f5e8aa23e6a6deca9e978153724b, gate2-transcription-md5.log; connector version renamed by the guarded block original-primary-rename.sql, row count 1); post-deploy ledger 286 / 20261210100000 / 1e81daf88bb06caab082c5bdfec2880f, the target facts equal local-target-facts-286.json in every field but the row counts of Primary itself (0, equal to its pre-apply values), and all ten ACL parity surfaces plus combined 1614f96ce9e76c83cc628f7d89b9ffcd (3602) and functions cdca3add507b165cc578303e874902a0 (417) equal the local 286 state; no Edge Function deployed, user-security and storage-executor unchanged (original-primary-postdeploy-read.log). Founder Secondary untouched.
+- Draft Step 19 Applied: `reports/evidence/primary-ledger-evidence.json` records the ordered 286-entry ledger read from Primary at 2026-12-12 16:15:41 UTC (fingerprint 1e81daf88bb06caab082c5bdfec2880f), function surface cdca3add507b165cc578303e874902a0 (417) and structural surface 1614f96ce9e76c83cc628f7d89b9ffcd (3602), blob f2540ed656ec8c259dcf6639611f08cd86286941 (11 insertions, 10 deletions); the manifest Live state carries the native fields and the suite count; check_primary_ledger RECOVER-1 CLEAN, parity evidence CLEAN, `generate-ai-map.ps1 -Check` exit 0, repository consistency CLEAN (original-step19.log); the change names only Write Scope paths. Fresh timed and watched Finish, Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

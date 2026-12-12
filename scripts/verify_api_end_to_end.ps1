@@ -55,6 +55,14 @@ function Get-Rest($jwt, $path) {
     Invoke-WebRequest -Uri "$API/rest/v1/$path" -Method Get -SkipHttpErrorCheck `
         -Headers @{ apikey = $ANON; Authorization = "Bearer $jwt" }
 }
+# A direct table write over the REST door (SPEC-357 service details are written this way, held by
+# their triggers and row level security, not by an RPC).
+function Send-Rest($jwt, $method, $path, $body) {
+    $req = @{ Uri = "$API/rest/v1/$path"; Method = $method; SkipHttpErrorCheck = $true
+        Headers = @{ apikey = $ANON; Authorization = "Bearer $jwt"; Prefer = 'return=representation' } }
+    if ($null -ne $body) { $req.ContentType = 'application/json'; $req.Body = ($body | ConvertTo-Json -Depth 6 -Compress) }
+    Invoke-WebRequest @req
+}
 function Val($resp) { if ($resp.StatusCode -lt 300) { ($resp.Content | ConvertFrom-Json) } else { $null } }
 
 $TA = '0a710000-0000-0000-0000-0000000000a0'
@@ -377,6 +385,34 @@ Check "...and the Cairo employee no longer sees that customer" (($r.StatusCode -
 $r = Rpc $jwtOwner 'reassign_customer_branch' @{ p_customer_id = $customerId; p_branch_id = '0a710000-0000-0000-0000-00000000aa01' }
 $r2 = Get-Rest $jwtEmp "customers?select=id&id=eq.$customerId"
 Check "moved back to Cairo, the employee sees it again" (($r.StatusCode -lt 300) -and ($r2.StatusCode -eq 200) -and @(Val $r2).Count -eq 1) "$($r.StatusCode)/$($r2.StatusCode) $($r2.Content)"
+
+# =============================================================================================
+# 19d. SERVICE DETAILS (SPEC-357). The employee records a flight segment on their flight item over
+#      the REST door and the row really lands; a hotel stay on a flight item, the rival agency and a
+#      DELETE are refused; removal is a stamped flag, so the row stays as history.
+# =============================================================================================
+Write-Host "`n-- service details --"
+# Travel dates are computed from today, so the check never carries a fixed future date.
+$svcDay = (Get-Date).ToUniversalTime().Date
+$svcOut = $svcDay.AddDays(30).ToString('yyyy-MM-dd')
+$svcEnd = $svcDay.AddDays(32).ToString('yyyy-MM-dd')
+$svcBack = $svcDay.AddDays(40).ToString('yyyy-MM-dd')
+$r = Send-Rest $jwtEmp 'POST' 'booking_item_flight_segments' @{ tenant_id = $TA; booking_item_id = $itemId; passenger_id = $paxId; airline_code = 'MS'; flight_number = '915'; origin_airport_code = 'CAI'; destination_airport_code = 'JED'; departs_at = "${svcOut}T08:00:00Z"; cabin_class_code = 'economy'; ticket_number = '077-1234567890' }
+$segId = if ($r.StatusCode -eq 201) { @($r.Content | ConvertFrom-Json)[0].id } else { $null }
+$seen = if ($segId) { (Psql "select count(*) from public.booking_item_flight_segments where id = '$segId' and booking_item_id = '$itemId';").Trim() } else { '0' }
+Check "the employee records a flight segment on their item over REST, and it lands" (($r.StatusCode -eq 201) -and $seen -eq '1') "$($r.StatusCode) $($r.Content)"
+$r = Send-Rest $jwtEmp 'POST' 'booking_item_hotel_stays' @{ tenant_id = $TA; booking_item_id = $itemId; hotel_name = 'Wrong door'; check_in_on = $svcOut; check_out_on = $svcEnd }
+Check "...a hotel stay on a flight item is refused" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Get-Rest $jwtOther "booking_item_flight_segments?select=id&booking_item_id=eq.$itemId"
+Check "...the rival agency reads none of it" (($r.StatusCode -eq 200) -and @(Val $r).Count -eq 0) "$($r.StatusCode) $($r.Content)"
+$r = Send-Rest $jwtOther 'POST' 'booking_item_flight_segments' @{ tenant_id = $TA; booking_item_id = $itemId; airline_code = 'MS'; flight_number = '916'; origin_airport_code = 'JED'; destination_airport_code = 'CAI'; departs_at = "${svcBack}T08:00:00Z" }
+Check "...and cannot write a segment onto the other agency's item" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Send-Rest $jwtEmp 'DELETE' "booking_item_flight_segments?id=eq.$segId" $null
+$left = if ($segId) { (Psql "select count(*) from public.booking_item_flight_segments where id = '$segId';").Trim() } else { '0' }
+Check "...a DELETE is refused and the row stays" (($r.StatusCode -ge 400) -and $left -eq '1') "$($r.StatusCode) rows=$left"
+$r = Send-Rest $jwtEmp 'PATCH' "booking_item_flight_segments?id=eq.$segId" @{ is_active = $false }
+$stamp = if ($segId) { (Psql "select is_active::text || ':' || (removed_at is not null)::text || ':' || (removed_by is not null)::text from public.booking_item_flight_segments where id = '$segId';").Trim() } else { '' }
+Check "...removal is a stamped flag: inactive, with when and by whom" (($r.StatusCode -lt 300) -and $stamp -eq 'false:true:true') "$($r.StatusCode) $stamp"
 
 # =============================================================================================
 # 20-22. ISOLATION. A rival agency's owner -- a fully privileged user in ANOTHER tenant.

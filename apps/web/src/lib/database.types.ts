@@ -81,6 +81,156 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"booking_item_flight_segments": {
+                  Row: {
+                    "airline_code": string,"arrives_at": string | null,"booking_item_id": string,"booking_reference": string | null,"cabin_class_code": string | null,"created_at": string,"created_by": string | null,"departs_at": string,"destination_airport_code": string,"flight_number": string,"id": string,"is_active": boolean,"origin_airport_code": string,"passenger_id": string | null,"removed_at": string | null,"removed_by": string | null,"segment_number": number,"tenant_id": string,"ticket_number": string | null,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "airline_code": string,"arrives_at"?: string | null,"booking_item_id": string,"booking_reference"?: string | null,"cabin_class_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"departs_at": string,"destination_airport_code": string,"flight_number": string,"id"?: string,"is_active"?: boolean,"origin_airport_code": string,"passenger_id"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"segment_number"?: number,"tenant_id": string,"ticket_number"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "airline_code"?: string,"arrives_at"?: string | null,"booking_item_id"?: string,"booking_reference"?: string | null,"cabin_class_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"departs_at"?: string,"destination_airport_code"?: string,"flight_number"?: string,"id"?: string,"is_active"?: boolean,"origin_airport_code"?: string,"passenger_id"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"segment_number"?: number,"tenant_id"?: string,"ticket_number"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_item_flight_segments_booking_item_fkey"
+      columns: ["tenant_id","booking_item_id"]
+isOneToOne: false
+      referencedRelation: "booking_items"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_flight_segments_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_flight_segments_passenger_fkey"
+      columns: ["tenant_id","passenger_id"]
+isOneToOne: false
+      referencedRelation: "passengers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_flight_segments_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_flight_segments_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_item_flight_segments_updated_by_fkey"
+      columns: ["tenant_id","updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"booking_item_hotel_stays": {
+                  Row: {
+                    "board_basis_code": string | null,"booking_item_id": string,"check_in_on": string,"check_out_on": string,"city": string | null,"confirmation_number": string | null,"country_code": string | null,"created_at": string,"created_by": string | null,"hotel_name": string,"id": string,"is_active": boolean,"removed_at": string | null,"removed_by": string | null,"room_count": number,"room_type": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_basis_code"?: string | null,"booking_item_id": string,"check_in_on": string,"check_out_on": string,"city"?: string | null,"confirmation_number"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"hotel_name": string,"id"?: string,"is_active"?: boolean,"removed_at"?: string | null,"removed_by"?: string | null,"room_count"?: number,"room_type"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "board_basis_code"?: string | null,"booking_item_id"?: string,"check_in_on"?: string,"check_out_on"?: string,"city"?: string | null,"confirmation_number"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"hotel_name"?: string,"id"?: string,"is_active"?: boolean,"removed_at"?: string | null,"removed_by"?: string | null,"room_count"?: number,"room_type"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_item_hotel_stays_booking_item_fkey"
+      columns: ["tenant_id","booking_item_id"]
+isOneToOne: false
+      referencedRelation: "booking_items"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_hotel_stays_country_code_fkey"
+      columns: ["country_code"]
+isOneToOne: false
+      referencedRelation: "countries"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "booking_item_hotel_stays_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_hotel_stays_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_hotel_stays_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_item_hotel_stays_updated_by_fkey"
+      columns: ["tenant_id","updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"booking_item_insurance_policies": {
+                  Row: {
+                    "booking_item_id": string,"cover_ends_on": string,"cover_starts_on": string,"created_at": string,"created_by": string | null,"id": string,"insurer_name": string,"is_active": boolean,"passenger_id": string | null,"policy_number": string | null,"removed_at": string | null,"removed_by": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_item_id": string,"cover_ends_on": string,"cover_starts_on": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"insurer_name": string,"is_active"?: boolean,"passenger_id"?: string | null,"policy_number"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "booking_item_id"?: string,"cover_ends_on"?: string,"cover_starts_on"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"insurer_name"?: string,"is_active"?: boolean,"passenger_id"?: string | null,"policy_number"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_item_insurance_policies_booking_item_fkey"
+      columns: ["tenant_id","booking_item_id"]
+isOneToOne: false
+      referencedRelation: "booking_items"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_insurance_policies_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_insurance_policies_passenger_fkey"
+      columns: ["tenant_id","passenger_id"]
+isOneToOne: false
+      referencedRelation: "passengers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_insurance_policies_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_insurance_policies_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_item_insurance_policies_updated_by_fkey"
+      columns: ["tenant_id","updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"booking_item_passengers": {
                   Row: {
                     "booking_item_id": string,"cost_amount_override": number | null,"created_at": string,"id": string,"manifest_date_of_birth": string | null,"manifest_family_name": string | null,"manifest_first_name": string | null,"manifest_full_name": string | null,"manifest_passport_issuing_country_code": string | null,"manifest_passport_number": string | null,"passenger_corrected_at": string | null,"passenger_corrected_by": string | null,"passenger_correction_reason": string | null,"passenger_id": string,"selling_amount_override": number | null,"tenant_id": string
@@ -117,6 +267,156 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "tenants"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"booking_item_pilgrimages": {
+                  Row: {
+                    "booking_item_id": string,"created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"passenger_id": string | null,"permit_reference": string | null,"program_category_code": string,"program_name": string | null,"removed_at": string | null,"removed_by": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_item_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"passenger_id"?: string | null,"permit_reference"?: string | null,"program_category_code": string,"program_name"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "booking_item_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"passenger_id"?: string | null,"permit_reference"?: string | null,"program_category_code"?: string,"program_name"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_item_pilgrimages_booking_item_fkey"
+      columns: ["tenant_id","booking_item_id"]
+isOneToOne: false
+      referencedRelation: "booking_items"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_pilgrimages_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_pilgrimages_passenger_fkey"
+      columns: ["tenant_id","passenger_id"]
+isOneToOne: false
+      referencedRelation: "passengers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_pilgrimages_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_pilgrimages_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_item_pilgrimages_updated_by_fkey"
+      columns: ["tenant_id","updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"booking_item_transfer_legs": {
+                  Row: {
+                    "booking_item_id": string,"created_at": string,"created_by": string | null,"dropoff_location": string,"id": string,"is_active": boolean,"passenger_count": number | null,"pickup_at": string,"pickup_location": string,"removed_at": string | null,"removed_by": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null,"vehicle_type_code": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_item_id": string,"created_at"?: string,"created_by"?: string | null,"dropoff_location": string,"id"?: string,"is_active"?: boolean,"passenger_count"?: number | null,"pickup_at": string,"pickup_location": string,"removed_at"?: string | null,"removed_by"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"vehicle_type_code"?: string | null
+                  }
+                  Update: {
+                    "booking_item_id"?: string,"created_at"?: string,"created_by"?: string | null,"dropoff_location"?: string,"id"?: string,"is_active"?: boolean,"passenger_count"?: number | null,"pickup_at"?: string,"pickup_location"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vehicle_type_code"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_item_transfer_legs_booking_item_fkey"
+      columns: ["tenant_id","booking_item_id"]
+isOneToOne: false
+      referencedRelation: "booking_items"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_transfer_legs_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_transfer_legs_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_transfer_legs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_item_transfer_legs_updated_by_fkey"
+      columns: ["tenant_id","updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"booking_item_visa_applications": {
+                  Row: {
+                    "application_reference": string | null,"barcode_or_sticker_reference": string | null,"booking_item_id": string,"created_at": string,"created_by": string | null,"destination_country_code": string,"expires_on": string | null,"id": string,"is_active": boolean,"issued_on": string | null,"passenger_id": string,"removed_at": string | null,"removed_by": string | null,"submitted_on": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null,"visa_number": string | null,"visa_type_code": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_reference"?: string | null,"barcode_or_sticker_reference"?: string | null,"booking_item_id": string,"created_at"?: string,"created_by"?: string | null,"destination_country_code": string,"expires_on"?: string | null,"id"?: string,"is_active"?: boolean,"issued_on"?: string | null,"passenger_id": string,"removed_at"?: string | null,"removed_by"?: string | null,"submitted_on"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"visa_number"?: string | null,"visa_type_code": string
+                  }
+                  Update: {
+                    "application_reference"?: string | null,"barcode_or_sticker_reference"?: string | null,"booking_item_id"?: string,"created_at"?: string,"created_by"?: string | null,"destination_country_code"?: string,"expires_on"?: string | null,"id"?: string,"is_active"?: boolean,"issued_on"?: string | null,"passenger_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"submitted_on"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"visa_number"?: string | null,"visa_type_code"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_item_visa_applications_booking_item_fkey"
+      columns: ["tenant_id","booking_item_id"]
+isOneToOne: false
+      referencedRelation: "booking_items"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_visa_applications_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_visa_applications_destination_country_code_fkey"
+      columns: ["destination_country_code"]
+isOneToOne: false
+      referencedRelation: "countries"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "booking_item_visa_applications_passenger_fkey"
+      columns: ["tenant_id","passenger_id"]
+isOneToOne: false
+      referencedRelation: "passengers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_visa_applications_removed_by_fkey"
+      columns: ["tenant_id","removed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_item_visa_applications_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_item_visa_applications_updated_by_fkey"
+      columns: ["tenant_id","updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
     }
                   ]
                 },"booking_items": {

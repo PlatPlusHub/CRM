@@ -132,14 +132,20 @@ select is(
 --      capability requirement lives in its per-command RLS policies (MANAGE_PERMISSIONS), which is
 --      the SPEC-138 shape `user_role_assignments` already uses -- which is also why it raises the
 --      SECOND number below rather than being caught by it.
+--
+--      RAISED 56 -> 60 by `20261210100000` (SPEC-357, 2026-12-12), which added the six typed service
+--      detail tables of a booking item (flight segments, hotel stays, visa applications, transfer legs,
+--      insurance policies, pilgrimages). They joined the direct-write surface on purpose, in the tag
+--      tables' shape: each carries `app.guard_service_detail_change` (CREATE_BOOKING_ITEM, see MEAS-2
+--      below), so none of them raises the SECOND number. 54 + 6 = 60, no slack: Test 187 names every member.
 -- =============================================================================================
 select cmp_ok(
   (select count(*)::int
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'
       and has_table_privilege('authenticated', c.oid, 'INSERT')),
-  '<=', 56,
-  'SEC-1 ceiling: at most 56 tables accept a direct INSERT from authenticated -- 55 + document_retention_policies (RET-1, 2026-09-04): a tenant configures its own retention, so the row must be insertable, and its authority is MANAGE_TENANT_SETTINGS in the RLS policy');
+  '<=', 60,
+  'SEC-1 ceiling: at most 60 tables accept a direct INSERT from authenticated -- 55 + document_retention_policies (RET-1, 2026-09-04): a tenant configures its own retention, so the row must be insertable, and its authority is MANAGE_TENANT_SETTINGS in the RLS policy; + the six booking item service detail tables (SPEC-357, 2026-12-12), each guarded by app.guard_service_detail_change');
 
 select cmp_ok(
   (select count(*)::int
@@ -311,6 +317,15 @@ select cmp_ok(
 -- every signed-in caller on INSERT and UPDATE; the tag's own immutability refusal comes before the
 -- exemption and binds every writer; the one exemption, the SESSION-LESS platform write, is pinned per table
 -- by `206_...`.
+--
+-- IT WENT FROM NINETEEN TO TWENTY-FIVE ON 2026-12-12 (SPEC-357, `20261210100000`). The six typed service
+-- detail tables (`booking_item_flight_segments`, `booking_item_hotel_stays`, `booking_item_insurance_policies`,
+-- `booking_item_pilgrimages`, `booking_item_transfer_legs`, `booking_item_visa_applications`) joined through
+-- `app.guard_service_detail_change`, which charges `app.authorize('CREATE_BOOKING_ITEM')`.
+-- `guard_write_capability` has no mapping for these tables. The charge is UNCONDITIONAL for every signed-in
+-- caller on INSERT and UPDATE; the guard's integrity refusals (removed rows frozen, identity immutable, open
+-- item, fitting service type, manifest passenger) come before the exemption and bind every writer; the one
+-- exemption, the SESSION-LESS platform write, is pinned by `211_...`.
 -- =============================================================================================
 select set_eq(
   $$select c.relname::text
@@ -326,9 +341,10 @@ select set_eq(
          select 1 from pg_trigger t2 join pg_proc p2 on p2.oid = t2.tgfoid
           where t2.tgrelid = c.oid and not t2.tgisinternal and (t2.tgtype & 4) <> 0
             and p2.proname = 'guard_write_capability')$$,
-  array['catalog_values','chart_of_accounts','customer_tags','departments','document_retention_policies','document_versions','exchange_rates','invoices','lead_interactions','lead_tags','payment_allocations',
+  array['booking_item_flight_segments','booking_item_hotel_stays','booking_item_insurance_policies','booking_item_pilgrimages','booking_item_transfer_legs','booking_item_visa_applications',
+        'catalog_values','chart_of_accounts','customer_tags','departments','document_retention_policies','document_versions','exchange_rates','invoices','lead_interactions','lead_tags','payment_allocations',
         'payments','quotation_items','receipts','refunds','user_branch_assignments','user_permission_grants','user_role_assignments','users'],
-  'MEAS-2: exactly these NINETEEN tables are credited by a BESPOKE capability trigger rather than by guard_write_capability, so for each of them "credited" means "a human read its short-circuits". Nine until 2026-09-20, when SPEC-203 gave users app.guard_membership_authority -- admissible only because that guard charges app.authorize unconditionally on every path and every column, and its only two exemptions, the session-less platform write and the activate_membership self-claim, are each pinned by a named assertion in 118_membership_authority_and_audit_test.sql. Eleven since 2026-10-13, when SPEC-278 gave chart_of_accounts app.guard_chart_account -- the same unconditional charge, its one session-less exemption pinned by 157_a_used_ledger_account_keeps_its_meaning_test.sql. Twelve since 2026-11-11, when SPEC-300 gave user_branch_assignments app.guard_placement_authority -- the same unconditional charge, its one session-less exemption pinned by 160_a_placement_changes_only_with_authority_and_a_record_test.sql. Thirteen since 2026-11-11, when Batch 6 slice 4 gave departments app.guard_department_write -- the same unconditional charge, its one session-less exemption pinned by 161_a_department_stays_in_its_branch_and_changes_only_with_authority_and_a_record_test.sql. Fourteen since 2026-11-11, when Batch 6 slice 7 gave document_retention_policies app.guard_document_retention_policy_write -- the same unconditional charge, its one session-less exemption pinned by 164_a_retention_period_changes_only_with_step_up_and_a_record_test.sql. Seventeen since 2026-11-14, when Batch 6 slice 51 gave exchange_rates, user_permission_grants and catalog_values their own step-up guards -- the same unconditional charge, each session-less exemption pinned by tests 166, 167 and 168. Nineteen since 2026-12-07, when SPEC-353 gave customer_tags and lead_tags app.guard_record_tag_change -- the same unconditional charge, each session-less exemption pinned by 206_tags_department_types_and_sub_status_families_hold_at_the_door_test.sql.');
+  'MEAS-2: exactly these TWENTY-FIVE tables are credited by a BESPOKE capability trigger rather than by guard_write_capability, so for each of them "credited" means "a human read its short-circuits". Nine until 2026-09-20, when SPEC-203 gave users app.guard_membership_authority -- admissible only because that guard charges app.authorize unconditionally on every path and every column, and its only two exemptions, the session-less platform write and the activate_membership self-claim, are each pinned by a named assertion in 118_membership_authority_and_audit_test.sql. Eleven since 2026-10-13, when SPEC-278 gave chart_of_accounts app.guard_chart_account -- the same unconditional charge, its one session-less exemption pinned by 157_a_used_ledger_account_keeps_its_meaning_test.sql. Twelve since 2026-11-11, when SPEC-300 gave user_branch_assignments app.guard_placement_authority -- the same unconditional charge, its one session-less exemption pinned by 160_a_placement_changes_only_with_authority_and_a_record_test.sql. Thirteen since 2026-11-11, when Batch 6 slice 4 gave departments app.guard_department_write -- the same unconditional charge, its one session-less exemption pinned by 161_a_department_stays_in_its_branch_and_changes_only_with_authority_and_a_record_test.sql. Fourteen since 2026-11-11, when Batch 6 slice 7 gave document_retention_policies app.guard_document_retention_policy_write -- the same unconditional charge, its one session-less exemption pinned by 164_a_retention_period_changes_only_with_step_up_and_a_record_test.sql. Seventeen since 2026-11-14, when Batch 6 slice 51 gave exchange_rates, user_permission_grants and catalog_values their own step-up guards -- the same unconditional charge, each session-less exemption pinned by tests 166, 167 and 168. Nineteen since 2026-12-07, when SPEC-353 gave customer_tags and lead_tags app.guard_record_tag_change -- the same unconditional charge, each session-less exemption pinned by 206_tags_department_types_and_sub_status_families_hold_at_the_door_test.sql. Twenty-five since 2026-12-12, when SPEC-357 gave the six booking item service detail tables app.guard_service_detail_change -- the same unconditional charge (CREATE_BOOKING_ITEM), its session-less exemption pinned by 211_typed_service_details_hold_at_the_door_test.sql.');
 
 select * from finish();
 rollback;

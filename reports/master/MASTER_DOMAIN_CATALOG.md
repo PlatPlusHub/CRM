@@ -31,11 +31,11 @@ Previously: 2026-08-29 (**GOV-5** — the grounding note added: the 2026-07-15 s
 - **Open items:** R5 (attribution_click_id link), DC-9 (SLA timezone).
 
 ## 3. Reservations / Booking + Service Verticals — PD§3 — Completion 85% `[B core]`
-- **Tables:** `[B]` bookings, booking_items, passengers, booking_item_passengers, internal_supplier_links · `[D]` booking_item_references, per-vertical extension tables (flight_segments/hotel_stays/visa_applications/insurance_policies/transport_segments), passenger_relationships.
+- **Tables:** `[B]` bookings, booking_items, passengers, booking_item_passengers, internal_supplier_links, booking_item_flight_segments, booking_item_hotel_stays, booking_item_visa_applications, booking_item_transfer_legs, booking_item_insurance_policies, booking_item_pilgrimages (SPEC-357) · `[D]` booking_item_references, passenger_relationships.
 - **RPCs:** create_booking, create_booking_item, create_passenger, link_passenger_to_booking_item, link_internal_supplier, advance_booking, advance_booking_item + finance-gate slices.
 - **Events:** booking/item lifecycle (confirmed/issued/cancelled/refunded/reissued).
 - **Open items:** R4 (product/ref links + DC-7 ticketing_deadline), BF-1 (PNR/ticket refs), BF-2 (groups), DC-12 (mahram), DC-3 (allotment concurrency).
-- **Gap:** per-vertical detail tables + product linkage + references.
+- **Gap:** product linkage + item-level references (the per-vertical detail tables are built: SPEC-357, SVC-1).
 
 ## 4. Product Catalog / Inventory / Allotments / Supplier Contracts — PD§4 — Completion 80% `[D]`
 - **Tables:** products, product_categories, product_components, product_variants, product_constraints, package_departures, supplier_contracts, supplier_rates, inventory_allotments, allotment_movements.

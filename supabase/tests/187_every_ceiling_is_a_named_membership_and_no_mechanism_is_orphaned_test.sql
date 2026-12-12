@@ -9,7 +9,8 @@
 --   here by name; the numeric bounds in Tests 07 and 10 stay and this test is their exact membership:
 --     Test 07 `<= 42`  -- 38 `event_type` codes named by no `app` function and no trigger (reserved vocabulary;
 --                         39 until SPEC-356 began emitting `password_reset` from the account security door);
---     Test 10 `<= 56`  -- 54 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`) `authenticated` may INSERT into;
+--     Test 10 `<= 60`  -- 60 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`; SPEC-357 the six
+--                         `booking_item_*` service detail tables) `authenticated` may INSERT into;
 --     Test 10 `<= 20`  -- 5 of them with no capability-checking INSERT trigger;
 --     Test 10 `<= 3`   -- 2 of those with no capability-naming INSERT policy either (the identity tables, whose
 --                         policies name `auth.uid()` -- Test 186 basis IDENTITY).
@@ -78,7 +79,9 @@ select set_eq(
 -- 2. Test 10 ceiling as membership: the tables a member may INSERT into.
 select set_eq(
   'select tbl from t187_insertable',
-  $$values ('approval_requests'),('booking_item_passengers'),('booking_items'),('bookings'),('branch_business_hours'),
+  $$values ('approval_requests'),('booking_item_flight_segments'),('booking_item_hotel_stays'),
+           ('booking_item_insurance_policies'),('booking_item_pilgrimages'),('booking_item_transfer_legs'),
+           ('booking_item_visa_applications'),('booking_item_passengers'),('booking_items'),('bookings'),('branch_business_hours'),
            ('branches'),('campaign_daily_metrics'),('catalog_values'),('chart_of_accounts'),('company_assets'),
            ('complaints'),('conversation_messages'),('conversations'),('customer_contact_methods'),('customer_tags'),
            ('customer_identity_signals'),('customer_notes'),('customers'),('departments'),('document_links'),
@@ -89,7 +92,7 @@ select set_eq(
            ('refunds'),('service_requests'),('subscription_payment_proofs'),('subscriptions'),('suppliers'),('tasks'),
            ('tenants'),('totp_enrollments'),('trusted_devices'),('user_branch_assignments'),('user_permission_grants'),
            ('user_role_assignments'),('users')$$,
-  'EC-7: the 54 member-insertable tables are named (Test 10 <= 56)'
+  'EC-7: the 60 member-insertable tables are named (Test 10 <= 60)'
 );
 
 -- 3. Test 10 ceiling as membership: insertable with no capability-checking INSERT trigger.

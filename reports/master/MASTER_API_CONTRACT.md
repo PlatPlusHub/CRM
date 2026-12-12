@@ -179,7 +179,13 @@ or archive flag changes -- so a DESCRIPTIVE edit passes it. That is SEC-2, and i
 |---|---|---|---|---|
 | `approval_requests` | `SIU-` | yes | conditional | scope_insert, scope_read, scope_update |
 | `attribution_clicks` | `S---` | no | no | scope_isolation |
+| `booking_item_flight_segments` | `SIU-` | yes | conditional | scope_isolation |
+| `booking_item_hotel_stays` | `SIU-` | yes | conditional | scope_isolation |
+| `booking_item_insurance_policies` | `SIU-` | yes | conditional | scope_isolation |
 | `booking_item_passengers` | `-IU-` | yes | conditional | scope_isolation |
+| `booking_item_pilgrimages` | `SIU-` | yes | conditional | scope_isolation |
+| `booking_item_transfer_legs` | `SIU-` | yes | conditional | scope_isolation |
+| `booking_item_visa_applications` | `SIU-` | yes | conditional | scope_isolation |
 | `booking_items` | `-IU-` | yes | conditional | scope_isolation |
 | `bookings` | `SIU-` | yes | conditional | scope_isolation |
 | `branch_business_hours` | `SIU-` | yes | conditional | tenant_isolation |
