@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -2006,6 +2006,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-12 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-357 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the SPEC-356 order naming G7 after sandbox slice S9 (owner-2026-12-08-order-spec356-s9-g7-g23-g24-release-review.txt, SHA-256 D1EEF4B8ECFF02A15A0AF84917E340EB86AC7A43CFE5A3ACEA73727240935D22) and that each branch is independent (owner-2026-12-08-branch-independence-and-key-question.txt, SHA-256 FDFD8FB4B75528E8E226F90228DE215BB1398873B5E69031D14CF56AC946D1D5), then the owner instruction of 2026-12-03 to fix backend gaps found during the front-end (SHA-256 425D82F861908BB9C37A89443C5F406E1BF0D4C89342E9B9B12EB220848A37DB), the owner order of 2026-11-30 to continue the whole frontend roadmap (SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the owner words of 2026-12-07 (SHA-256 6832ADFF04EBF6213C10018D7F71F405A36066F7012CF979E995D02DE1D982A3), the frontend delegation (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 E36F81D455A3AE004C64B7F791F20BA72C6F7532633827D49C2AA87CCD80B5FE, Git blob 6092416323124440b43a74ab9be860b9d8df4bbf, CRM baseline 83464d9 (SPEC-356 Complete, bound and released). Migration 20261210100000: a booking item carries its typed service details (six booking_item_* tables with RLS and scope isolation, SELECT/INSERT/UPDATE only and no cost or price column, the SECURITY INVOKER guard app.guard_service_detail_change, five catalog types) and adds no RPC (generated API contract equal to the baseline). pgTAP 211 red (51 of 53 failed) before and green (53 of 53) after; fresh-reset suite 211 files 4374 assertions twice; verify_database all checks passed at 87 tables and 82/686 catalog; verify_api_end_to_end 80 of 80; final-tree consistency RECOVER-1 plus the six accepted session pointers that the allocated contract resolves; native isolated Approve 74992fc, implement refused only by RECOVER-1, criterion checks 29 of 29 passed on the rehearsal tree. Gate 1 only; Gate 2 is decided in its own record under the standing Gate 2 words (SHA-256 A90AEFD261050BED9F8D813871350407D6098963FC0F6D62928DCA95DF8445EE) only after the Step 17 readiness passes. Immediately before allocation the hash, the Draft blob 6092416323124440b43a74ab9be860b9d8df4bbf, all 14 source anchors, the baseline HEAD 83464d96b142abe97e6096de7484cc43f563b92d against refreshed origin/main 83464d96b142abe97e6096de7484cc43f563b92d and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as fe815a3. No implementation performed before this transition.
 
 ## Review Gate
 
