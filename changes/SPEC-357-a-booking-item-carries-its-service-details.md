@@ -4,9 +4,9 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
+[ ] In Progress
 [ ] Complete
-[ ] Cancelled
+[x] Cancelled
 
 ## Objective
 
@@ -2043,6 +2043,12 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft E36F81D455A3AE004C64B7F791F20BA72C6F7532633827D49C2AA87CCD80B5FE, allocated blob 6092416323124440b43a74ab9be860b9d8df4bbf, the 16 literal outputs (the typed service details migration, the new pgTAP test 211 and the three updated pgTAP tests 10, 102 and 187, the database smoke, the HTTP check, the regenerated database types and the unchanged generated API contract, the four master registers, canon 25 and 28 and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 12 unchanged files and the declared scope verified; the migration applied once to Platinum Primary under the recorded Gate 2 with its ledger evidence; the five guards, the API end-to-end check and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt 6897e3d5210224f2610635177d69527254670b2490c1f0db29eec2734f3c770b, finishHead 8dbab1ab5d5fcb8ae29279ed01cb4ba74202b804, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+### 2026-12-12 — Cancelled (DELEGATED owner command)
+
+- **Authority.** Run mode 2 as redefined by the owner on 2026-11-21 (Workbench `data/records/batch6/owner-words/owner-2026-11-21-run-modes-redefined.txt`, SHA-256 `35E35600BB9D2D69EBF0A85BE8E6256260617F9A8B47F74A091565BC53AF69DD`), the owner's delegation that the constitution decides in the owner's absence (`owner-2026-11-21-constitution-decides-in-my-absence.txt`, SHA-256 `DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0`) and the owner's live instruction "you can fix it & continue". Recorded as DELEGATED, never as typed by the owner; decision record Workbench `data/records/batch6/fe4/spec357/DELEGATED-CANCEL.md`.
+- **Why.** Acceptance criterion 16 pins `_ORVION_CANONICAL/manifest.md` at blob `085a59cdf0ea6a9a1501f7c38ee238730478be4e`, but Complete itself rewrites the manifest, so that criterion can never hold at Complete. The native Complete refused with `CRITERION_CHECK_FAILED` on it and committed nothing. A frozen criterion may not be edited. The Review entry above confirmed over that criterion; that is withdrawn with this Cancel, and the Workbench lifecycle now refuses such criteria at rehearsal, approval and review.
+- **What stands.** This Cancel is not a rollback. Primary `vrvtsxexkiiiivlkdxzp` holds migration `20261210100000_typed_service_details` (286 migrations, latest `20261210100000`, ledger fingerprint `1e81daf88bb06caab082c5bdfec2880f`; six new tables with RLS on). The implementation commit `8dbab1a` and its delivered files stay in history unchanged.
+- **What remains.** One successor contract carries every delivered file of this contract at its implementation blob, verifies the deployed migration on Primary read-only as Already Applied without any further write, and names this file in its `Supersedes / Depends On` (as SPEC-279 carried SPEC-278 and SPEC-328 carried SPEC-327). The manifest's Active Change Request becomes `None`, with the AI map regenerated.
 ## Review Gate
 
 - [ ] Exact approved payload and allowed scope.
