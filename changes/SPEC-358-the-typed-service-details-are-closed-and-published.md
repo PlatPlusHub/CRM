@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -222,6 +222,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-12 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-358 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73): the SPEC-356 order naming G7 (owner-2026-12-08-order-spec356-s9-g7-g23-g24-release-review.txt, SHA-256 D1EEF4B8ECFF02A15A0AF84917E340EB86AC7A43CFE5A3ACEA73727240935D22), the owner words 'you can fix it & continue' recorded with the delegated SPEC-357 Cancel (spec357/DELEGATED-CANCEL.md, SHA-256 E41137A6A72705F588CED439F8BFF6CE60A70F5B34A93D5889543CE61C6EF6F2) and the owner approval of the recommended successor (spec357/DECISION-SPEC-357.md item 10, SHA-256 B55A695E6D20AE838C271468C79D9203CFE8CF3718FCA35263D1839E2584A3ED), decided by the constitution in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); successor decisions spec358/DECISION-SPEC-358.md (SHA-256 06C71CC55589F9A6BD6D2AD422F3611976629C1FACE6AC5482821B2338FA639D). Exact Draft SHA-256 B4D0BE9951EF7D337610241F0EF4DD900DC877E91ED57DC5B1625FBF4DB72722, Git blob 923c7a9f1eae26701e22b328e32e9af0504ed575, CRM baseline 376b24a (SPEC-357 Cancelled; its delivered work carried unchanged under CR_LIFECYCLE section 8, SPEC-279 precedent). One literal file step (reports/master/MASTER_EXECUTION_PLAN.md line 5, blob 3356e9d800ac750a39fa397209d2b0c20898ffeb); no migration, no Primary step, no manifest, discovery, index or contract blob pin. Isolated rehearsal PASSED (rehearsal.log SHA-256 EEC52987E4040A30BBFED49A3A9DCD35FEDA30B3D0F0B8ADEB112F5BD2400DC1): Approve, implement files 1 mismatches 0, Finish entry, Review, Complete, RANGE and TRUSTED evaluators exit 0; prototype consistency CLEAN (SHA-256 8CD97D6E7045CEDB44EB76BF593592EF79522DAB16A59AD9E0DBAFBABEE24DF2). Gate 1 only; no Gate 2 is needed (no Primary change). Immediately before allocation the hash, the Draft blob 923c7a9f1eae26701e22b328e32e9af0504ed575, all 0 source anchors, the baseline HEAD 376b24ae81cb1c7084ce6c2c00b054595e5f06e5 against refreshed origin/main 83464d96b142abe97e6096de7484cc43f563b92d and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 6b9fcde. No implementation performed before this transition.
 
 ## Review Gate
 
