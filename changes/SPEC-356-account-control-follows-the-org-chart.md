@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -3054,6 +3054,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-12 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-356 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner words of 2026-12-08 that account control follows the org chart (owner-2026-12-08-account-hierarchy-modules-training.txt, SHA-256 12D10D332E08B524DBBF229D9877CFF07F8BECA41E744EB0BDA0CAA0CEEFAC85), that each branch is independent (owner-2026-12-08-branch-independence-and-key-question.txt, SHA-256 FDFD8FB4B75528E8E226F90228DE215BB1398873B5E69031D14CF56AC946D1D5), the approval of the design with no key exposure (owner-2026-12-08-approve-design-no-key-exposure.txt, SHA-256 D78C50C59AB85CBEA129B5E94498B216C4C559BC1229157A7A7E04D10C8E8EFE) and the SPEC-356 order (owner-2026-12-08-order-spec356-s9-g7-g23-g24-release-review.txt, SHA-256 D1EEF4B8ECFF02A15A0AF84917E340EB86AC7A43CFE5A3ACEA73727240935D22), then the owner instruction of 2026-12-03 to fix backend gaps found during the front-end (SHA-256 425D82F861908BB9C37A89443C5F406E1BF0D4C89342E9B9B12EB220848A37DB), the owner order of 2026-11-30 to continue the whole frontend roadmap (SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the owner words of 2026-12-07 (SHA-256 6832ADFF04EBF6213C10018D7F71F405A36066F7012CF979E995D02DE1D982A3), the frontend delegation (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Exact Draft SHA-256 22232FDC3217AA50B05EE723BB84B769BF9B8B45A84C6DDB0B00D7FF00762169, Git blob b6427f7dbc158f5d181cd9dea3dbaaac4d0dc4f6, CRM baseline 3312fcf (SPEC-355 Complete, bound and released). Migration 20261209100000: account control follows the org chart (rank and reach gate the role, placement, membership and grant guards; one door request_user_security_action for suspend and password or TOTP reset, the Auth change done only by the Edge Function user-security, the sole holder of the Auth admin key) and customers stay inside their branch (customers.branch_id, branch read and write policies, reassign_customer_branch). pgTAP 209 and 210 red before and green after; fresh-reset suite 210 files 4321 assertions twice; verify_database and verify_api_end_to_end 74 of 74; Edge Function web test 26 of 26; final-tree consistency RECOVER-1 only; native isolated Approve 83089de, implement files 28 mismatches 0 refused only by RECOVER-1, criterion checks 40 of 40 passed on the rehearsal tree. Gate 1 only; Gate 2 is decided in its own record under the standing Gate 2 words (SHA-256 A90AEFD261050BED9F8D813871350407D6098963FC0F6D62928DCA95DF8445EE) only after the Step 29 readiness passes. Immediately before allocation the hash, the Draft blob b6427f7dbc158f5d181cd9dea3dbaaac4d0dc4f6, all 23 source anchors, the baseline HEAD 3312fcf5077fd5e68d25e136c302798f26fc31a7 against refreshed origin/main 3312fcf5077fd5e68d25e136c302798f26fc31a7 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 1b99b08. No implementation performed before this transition.
 
 ## Review Gate
 
