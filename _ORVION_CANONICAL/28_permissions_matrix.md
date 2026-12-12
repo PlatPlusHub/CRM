@@ -407,10 +407,12 @@ carry no scope columns, so no second source of truth exists to disagree. Financi
 `VIEW_FINANCIAL_DOCUMENTS` **or** a visible related booking, which is the "assigned employee may view
 financial documents directly related to their lead/booking" rule in the Finance notes above.
 
-`customers` is deliberately **not** branch-scoped — see `05_customer_identity.md` §Customer
-Cross-Branch Awareness. Branch-scoping the master row would prevent a second branch finding a
-returning customer and would produce the duplicate canon 05 forbids. The customer's *activity* is
-branch-scoped, which is that section's "detailed event content from another branch is not shown".
+`customers` is branch-scoped since SPEC-356 (register BRANCH-3), under the owner's instruction of
+2026-12-08 that each branch is completely independent and only a company-wide manager sees every
+branch. This supersedes the earlier rule that the master row stayed tenant-wide. A returning customer
+still cannot be duplicated: phone uniqueness stays tenant-wide, so a second branch is refused, which
+reveals only that the customer exists (tracked to the G24 review). See §Account Control and Branch
+Customers.
 
 ## Amendments ratified with this model (owner directives 2026-08-24 and 2026-09-02)
 
@@ -530,6 +532,41 @@ currency. It reads the cost columns `authenticated` cannot select, so it is SECU
 tenant. The key already admits its holder to every booking item in the tenant, so the one check grants nothing
 RLS would not. A seller still reads only their own results (`reporting.my_sales_performance`); a department
 manager without the key is refused. `public.workspace_dashboard` is SECURITY INVOKER: RLS decides each figure.
+
+---
+
+# Account Control and Branch Customers
+
+Implemented by SPEC-356 (`20261209100000`, registers USR-6 and BRANCH-3), under the owner's instructions of
+2026-12-08: account control follows the org chart (owner > CEO > branch manager > department manager > staff), and
+each branch is independent.
+
+- **Rank.** `app.role_rank`: owner 5; ceo and system_administrator 4; branch_manager and finance_manager 3;
+  department_manager 2; every other role 1. A member's rank (`app.user_rank`) counts every role not yet ended,
+  scheduled ones too (fail closed).
+- **Reach.** `app.can_reach_user(target)` holds only when the target's rank is lower than the caller's and every
+  placement and role of the target lies inside the caller's own manager-rank units (`app.caller_units`). A live
+  owner reaches everyone. Nobody changes their own roles, placement or suspension, except a live owner for roles
+  and placement; one active owner always remains.
+- **One check, every path.** The four guards of §Administrative Authority (role assignment, placement, membership,
+  permission grant) carry the reach check, so the RPCs, the policies and a direct table write meet it alike.
+- **Suspend, password reset, TOTP reset.** One door, `public.request_user_security_action(user, action)`, asks
+  `MANAGE_USERS`, the tenant, not self, reach, and at most 20 requests per actor per 10 minutes (`PT429`), records
+  the event (`password_reset`, `totp_reset`) and returns the target's auth user id. The Auth admin call lives only
+  in the `user-security` Edge Function, the only holder of the secret key; no client ever sees it.
+- **Branch customers.** `customers.branch_id` is set on insert (the given branch, the registering branch, the
+  creator's placement, or the tenant's only branch; otherwise NULL, seen only company-wide). RLS on `customers`,
+  `customer_contact_methods`, `customer_identity_signals`, `customer_notes`, `passengers`, `customer_consents` and
+  `customer_identity_merges` admits a caller with a company-wide read or one whose visible branches hold the
+  customer; the children follow their customer.
+- **Moving a customer.** Only `public.reassign_customer_branch(customer, branch)` under `VIEW_ALL_BRANCHES` moves a
+  customer, inside the tenant, with the event `customer_branch_reassigned`; a trigger refuses any other change of
+  the branch (`42501`).
+
+| Door | Key |
+| --- | --- |
+| `public.request_user_security_action` | MANAGE_USERS, and reach over the target |
+| `public.reassign_customer_branch` | VIEW_ALL_BRANCHES |
 
 ---
 

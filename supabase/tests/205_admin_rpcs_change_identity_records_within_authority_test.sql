@@ -63,13 +63,21 @@ insert into public.user_branch_assignments (id, tenant_id, user_id, branch_id, d
 insert into public.user_role_assignments (id, tenant_id, user_id, role_id, scope_type)
 select v.id, v.tid, v.uid, r.id, 'tenant'
 from (values ('c2050000-0000-0000-0000-000000000031'::uuid,'c2050000-0000-0000-0000-000000000001'::uuid,'c2050000-0000-0000-0000-000000000011'::uuid,'owner'),
-             ('c2050000-0000-0000-0000-000000000032'::uuid,'c2050000-0000-0000-0000-000000000001'::uuid,'c2050000-0000-0000-0000-000000000012'::uuid,'employee'),
+             ('c2050000-0000-0000-0000-000000000032'::uuid,'c2050000-0000-0000-0000-000000000001'::uuid,'c2050000-0000-0000-0000-000000000012'::uuid,'department_manager'),
              ('c2050000-0000-0000-0000-000000000033'::uuid,'c2050000-0000-0000-0000-000000000001'::uuid,'c2050000-0000-0000-0000-000000000013'::uuid,'employee'),
              ('c2050000-0000-0000-0000-000000000034'::uuid,'c2050000-0000-0000-0000-000000000001'::uuid,'c2050000-0000-0000-0000-000000000014'::uuid,'ceo'),
              ('c2050000-0000-0000-0000-000000000035'::uuid,'c2050000-0000-0000-0000-000000000001'::uuid,'c2050000-0000-0000-0000-000000000015'::uuid,'employee'),
              ('c2050000-0000-0000-0000-000000000041'::uuid,'c2050000-0000-0000-0000-000000000002'::uuid,'c2050000-0000-0000-0000-000000000021'::uuid,'owner')) as v(id, tid, uid, role_code)
 join public.roles r on r.code = v.role_code;
--- The admin is an employee with a MANAGE_PERMISSIONS override; the seller holds one override to be ended.
+-- SPEC-356 (G19, 2026-12-11): account control follows the org chart, so a MANAGE_PERMISSIONS holder changes only a
+-- member below it inside its own unit (an employee reaches no one). The admin is therefore the Aswan Sales department
+-- manager and the seller an employee of that department; the key-holding rule this file pins is unchanged.
+update public.user_role_assignments
+   set scope_type = 'department', branch_id = 'c2050000-0000-0000-0000-00000000000a',
+       department_id = 'c2050000-0000-0000-0000-0000000000c1'
+ where id in ('c2050000-0000-0000-0000-000000000032','c2050000-0000-0000-0000-000000000035');
+-- The admin also holds a MANAGE_PERMISSIONS override (its role grants the key since SPEC-356); the seller holds one
+-- override to be ended.
 insert into public.user_permission_grants (id, tenant_id, user_id, permission_id, effect, reason)
 select v.id, 'c2050000-0000-0000-0000-000000000001', v.uid, p.id, 'grant', 'pgTAP 205'
 from (values ('c2050000-0000-0000-0000-000000000061'::uuid,'c2050000-0000-0000-0000-000000000012'::uuid,'MANAGE_PERMISSIONS'),

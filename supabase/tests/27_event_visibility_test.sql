@@ -10,7 +10,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('27000000-0000-0000-0000-0000000000a1','cairo@example.com'),
@@ -48,8 +48,9 @@ from (values ('27000000-0000-0000-0000-000000000011'::uuid,'employee'),
              ('27000000-0000-0000-0000-000000000013'::uuid,'owner')) as v(uid, role_code)
 join public.roles r on r.code = v.role_code;
 
-insert into public.customers (id, tenant_id, customer_type_code, full_name, primary_phone) values
-  ('27000000-0000-0000-0000-0000000000d1','27000000-0000-0000-0000-000000000001','person','Timeline Customer','+201009998888');
+-- SPEC-356 (G26): a customer belongs to one branch; this one is owned by the branch of the users under test.
+insert into public.customers(id, tenant_id, customer_type_code, full_name, primary_phone,branch_id) values
+  ('27000000-0000-0000-0000-0000000000d1','27000000-0000-0000-0000-000000000001','person','Timeline Customer','+201009998888','27000000-0000-0000-0000-00000000000a');
 
 -- An Alexandria booking. Its `booking_created` event is emitted by `bookings_emit_created` (CONV-8)
 -- when the row is inserted.
@@ -80,7 +81,7 @@ select is((select count(*)::int from public.events where entity_type = 'booking'
   'AND CANNOT READ ITS EVENT STREAM EITHER -- previously the audit trail described in full a record the reader was refused');
 
 select is((select count(*)::int from public.events where entity_type = 'customer'), 1,
-  '...while customer events stay visible, because the customer master itself is tenant-visible by canon 05 -- the rule follows the subject rather than blanket-hiding the table');
+  '...while customer events stay visible, because the customer belongs to the caller''s branch (SPEC-356 G26; canon 05''s tenant-visible master superseded) -- the rule follows the subject rather than blanket-hiding the table');
 
 -- The owner (tenant-wide) must still see everything, or the audit trail is useless to the people
 -- who need it most.
@@ -103,6 +104,11 @@ select is((select count(*)::int from public.events where entity_type = 'booking'
 -- ---------------------------------------------------------------------------------------------
 -- The 360 timelines, and the fact that they are not a way around the scope model.
 -- ---------------------------------------------------------------------------------------------
+-- SPEC-356 (G26): the customer belongs to Cairo, so the Alexandria employee sees its booking's event
+-- and nothing of the customer itself; assembly is proven by the company-wide owner, who sees both.
+select is((select count(*)::int from app.customer_timeline('27000000-0000-0000-0000-0000000000d1')), 1,
+  'the Alexandria employee''s timeline holds the own-branch booking event and none of the Cairo customer''s');
+select set_config('request.jwt.claims', '{"sub":"27000000-0000-0000-0000-0000000000a3"}', true);
 select is((select count(*)::int from app.customer_timeline('27000000-0000-0000-0000-0000000000d1')), 2,
   'CUSTOMER 360: the timeline assembles the customer''s own events and their booking''s into one chronological stream');
 

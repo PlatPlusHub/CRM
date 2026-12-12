@@ -905,14 +905,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"company_name": string | null,"created_at": string,"created_by": string | null,"credit_limit_amount": number | null,"credit_limit_currency_code": string | null,"customer_type_code": string,"duplicate_phone_approved": boolean,"family_name": string | null,"first_name": string | null,"first_registered_branch_id": string | null,"first_registered_user_id": string | null,"full_name": string,"id": string,"is_archived": boolean,"last_interaction_at": string | null,"last_interaction_branch_id": string | null,"last_interaction_user_id": string | null,"marketing_opt_in": boolean,"preferred_contact_method_code": string | null,"preferred_language_code": string | null,"primary_email": string | null,"primary_phone": string | null,"tenant_id": string,"updated_at": string
+                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"branch_id": string | null,"company_name": string | null,"created_at": string,"created_by": string | null,"credit_limit_amount": number | null,"credit_limit_currency_code": string | null,"customer_type_code": string,"duplicate_phone_approved": boolean,"family_name": string | null,"first_name": string | null,"first_registered_branch_id": string | null,"first_registered_user_id": string | null,"full_name": string,"id": string,"is_archived": boolean,"last_interaction_at": string | null,"last_interaction_branch_id": string | null,"last_interaction_user_id": string | null,"marketing_opt_in": boolean,"preferred_contact_method_code": string | null,"preferred_language_code": string | null,"primary_email": string | null,"primary_phone": string | null,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit_amount"?: number | null,"credit_limit_currency_code"?: string | null,"customer_type_code": string,"duplicate_phone_approved"?: boolean,"family_name"?: string | null,"first_name"?: string | null,"first_registered_branch_id"?: string | null,"first_registered_user_id"?: string | null,"full_name": string,"id"?: string,"is_archived"?: boolean,"last_interaction_at"?: string | null,"last_interaction_branch_id"?: string | null,"last_interaction_user_id"?: string | null,"marketing_opt_in"?: boolean,"preferred_contact_method_code"?: string | null,"preferred_language_code"?: string | null,"primary_email"?: string | null,"primary_phone"?: string | null,"tenant_id": string,"updated_at"?: string
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"branch_id"?: string | null,"company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit_amount"?: number | null,"credit_limit_currency_code"?: string | null,"customer_type_code": string,"duplicate_phone_approved"?: boolean,"family_name"?: string | null,"first_name"?: string | null,"first_registered_branch_id"?: string | null,"first_registered_user_id"?: string | null,"full_name": string,"id"?: string,"is_archived"?: boolean,"last_interaction_at"?: string | null,"last_interaction_branch_id"?: string | null,"last_interaction_user_id"?: string | null,"marketing_opt_in"?: boolean,"preferred_contact_method_code"?: string | null,"preferred_language_code"?: string | null,"primary_email"?: string | null,"primary_phone"?: string | null,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit_amount"?: number | null,"credit_limit_currency_code"?: string | null,"customer_type_code"?: string,"duplicate_phone_approved"?: boolean,"family_name"?: string | null,"first_name"?: string | null,"first_registered_branch_id"?: string | null,"first_registered_user_id"?: string | null,"full_name"?: string,"id"?: string,"is_archived"?: boolean,"last_interaction_at"?: string | null,"last_interaction_branch_id"?: string | null,"last_interaction_user_id"?: string | null,"marketing_opt_in"?: boolean,"preferred_contact_method_code"?: string | null,"preferred_language_code"?: string | null,"primary_email"?: string | null,"primary_phone"?: string | null,"tenant_id"?: string,"updated_at"?: string
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"branch_id"?: string | null,"company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit_amount"?: number | null,"credit_limit_currency_code"?: string | null,"customer_type_code"?: string,"duplicate_phone_approved"?: boolean,"family_name"?: string | null,"first_name"?: string | null,"first_registered_branch_id"?: string | null,"first_registered_user_id"?: string | null,"full_name"?: string,"id"?: string,"is_archived"?: boolean,"last_interaction_at"?: string | null,"last_interaction_branch_id"?: string | null,"last_interaction_user_id"?: string | null,"marketing_opt_in"?: boolean,"preferred_contact_method_code"?: string | null,"preferred_language_code"?: string | null,"primary_email"?: string | null,"primary_phone"?: string | null,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -920,6 +920,12 @@ isOneToOne: false
       columns: ["tenant_id","archived_by"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "customers_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "customers_created_by_fkey"
@@ -3271,6 +3277,9 @@ isOneToOne: false
 "reassign_booking_item":
 { Args: { "p_booking_item_id": string,"p_operational_owner_user_id"?: string,"p_owner_user_id"?: string,"p_reason": string,"p_sales_owner_user_id"?: string }; Returns: undefined
                            },
+"reassign_customer_branch":
+{ Args: { "p_branch_id": string,"p_customer_id": string }; Returns: undefined
+                           },
 "reassign_lead":
 { Args: { "p_assignee_user_id": string,"p_lead_id": string,"p_reason"?: string }; Returns: string
                            },
@@ -3306,6 +3315,9 @@ isOneToOne: false
                            },
 "request_finance_approval":
 { Args: { "p_booking_item_id": string,"p_reason"?: string }; Returns: string
+                           },
+"request_user_security_action":
+{ Args: { "p_action": string,"p_user_id": string }; Returns: string
                            },
 "resolve_storage_finding":
 { Args: { "p_finding_id": string,"p_note"?: string,"p_resolution_code": string }; Returns: string

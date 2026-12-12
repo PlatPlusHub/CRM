@@ -5,7 +5,7 @@
 -- freshly reset database: raises an exception on the first broken invariant, otherwise prints
 -- "ALL CHECKS PASSED". CI-able: a non-zero exit signals a regression.
 --   docker exec -i <db> psql -U postgres -d postgres -f - < scripts/verify_database.sql
--- Expected values track the frozen baseline: 81 public base tables, 77 catalog types, 658 catalog
+-- Expected values track the frozen baseline: 81 public base tables, 77 catalog types, 660 catalog
 -- (the counts below this line are history; the CHECK constants and their comments are current).
 -- Earlier baseline: 77 public base tables, 71 catalog types, 626 catalog
 -- values (565 + 4 refund lifecycle events registered by 202607049800, audit 2026-08-10; + 14
@@ -155,7 +155,9 @@ begin
     -- the record of a retention period set or changed; `app.record_event` refuses an unregistered code.
     -- 626 -> 658: SPEC-353 registered 6 department types (G8), 5 record tags (G15), 4 values in each of
     -- the 5 new sub-status families (G9) and branch_changed at sort_order 939, the record of a branch edit.
-    if n <> 658 then raise exception 'CHECK 6b FAILED: expected 658 catalog_values, found %', n; end if;
+    -- 658 -> 660: SPEC-356 registered totp_reset (940) and customer_branch_reassigned (941), the records
+    -- of a TOTP reset through the account security door and of a customer moved to another branch.
+    if n <> 660 then raise exception 'CHECK 6b FAILED: expected 660 catalog_values, found %', n; end if;
 
     -- 7. Referential Action Standard: every public FK is restrict/no-action, except the documented
     --    exceptions (users.auth_user_id set null; 3 auth-support cascades to auth.users).
@@ -203,6 +205,6 @@ begin
           and not has_schema_privilege(g.grantee, ns.oid, 'USAGE');
     if bad is not null then raise exception 'CHECK 10 FAILED: role(s) hold function EXECUTE without schema USAGE (unusable grant): %', bad; end if;
 
-    raise notice 'ALL CHECKS PASSED (81 tables, RLS + policies, resolver + read-scope model, 77/658 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
+    raise notice 'ALL CHECKS PASSED (81 tables, RLS + policies, resolver + read-scope model, 77/660 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
 end
 $$;

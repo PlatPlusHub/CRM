@@ -7,7 +7,8 @@
 -- EC-7: four suite ceilings were numeric bounds with slack, so a population could grow silently until it met
 --   the bound. Measured at `23be9e2` (277 migrations), and identically on Platinum Primary, each population is pinned
 --   here by name; the numeric bounds in Tests 07 and 10 stay and this test is their exact membership:
---     Test 07 `<= 42`  -- 39 `event_type` codes named by no `app` function and no trigger (reserved vocabulary);
+--     Test 07 `<= 42`  -- 38 `event_type` codes named by no `app` function and no trigger (reserved vocabulary;
+--                         39 until SPEC-356 began emitting `password_reset` from the account security door);
 --     Test 10 `<= 56`  -- 54 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`) `authenticated` may INSERT into;
 --     Test 10 `<= 20`  -- 5 of them with no capability-checking INSERT trigger;
 --     Test 10 `<= 3`   -- 2 of those with no capability-naming INSERT policy either (the identity tables, whose
@@ -68,10 +69,10 @@ select set_eq(
            ('notification_created'),('notification_failed'),('notification_read'),('notification_sent'),
            ('offline_conversion_retried'),('offline_conversion_send_attempted'),('otp_expired'),('otp_failed'),
            ('otp_requested'),('otp_verified'),('passenger_document_added'),('passenger_passport_expiry_warning'),
-           ('password_changed'),('password_reset'),('supplier_assigned_to_booking_item'),('task_overdue'),
+           ('password_changed'),('supplier_assigned_to_booking_item'),('task_overdue'),
            ('totp_challenge_failure'),('totp_challenge_success'),('totp_enrolled'),('trusted_device_expired'),
            ('user_branch_transfer_started')$$,
-  'EC-7: the 39 event codes no function or trigger emits are exactly the reserved vocabulary (Test 07 <= 42)'
+  'EC-7: the 38 event codes no function or trigger emits are exactly the reserved vocabulary (Test 07 <= 42)'
 );
 
 -- 2. Test 10 ceiling as membership: the tables a member may INSERT into.

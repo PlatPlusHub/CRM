@@ -42,6 +42,14 @@ insert into public.users (id, tenant_id, full_name, email, is_active, auth_user_
   ('16300000-0000-0000-0000-000000000011','16300000-0000-0000-0000-000000000001','Owner','owner@c163.test',true,'16300000-0000-0000-0000-0000000000a1'),
   ('16300000-0000-0000-0000-000000000012','16300000-0000-0000-0000-000000000001','Handler','emp@c163.test',true,'16300000-0000-0000-0000-0000000000a2'),
   ('16300000-0000-0000-0000-000000000021','16300000-0000-0000-0000-000000000002','Lapsed handler','lapsed@c163.test',true,'16300000-0000-0000-0000-0000000000a3');
+-- SPEC-356 (G26): a customer belongs to one branch and only that branch's placed staff see it; each tenant gets one
+-- branch, its handler is placed there and its customers are owned by it (the owner reads tenant-wide).
+insert into public.branches (id, tenant_id, name, slug) values
+  ('16300000-0000-0000-0000-0000000000b1','16300000-0000-0000-0000-000000000001','Main','consent-main-163'),
+  ('16300000-0000-0000-0000-0000000000b2','16300000-0000-0000-0000-000000000002','Main','lapsed-main-163');
+insert into public.user_branch_assignments (tenant_id, user_id, branch_id, is_primary) values
+  ('16300000-0000-0000-0000-000000000001','16300000-0000-0000-0000-000000000012','16300000-0000-0000-0000-0000000000b1',true),
+  ('16300000-0000-0000-0000-000000000002','16300000-0000-0000-0000-000000000021','16300000-0000-0000-0000-0000000000b2',true);
 insert into public.user_role_assignments (tenant_id, user_id, role_id, scope_type)
 select v.t, v.u, r.id, 'tenant'
 from (values ('16300000-0000-0000-0000-000000000001'::uuid,'16300000-0000-0000-0000-000000000011'::uuid,'owner'),
@@ -49,10 +57,10 @@ from (values ('16300000-0000-0000-0000-000000000001'::uuid,'16300000-0000-0000-0
              ('16300000-0000-0000-0000-000000000002','16300000-0000-0000-0000-000000000021','employee')) v(t,u,rc)
 join public.roles r on r.code = v.rc;
 -- d1 A and d2 B in the active tenant, B archived without a merge; d3 G in the tenant whose billing then ends.
-insert into public.customers (id, tenant_id, customer_type_code, full_name) values
-  ('16300000-0000-0000-0000-0000000000d1','16300000-0000-0000-0000-000000000001','person','A'),
-  ('16300000-0000-0000-0000-0000000000d2','16300000-0000-0000-0000-000000000001','person','B'),
-  ('16300000-0000-0000-0000-0000000000d3','16300000-0000-0000-0000-000000000002','person','G');
+insert into public.customers (id, tenant_id, customer_type_code, full_name, branch_id) values
+  ('16300000-0000-0000-0000-0000000000d1','16300000-0000-0000-0000-000000000001','person','A','16300000-0000-0000-0000-0000000000b1'),
+  ('16300000-0000-0000-0000-0000000000d2','16300000-0000-0000-0000-000000000001','person','B','16300000-0000-0000-0000-0000000000b1'),
+  ('16300000-0000-0000-0000-0000000000d3','16300000-0000-0000-0000-000000000002','person','G','16300000-0000-0000-0000-0000000000b2');
 update public.customers set is_archived = true, archived_at = now(), archived_by = '16300000-0000-0000-0000-000000000011',
        archive_reason = 'left' where id = '16300000-0000-0000-0000-0000000000d2';
 insert into public.subscriptions (tenant_id, subscription_plan_id, subscription_status_code, starts_at, ends_at, created_at)

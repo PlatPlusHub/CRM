@@ -93,7 +93,7 @@ call it -- see section 6 for what that does and does not establish.
 | `create_task` | p_title text, p_task_type_code text, p_owner_user_id uuid, p_owner_department_id uuid, ... | `uuid` | invoker | CREATE_TASK | tasks | - | 7 | yes |
 | `create_tenant_user` | p_full_name text, p_email text, p_phone text, p_auth_user_id uuid | `uuid` | invoker | MANAGE_USERS | users | - | 1 | yes |
 | `current_placement` |  | `TABLE(branch_id uuid, department_id uuid)` | invoker | - | - | - | 0 | yes |
-| `customer_credit` | p_customer_id uuid | `TABLE(credit_limit_amount numeric, credit_limit_currency_code text, may_view boolean, exposure numeric, over_limit boolean, unconvertible_currencies text[])` | invoker | inline has_permission check | - | - | 2 | yes |
+| `customer_credit` | p_customer_id uuid | `TABLE(credit_limit_amount numeric, credit_limit_currency_code text, may_view boolean, exposure numeric, over_limit boolean, unconvertible_currencies text[])` | invoker | inline has_permission check | - | - | 3 | yes |
 | `customer_timeline` | p_customer_id uuid | `TABLE(seq bigint, occurred_at timestamp with time zone, event_type_code text, entity_type text, entity_id uuid, actor_user_id uuid, previous_state text, new_state text, reason text, payload jsonb)` | invoker | - | - | - | 0 | yes |
 | `effective_permissions` | p_user_id uuid | `TABLE(permission_key text, capability_group text, action_kind text, from_role boolean, user_grant boolean, user_deny boolean, plan_allows boolean, effective boolean)` | invoker | inline has_permission check | - | - | 0 | yes |
 | `end_user_branch` | p_assignment_id uuid | `void` | invoker | MANAGE_USERS | - | user_branch_assignments | 2 | yes |
@@ -108,12 +108,13 @@ call it -- see section 6 for what that does and does not establish.
 | `lead_timeline` | p_lead_id uuid | `TABLE(seq bigint, occurred_at timestamp with time zone, event_type_code text, entity_type text, entity_id uuid, actor_user_id uuid, previous_state text, new_state text, reason text, payload jsonb)` | invoker | - | - | - | 0 | yes |
 | `link_internal_supplier` | p_booking_item_id uuid, p_provider_branch_id uuid, p_provider_department_id uuid, p_rea... | `uuid` | invoker | ASSIGN_SUPPLIER | internal_supplier_links | - | 5 | yes |
 | `link_passenger_to_booking_item` | p_booking_item_id uuid, p_passenger_id uuid, p_selling_amount_override numeric, p_cost_... | `uuid` | invoker | CREATE_BOOKING_ITEM | booking_item_passengers | - | 7 | yes |
-| `merge_customer_identity` | p_source_customer_id uuid, p_target_customer_id uuid, p_reason text | `uuid` | invoker | MERGE_CUSTOMER_IDENTITY | customer_identity_merges | customer_contact_methods, customers | 9 | yes |
+| `merge_customer_identity` | p_source_customer_id uuid, p_target_customer_id uuid, p_reason text | `uuid` | invoker | MERGE_CUSTOMER_IDENTITY | customer_identity_merges | customer_contact_methods, customers | 10 | yes |
 | `my_memberships` |  | `TABLE(membership_id uuid, tenant_id uuid, tenant_name text, is_active boolean)` | invoker | - | - | - | 0 | yes |
 | `my_trusted_devices` |  | `TABLE(id uuid, device_identifier text, status_code text, first_seen_at timestamp with time zone, last_seen_at timestamp with time zone, verified_at timestamp with time zone, revoked_at timestamp with time zone)` | invoker | - | - | - | 0 | yes |
 | `reassign_booking_item` | p_booking_item_id uuid, p_reason text, p_owner_user_id uuid, p_sales_owner_user_id uuid... | `void` | invoker | - | - | booking_items | 5 | yes |
+| `reassign_customer_branch` | p_customer_id uuid, p_branch_id uuid | `void` | invoker | VIEW_ALL_BRANCHES | - | customers | 3 | yes |
 | `reassign_lead` | p_lead_id uuid, p_assignee_user_id uuid, p_reason text | `uuid` | invoker | REASSIGN_LEAD | lead_assignments | lead_assignments, leads | 6 | yes |
-| `record_customer_consent` | p_customer_id uuid, p_purpose_code text, p_consent_status_code text, p_channel_code tex... | `uuid` | invoker | CREATE_CUSTOMER | customer_consents | - | 3 | yes |
+| `record_customer_consent` | p_customer_id uuid, p_purpose_code text, p_consent_status_code text, p_channel_code tex... | `uuid` | invoker | CREATE_CUSTOMER | customer_consents | - | 4 | yes |
 | `record_lead_interaction` | p_lead_id uuid, p_interaction_type_code text, p_summary text, p_metadata jsonb, p_idemp... | `uuid` | invoker | inline has_permission check | lead_interactions | leads | 5 | yes |
 | `record_offline_conversion` | p_conversion_event_type_code text, p_lead_id uuid, p_booking_id uuid, p_booking_item_id... | `uuid` | invoker | MANAGE_MARKETING_CAMPAIGN | offline_conversions | - | 6 | yes |
 | `record_payment` | p_invoice_id uuid, p_amount numeric, p_payment_method_code text, p_paid_at timestamp wi... | `uuid` | invoker | RECORD_PAYMENT | payment_allocations, payments | - | 7 | yes |
@@ -124,6 +125,7 @@ call it -- see section 6 for what that does and does not establish.
 | `remove_customer_tag` | p_customer_id uuid, p_tag_code text | `void` | invoker | CREATE_CUSTOMER | - | customer_tags | 2 | yes |
 | `remove_lead_tag` | p_lead_id uuid, p_tag_code text | `void` | invoker | assigned handler or ASSIGN_LEAD (TRANS-2) | - | lead_tags | 2 | yes |
 | `request_finance_approval` | p_booking_item_id uuid, p_reason text | `uuid` | invoker | CREATE_BOOKING_ITEM | approval_requests | booking_items | 5 | yes |
+| `request_user_security_action` | p_user_id uuid, p_action text | `uuid` | invoker | MANAGE_USERS | - | users | 7 | yes |
 | `review_finance_approval` | p_approval_request_id uuid, p_decision text, p_reason text | `text` | invoker | APPROVE_FINANCE or CREATE_BOOKING_ITEM | - | approval_requests, booking_items | 6 | yes |
 | `revoke_trusted_device` | p_device_id uuid | `void` | invoker | - | - | trusted_devices | 2 | yes |
 | `revoke_user_permission` | p_grant_id uuid | `void` | invoker | MANAGE_PERMISSIONS | - | user_permission_grants | 2 | yes |
@@ -147,7 +149,7 @@ call it -- see section 6 for what that does and does not establish.
 | `withdraw_finance_approval` | p_booking_item_id uuid, p_reason text | `void` | invoker | - | - | approval_requests, booking_items | 4 | yes |
 | `workspace_dashboard` | p_sales_since timestamp with time zone, p_activity_since date | `TABLE(section text, code text, day date, item_count bigint, mine_count bigint, amount numeric)` | invoker | - | - | - | 0 | yes |
 
-**95 RPC endpoints executable by `authenticated`; 95 exercised over HTTP by a suite.**
+**97 RPC endpoints executable by `authenticated`; 97 exercised over HTTP by a suite.**
 
 ## 3. Reporting views
 

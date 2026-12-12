@@ -332,6 +332,53 @@ $rival = @(Val $r)
 Check "the rival agency's owner sees no sale of this agency" (($r.StatusCode -eq 200) -and @($rival | Where-Object { $_.section -eq 'sale' }).Count -eq 0) "$($r.StatusCode) $($r.Content)"
 
 # =============================================================================================
+# 19c. ACCOUNT CONTROL AND BRANCH CUSTOMERS (SPEC-356). The owner suspends, restores and resets
+#      the employee's account over HTTP and gets back the sign-in identity the Edge Function acts
+#      on; the employee, the owner on themselves and the rival agency are refused. A customer moves
+#      between branches only by a company-wide manager, and the move really hides the customer
+#      from a branch employee outside the new branch.
+# =============================================================================================
+Write-Host "`n-- account control and branch customers --"
+$AA04 = '0a710000-0000-0000-0000-00000000aa04'
+$r = Rpc $jwtOwner 'request_user_security_action' @{ p_user_id = $AA04; p_action = 'suspend' }
+$off = (Psql "select is_active from public.users where id = '$AA04';").Trim()
+Check "the owner suspends the employee over HTTP and gets their sign-in identity" (($r.StatusCode -eq 200) -and ((Val $r) -eq $AU_EMP) -and $off -eq 'f') "$($r.StatusCode) is_active=$off $($r.Content)"
+$r = Rpc $jwtOwner 'request_user_security_action' @{ p_user_id = $AA04; p_action = 'unsuspend' }
+$on = (Psql "select is_active from public.users where id = '$AA04';").Trim()
+Check "...and restores them" (($r.StatusCode -eq 200) -and $on -eq 't') "$($r.StatusCode) is_active=$on $($r.Content)"
+$r = Rpc $jwtOwner 'request_user_security_action' @{ p_user_id = $AA04; p_action = 'reset_mfa' }
+$ev = (Psql "select count(*) from public.events where tenant_id = '$TA' and event_type_code = 'totp_reset' and severity_code = 'security' and entity_id = '$AA04';").Trim()
+Check "the owner resets the employee's TOTP; a security event records it" (($r.StatusCode -eq 200) -and $ev -eq '1') "$($r.StatusCode) events=$ev $($r.Content)"
+$r = Rpc $jwtEmp 'request_user_security_action' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa03'; p_action = 'suspend' }
+$on = (Psql "select is_active from public.users where id = '0a710000-0000-0000-0000-00000000aa03';").Trim()
+Check "the employee cannot suspend the owner" (($r.StatusCode -ge 400) -and $on -eq 't') "$($r.StatusCode) is_active=$on $($r.Content)"
+$r = Rpc $jwtOwner 'request_user_security_action' @{ p_user_id = '0a710000-0000-0000-0000-00000000aa03'; p_action = 'reset_password' }
+Check "...nor does the owner act on their own account here" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtOther 'request_user_security_action' @{ p_user_id = $AA04; p_action = 'suspend' }
+$on = (Psql "select is_active from public.users where id = '$AA04';").Trim()
+Check "the rival agency's owner cannot suspend this agency's employee" (($r.StatusCode -ge 400) -and $on -eq 't') "$($r.StatusCode) is_active=$on $($r.Content)"
+$r = Rpc $jwtOwner 'request_user_security_action' @{ p_user_id = $AA04; p_action = 'delete' }
+Check "an unknown account action is refused" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+
+# A second branch of the same agency, established as postgres like the fixture above.
+$ALEX = '0a710000-0000-0000-0000-00000000aa05'
+Psql "insert into public.branches (id, tenant_id, name, slug) values ('$ALEX','$TA','Alexandria','journey-alexandria');" | Out-Null
+$r = Rpc $jwtEmp 'reassign_customer_branch' @{ p_customer_id = $customerId; p_branch_id = $ALEX }
+$br = (Psql "select branch_id from public.customers where id = '$customerId';").Trim()
+Check "the employee cannot move their customer to another branch" (($r.StatusCode -ge 400) -and $br -eq '0a710000-0000-0000-0000-00000000aa01') "$($r.StatusCode) branch=$br $($r.Content)"
+$r = Rpc $jwtOther 'reassign_customer_branch' @{ p_customer_id = $customerId; p_branch_id = $ALEX }
+Check "...nor can the rival agency's owner" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtOwner 'reassign_customer_branch' @{ p_customer_id = $customerId; p_branch_id = $ALEX }
+$br = (Psql "select branch_id from public.customers where id = '$customerId';").Trim()
+$ev = (Psql "select count(*) from public.events where tenant_id = '$TA' and event_type_code = 'customer_branch_reassigned' and entity_id = '$customerId';").Trim()
+Check "the owner moves the customer to Alexandria over HTTP; an event records it" (($r.StatusCode -lt 300) -and $br -eq $ALEX -and $ev -eq '1') "$($r.StatusCode) branch=$br events=$ev $($r.Content)"
+$r = Get-Rest $jwtEmp "customers?select=id&id=eq.$customerId"
+Check "...and the Cairo employee no longer sees that customer" (($r.StatusCode -eq 200) -and @(Val $r).Count -eq 0) "$($r.StatusCode) $($r.Content)"
+$r = Rpc $jwtOwner 'reassign_customer_branch' @{ p_customer_id = $customerId; p_branch_id = '0a710000-0000-0000-0000-00000000aa01' }
+$r2 = Get-Rest $jwtEmp "customers?select=id&id=eq.$customerId"
+Check "moved back to Cairo, the employee sees it again" (($r.StatusCode -lt 300) -and ($r2.StatusCode -eq 200) -and @(Val $r2).Count -eq 1) "$($r.StatusCode)/$($r2.StatusCode) $($r2.Content)"
+
+# =============================================================================================
 # 20-22. ISOLATION. A rival agency's owner -- a fully privileged user in ANOTHER tenant.
 # =============================================================================================
 Write-Host "`n-- isolation --"

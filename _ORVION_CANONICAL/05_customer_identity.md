@@ -36,6 +36,12 @@ Detailed event content from another branch is not shown by default.
 
 Coordination between branches may happen manually outside the system after the summary is seen.
 
+Amended by SPEC-356 (owner instruction 2026-12-08: each branch is completely independent; only the company manager
+sees both). A customer belongs to one branch, and only a holder of `VIEW_ALL_BRANCHES` sees customers, and this
+summary, across branches. A branch employee meets another branch's customer only as the refusal of a duplicate
+primary phone, which reveals existence and nothing else (tracked to the G24 review). See canon 28 §Account Control
+and Branch Customers.
+
 ---
 
 # Person And Company Customer Types

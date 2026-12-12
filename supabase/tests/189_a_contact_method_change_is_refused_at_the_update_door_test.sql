@@ -89,7 +89,10 @@ select throws_ok(
 select throws_ok(
   $$update public.customer_contact_methods set customer_id = 'c1890000-0000-0000-0000-0000000000c2'
      where id = 'c1890000-0000-0000-0000-0000000000e3'$$,
-  '23503', null,
+  -- SPEC-356: the row policy now admits a child row only when its customer is one the caller sees
+  -- (branch-owned customers, G26), so the refusal comes from RLS before the tenant-qualified FK
+  -- (Test 14 still pins that FK). Still refused; the earlier, stronger control speaks first.
+  '42501', 'new row violates row-level security policy for table "customer_contact_methods"',
   'TENANT: a contact method cannot be moved onto another tenant''s customer'
 );
 

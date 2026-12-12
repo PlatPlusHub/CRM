@@ -34,8 +34,9 @@ from (values ('a2190000-0000-0000-0000-000000000011'::uuid,'employee'),
              ('a2190000-0000-0000-0000-000000000012'::uuid,'trainee'),
              ('a2190000-0000-0000-0000-000000000013'::uuid,'employee')) v(u,code)
 join public.roles r on r.code=v.code;
-insert into public.customers(id,tenant_id,customer_type_code,full_name,primary_phone) values
-  ('a2190000-0000-0000-0000-0000000000c1','a2190000-0000-0000-0000-000000000001','person','CHAT1 Customer','+201000021900');
+-- SPEC-356 (G26): a customer belongs to one branch; this one is owned by the branch of the users under test.
+insert into public.customers(id,tenant_id,customer_type_code,full_name,primary_phone,branch_id) values
+  ('a2190000-0000-0000-0000-0000000000c1','a2190000-0000-0000-0000-000000000001','person','CHAT1 Customer','+201000021900','a2190000-0000-0000-0000-000000000002');
 
 select set_config('request.jwt.claims','{"sub":"a2190000-0000-0000-0000-0000000000a1"}',true);
 set local role authenticated;

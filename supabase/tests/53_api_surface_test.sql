@@ -150,6 +150,13 @@ insert into _expected_endpoints (name) values
 insert into _expected_endpoints (name) values
     ('team_sales_performance'),
     ('workspace_dashboard');
+-- SPEC-356 (2026-12-11): account control down the org chart and branch-owned customers (G25/G26).
+-- Both wrappers are SECURITY INVOKER over app functions that authorize the caller: the security door
+-- (suspend, restore, password and TOTP reset requests) checks MANAGE_USERS and the caller's reach over
+-- the target and rate-limits itself; the reassignment needs company-wide read and EDIT_CUSTOMER.
+insert into _expected_endpoints (name) values
+    ('reassign_customer_branch'),
+    ('request_user_security_action');
 
 -- =============================================================================================
 -- 1-3. THE EXPOSED SET IS EXACTLY THE CLASSIFIED SET.
@@ -171,11 +178,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  99,
+  101,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 99 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 101 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

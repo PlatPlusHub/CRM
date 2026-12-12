@@ -22,7 +22,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(25);
+select plan(26);
 
 -- ---------------------------------------------------------------------------------------------
 -- Fixture, built as postgres before any role switch.
@@ -93,8 +93,9 @@ from (values
 ) as v(uid, role_code, scope, branch)
 join public.roles r on r.code = v.role_code;
 
-insert into public.customers (id, tenant_id, customer_type_code, full_name, primary_phone) values
-  ('21000000-0000-0000-0000-0000000000d1','21000000-0000-0000-0000-000000000001','person','Shared Customer','+201005551234');
+-- SPEC-356 (G26): a customer belongs to one branch; this one is owned by the branch of the users under test.
+insert into public.customers(id, tenant_id, customer_type_code, full_name, primary_phone,branch_id) values
+  ('21000000-0000-0000-0000-0000000000d1','21000000-0000-0000-0000-000000000001','person','Shared Customer','+201005551234','21000000-0000-0000-0000-00000000000a');
 
 -- One lead per branch. Alice owns Cairo's; Dave owns Alexandria's.
 -- Neither user column is set at creation: SPEC-140 makes assignment an act with a timeline, and
@@ -196,13 +197,18 @@ select set_config('request.jwt.claims', '{"sub":"21000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.leads), 0,
   'TRAINEE sees no leads at all -- no department permission, and none assigned to her');
 
--- Canon 05: the customer master is deliberately NOT branch-scoped, or a second branch could not find
--- a returning customer and would create the duplicate canon 05 forbids.
+-- SPEC-356 (G26, 2026-12-11): canon 05's tenant-visible customer master is superseded by the owner's
+-- live instruction that each branch is completely independent and only the company manager sees both
+-- (DEC-02; recorded in DECISION-SPEC-356). The customer belongs to Cairo, so Alexandria's DAVE no
+-- longer sees it, and the company-wide owner still does -- both directions, as this file requires.
 select set_config('request.jwt.claims', '{"sub":"21000000-0000-0000-0000-0000000000a4"}', true);
-select is((select count(*)::int from public.customers where id = '21000000-0000-0000-0000-0000000000d1'), 1,
-  'DAVE can see the shared customer master across branches (canon 05 cross-branch awareness)');
+select is((select count(*)::int from public.customers where id = '21000000-0000-0000-0000-0000000000d1'), 0,
+  'DAVE cannot see a Cairo customer -- each branch is independent (SPEC-356 G26, superseding canon 05)');
 select is((select count(*)::int from public.bookings), 0,
-  '...but not that customer''s bookings in the other branch -- "detailed event content from another branch is not shown"');
+  '...nor that customer''s bookings in the other branch -- "detailed event content from another branch is not shown"');
+select set_config('request.jwt.claims', '{"sub":"21000000-0000-0000-0000-0000000000a6"}', true);
+select is((select count(*)::int from public.customers where id = '21000000-0000-0000-0000-0000000000d1'), 1,
+  'BOSS, the company-wide owner, sees the Cairo customer that DAVE cannot');
 
 -- Finance is a separate axis from placement: Finn sits in no branch and must still reconcile.
 select set_config('request.jwt.claims', '{"sub":"21000000-0000-0000-0000-0000000000a8"}', true);

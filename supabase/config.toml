@@ -244,6 +244,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Password recovery (SPEC-356): the link carries token_hash to the app's /auth/confirm route,
+# which calls verifyOtp server-side; the reset is started only by the user-security Edge Function.
+[auth.email.template.recovery]
+subject = "Reset your ORVION password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

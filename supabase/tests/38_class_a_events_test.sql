@@ -40,8 +40,9 @@ insert into public.user_role_assignments (tenant_id, user_id, role_id, scope_typ
 select '38000000-0000-0000-0000-000000000001','38000000-0000-0000-0000-000000000012'::uuid, r.id,'tenant'
 from public.roles r where r.code='employee';
 
-insert into public.customers (id, tenant_id, customer_type_code, full_name, primary_phone) values
-  ('38000000-0000-0000-0000-0000000000d1','38000000-0000-0000-0000-000000000001','person','WP2 Customer','+201009991111');
+-- SPEC-356 (G26): a customer belongs to one branch; this one is owned by the branch of the users under test.
+insert into public.customers(id, tenant_id, customer_type_code, full_name, primary_phone,branch_id) values
+  ('38000000-0000-0000-0000-0000000000d1','38000000-0000-0000-0000-000000000001','person','WP2 Customer','+201009991111','38000000-0000-0000-0000-00000000000a');
 
 -- =============================================================================================
 -- 1-3. payment_allocation_created, through the REAL producer (app.record_payment), as Finance.

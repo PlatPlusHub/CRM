@@ -46,8 +46,9 @@ from (values ('a3570000-0000-0000-0000-000000000011'::uuid,'employee'),
              ('a3570000-0000-0000-0000-000000000013'::uuid,'employee'),
              ('a3570000-0000-0000-0000-000000000015'::uuid,'employee')) v(u,code)
 join public.roles r on r.code=v.code;
-insert into public.customers(id,tenant_id,customer_type_code,full_name,primary_phone) values
-  ('a3570000-0000-0000-0000-0000000000c1','a3570000-0000-0000-0000-000000000001','person','SR257 Customer','+201000025701');
+-- SPEC-356 (G26): a customer belongs to one branch; this one is owned by the branch of the users under test.
+insert into public.customers(id,tenant_id,customer_type_code,full_name,primary_phone,branch_id) values
+  ('a3570000-0000-0000-0000-0000000000c1','a3570000-0000-0000-0000-000000000001','person','SR257 Customer','+201000025701','a3570000-0000-0000-0000-000000000002');
 
 -- The employee: Main / Sales, CREATE_SERVICE_REQUEST and RESOLVE_SERVICE_REQUEST, no ARCHIVE_RECORD.
 select set_config('request.jwt.claims','{"sub":"a3570000-0000-0000-0000-0000000000a1"}',true);
