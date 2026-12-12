@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -3005,47 +3005,47 @@ Post-Implementation Proof Obligation: All of the following must hold:
 
 ## Acceptance Criteria
 
-- [ ] The G19/G26 migration exists exactly. `check: blob supabase/migrations/20261209100000_account_control_and_branch_customers.sql 890bba02bf02291768805faac2ecb693146af9a8`
-- [ ] The account control test exists exactly. `check: blob supabase/tests/209_account_control_follows_the_org_chart_test.sql a876f936222a1c17c0715b7eb913e11b0f7e33ac`
-- [ ] The branch customers test exists exactly. `check: blob supabase/tests/210_customers_stay_inside_their_branch_test.sql cd5d96321641d9489cddaffade1e7535950db34d`
-- [ ] The account security Edge Function exists exactly. `check: blob supabase/functions/user-security/index.ts 0aa465f6125f2594a8df556955815937c70decde`
-- [ ] The recovery email template exists exactly. `check: blob supabase/templates/recovery.html 5304b46e5a06267035e3213861c10e106649dae9`
-- [ ] The local stack configuration carries the recovery template block. `check: blob supabase/config.toml 7ef6d29abb2c396805e9cc617bfb25f5870cce07`
-- [ ] The conversation parity test follows branch customers. `check: blob supabase/tests/125_conversation_creation_parity_test.sql 6ee3f17188f69d1846affbf00ae1f3e3ee820f45`
-- [ ] The service request test follows branch customers. `check: blob supabase/tests/149_a_service_request_begins_requested_under_its_creator_test.sql 5168e0f26252b33673ddff8937d6ee422689d97e`
-- [ ] The complaint test follows branch customers. `check: blob supabase/tests/154_a_complaint_begins_new_under_its_creator_test.sql 9cd0cf8c0b3650cc32eb797f54f74daa848fb7ae`
-- [ ] The class A events test follows branch customers. `check: blob supabase/tests/38_class_a_events_test.sql 3170c26f6259385a925926fbe0b5ca7e16cb080a`
-- [ ] The consent audit test follows branch customers. `check: blob supabase/tests/163_the_consent_record_audit_test.sql bb4d9a46d7f930345acde2c1a6519128ac675005`
-- [ ] The ceiling inventory test counts the new event. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 2c5a36bdfd614b98d063c081f8162a39df702bd1`
-- [ ] The contact method test follows the branch child-row policy. `check: blob supabase/tests/189_a_contact_method_change_is_refused_at_the_update_door_test.sql 4de61faecb62c9936f388e4ebdb02ec57f532a36`
-- [ ] The admin write bounds test follows the chart. `check: blob supabase/tests/204_admin_writes_are_bounded_by_the_callers_authority_test.sql 903a938a6286ede9d79fe2a7e4121314a622fd75`
-- [ ] The admin RPC test follows the chart. `check: blob supabase/tests/205_admin_rpcs_change_identity_records_within_authority_test.sql aca3f04d59c4b561800eb45a5d3dfea42eaf8d41`
-- [ ] The read scope model test has branch customers. `check: blob supabase/tests/21_read_scope_model_test.sql bd3d779281229a35782c0dbc7eb52d5545aa5f72`
-- [ ] The event visibility test follows the owning branch. `check: blob supabase/tests/27_event_visibility_test.sql e8e361b0ed06a0e055b81f516496c696934c7f85`
-- [ ] The API surface test counts the new endpoints. `check: blob supabase/tests/53_api_surface_test.sql f7680dd9e592927de643753a62010210f540a3c1`
-- [ ] The HTTP end-to-end check covers the door and branch customers. `check: blob scripts/verify_api_end_to_end.ps1 a771c976517df0f50b3333ce4b139bb0939206ef`
-- [ ] The database types are regenerated. `check: blob apps/web/src/lib/database.types.ts 04ac00ded6dd7e711ac2b88fe2e5609382a3abac`
-- [ ] The generated API contract is regenerated. `check: blob reports/master/MASTER_API_CONTRACT.md 2eee86472396361f7dfa06ced85ff22ed1a4f0e9`
-- [ ] The plan records the dated header. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 8e9932a24d9e9db6c7ce07f76bc1a46db5c76f8d`
-- [ ] The gap register records USR-6 and BRANCH-3. `check: blob reports/master/MASTER_GAP_REGISTER.md dfd63be4aaf6f52a62bbd6aa7ff44b7d52a66844`
-- [ ] The disposition records the changed rows. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 1305a1ad93619350516d9193295140a011f1c349`
-- [ ] The permissions matrix canon names account control and branch customers. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 4cf0f2dd4e1723c58699dd4b6d51158f1f44f794`
-- [ ] The customer identity canon records the branch amendment. `check: blob _ORVION_CANONICAL/05_customer_identity.md dc969a07a62a7d86fecebe336667dde6858b856e`
-- [ ] The DATABASE smoke pins the two new event types. `check: blob scripts/verify_database.sql 1c81bab12d36d707e3ec9ff270cd0b2a41e3bbab`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The root package manifest is unchanged. `check: same package.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **210 files / 4321 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree, and the `user-security` Edge Function is deployed; USR-6 and BRANCH-3 are closed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest 76 of 76, Knip, build, 122 end-to-end runs with zero axe violations against the local stack, and 74 HTTP checks) pass in the native Finish; nothing is deployed beyond the one approved migration and the one Edge Function.
+- [x] The G19/G26 migration exists exactly. `check: blob supabase/migrations/20261209100000_account_control_and_branch_customers.sql 890bba02bf02291768805faac2ecb693146af9a8`
+- [x] The account control test exists exactly. `check: blob supabase/tests/209_account_control_follows_the_org_chart_test.sql a876f936222a1c17c0715b7eb913e11b0f7e33ac`
+- [x] The branch customers test exists exactly. `check: blob supabase/tests/210_customers_stay_inside_their_branch_test.sql cd5d96321641d9489cddaffade1e7535950db34d`
+- [x] The account security Edge Function exists exactly. `check: blob supabase/functions/user-security/index.ts 0aa465f6125f2594a8df556955815937c70decde`
+- [x] The recovery email template exists exactly. `check: blob supabase/templates/recovery.html 5304b46e5a06267035e3213861c10e106649dae9`
+- [x] The local stack configuration carries the recovery template block. `check: blob supabase/config.toml 7ef6d29abb2c396805e9cc617bfb25f5870cce07`
+- [x] The conversation parity test follows branch customers. `check: blob supabase/tests/125_conversation_creation_parity_test.sql 6ee3f17188f69d1846affbf00ae1f3e3ee820f45`
+- [x] The service request test follows branch customers. `check: blob supabase/tests/149_a_service_request_begins_requested_under_its_creator_test.sql 5168e0f26252b33673ddff8937d6ee422689d97e`
+- [x] The complaint test follows branch customers. `check: blob supabase/tests/154_a_complaint_begins_new_under_its_creator_test.sql 9cd0cf8c0b3650cc32eb797f54f74daa848fb7ae`
+- [x] The class A events test follows branch customers. `check: blob supabase/tests/38_class_a_events_test.sql 3170c26f6259385a925926fbe0b5ca7e16cb080a`
+- [x] The consent audit test follows branch customers. `check: blob supabase/tests/163_the_consent_record_audit_test.sql bb4d9a46d7f930345acde2c1a6519128ac675005`
+- [x] The ceiling inventory test counts the new event. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 2c5a36bdfd614b98d063c081f8162a39df702bd1`
+- [x] The contact method test follows the branch child-row policy. `check: blob supabase/tests/189_a_contact_method_change_is_refused_at_the_update_door_test.sql 4de61faecb62c9936f388e4ebdb02ec57f532a36`
+- [x] The admin write bounds test follows the chart. `check: blob supabase/tests/204_admin_writes_are_bounded_by_the_callers_authority_test.sql 903a938a6286ede9d79fe2a7e4121314a622fd75`
+- [x] The admin RPC test follows the chart. `check: blob supabase/tests/205_admin_rpcs_change_identity_records_within_authority_test.sql aca3f04d59c4b561800eb45a5d3dfea42eaf8d41`
+- [x] The read scope model test has branch customers. `check: blob supabase/tests/21_read_scope_model_test.sql bd3d779281229a35782c0dbc7eb52d5545aa5f72`
+- [x] The event visibility test follows the owning branch. `check: blob supabase/tests/27_event_visibility_test.sql e8e361b0ed06a0e055b81f516496c696934c7f85`
+- [x] The API surface test counts the new endpoints. `check: blob supabase/tests/53_api_surface_test.sql f7680dd9e592927de643753a62010210f540a3c1`
+- [x] The HTTP end-to-end check covers the door and branch customers. `check: blob scripts/verify_api_end_to_end.ps1 a771c976517df0f50b3333ce4b139bb0939206ef`
+- [x] The database types are regenerated. `check: blob apps/web/src/lib/database.types.ts 04ac00ded6dd7e711ac2b88fe2e5609382a3abac`
+- [x] The generated API contract is regenerated. `check: blob reports/master/MASTER_API_CONTRACT.md 2eee86472396361f7dfa06ced85ff22ed1a4f0e9`
+- [x] The plan records the dated header. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 8e9932a24d9e9db6c7ce07f76bc1a46db5c76f8d`
+- [x] The gap register records USR-6 and BRANCH-3. `check: blob reports/master/MASTER_GAP_REGISTER.md dfd63be4aaf6f52a62bbd6aa7ff44b7d52a66844`
+- [x] The disposition records the changed rows. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 1305a1ad93619350516d9193295140a011f1c349`
+- [x] The permissions matrix canon names account control and branch customers. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 4cf0f2dd4e1723c58699dd4b6d51158f1f44f794`
+- [x] The customer identity canon records the branch amendment. `check: blob _ORVION_CANONICAL/05_customer_identity.md dc969a07a62a7d86fecebe336667dde6858b856e`
+- [x] The DATABASE smoke pins the two new event types. `check: blob scripts/verify_database.sql 1c81bab12d36d707e3ec9ff270cd0b2a41e3bbab`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The root package manifest is unchanged. `check: same package.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @3312fcf5077fd5e68d25e136c302798f26fc31a7`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **210 files / 4321 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree, and the `user-security` Edge Function is deployed; USR-6 and BRANCH-3 are closed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks (install, lint, type check, Vitest 76 of 76, Knip, build, 122 end-to-end runs with zero axe violations against the local stack, and 74 HTTP checks) pass in the native Finish; nothing is deployed beyond the one approved migration and the one Edge Function.
 
 ## Execution Log
 
@@ -3103,12 +3103,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 22232FDC3217AA50B05EE723BB84B769BF9B8B45A84C6DDB0B00D7FF00762169, allocated blob b6427f7dbc158f5d181cd9dea3dbaaac4d0dc4f6, the 28 literal outputs (the migration, the user-security Edge Function, the recovery email template and its config block, the two new and twelve updated pgTAP tests, the database smoke, the HTTP check, the regenerated database types and API contract, the three master registers, canon 05 and 28 and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 12 unchanged files and the declared scope verified; the migration applied once and the Edge Function deployed to Platinum Primary under the recorded Gate 2 with its ledger evidence; the five guards, the API end-to-end check and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt a356315a7390c0938f54b2c3bc035d35bf2e2326a9b6a6a251f5b4a571438426, finishHead 3fad1cab3d8462cb23f802a3afcff3934283f9d9, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt a356315a7390c0938f54b2c3bc035d35bf2e2326a9b6a6a251f5b4a571438426 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity, the deployed Edge Function and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity, the deployed Edge Function and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
