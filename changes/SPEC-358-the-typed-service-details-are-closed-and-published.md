@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -184,36 +184,36 @@ Irreversible Action Step: NONE
 4. **Verify and release through the native lifecycle.** Run the native repository guard in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no Primary write, no `supabase config push`, no secret or key, and no deployment. Set `Last Completed: **SPEC-358: The typed service details are closed and published.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] `supabase/migrations/20261210100000_typed_service_details.sql` keeps its delivered blob. `check: blob supabase/migrations/20261210100000_typed_service_details.sql 9c913f77845da132b6bbd2be4a0a635b73330a80`
-- [ ] `supabase/tests/211_typed_service_details_hold_at_the_door_test.sql` keeps its delivered blob. `check: blob supabase/tests/211_typed_service_details_hold_at_the_door_test.sql f14266b5485f045724e0e553cfb0d8ea1e97d579`
-- [ ] `supabase/tests/10_grant_model_test.sql` keeps its delivered blob. `check: blob supabase/tests/10_grant_model_test.sql bb53228b33282c019860d7488a2c322a95058e14`
-- [ ] `supabase/tests/102_financial_account_identity_and_definer_surface_test.sql` keeps its delivered blob. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 6467541b893cec9d874261ba2096a4e6a3b1423e`
-- [ ] `supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql` keeps its delivered blob. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql ebf3b3ec51ce6068f1e7f938763b24b35ad2abdf`
-- [ ] `scripts/verify_database.sql` keeps its delivered blob. `check: blob scripts/verify_database.sql c485ef5da8026d92a67fc377e82651590ff6be20`
-- [ ] `scripts/verify_api_end_to_end.ps1` keeps its delivered blob. `check: blob scripts/verify_api_end_to_end.ps1 faa8444a995a20baefd268fbee4186b48fc84e26`
-- [ ] `apps/web/src/lib/database.types.ts` keeps its delivered blob. `check: blob apps/web/src/lib/database.types.ts 71f77c2e6832debeb1035495c5636bde83a65830`
-- [ ] `reports/master/MASTER_API_CONTRACT.md` keeps its delivered blob. `check: blob reports/master/MASTER_API_CONTRACT.md e4e5aeee3e221aa3b23b77e8f4795e3fa04f727d`
-- [ ] `reports/master/MASTER_GAP_REGISTER.md` keeps its delivered blob. `check: blob reports/master/MASTER_GAP_REGISTER.md 22a1856c72bd77029bbdee592c60c67db3a5e418`
-- [ ] `reports/master/MASTER_SURFACE_DISPOSITION.md` keeps its delivered blob. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md a3b41198578d966b93ca387d220c812ecbf9711e`
-- [ ] `reports/master/MASTER_DOMAIN_CATALOG.md` keeps its delivered blob. `check: blob reports/master/MASTER_DOMAIN_CATALOG.md 439490869b0ada7895e5a61e286ece5ce2b496dd`
-- [ ] `_ORVION_CANONICAL/25_catalog_registry.md` keeps its delivered blob. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 8de65a0c1908b2d2169bcb94fc31e61aa69650e4`
-- [ ] `_ORVION_CANONICAL/28_permissions_matrix.md` keeps its delivered blob. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 9f9d5dc1e98d8b8f3cda71fb07f49b906d8ec7da`
-- [ ] `reports/evidence/primary-ledger-evidence.json` keeps its delivered blob. `check: blob reports/evidence/primary-ledger-evidence.json f2540ed656ec8c259dcf6639611f08cd86286941`
-- [ ] The execution plan records SPEC-358. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 3356e9d800ac750a39fa397209d2b0c20898ffeb`
-- [ ] SPEC-357 stays Cancelled. `check: has changes/SPEC-357-a-booking-item-carries-its-service-details.md "[x] Cancelled"`
-- [ ] `GOVERNANCE.md` is unchanged from the baseline. `check: same GOVERNANCE.md @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `package.json` is unchanged from the baseline. `check: same package.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `package-lock.json` is unchanged from the baseline. `check: same package-lock.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `apps/web/package.json` is unchanged from the baseline. `check: same apps/web/package.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `apps/web/package-lock.json` is unchanged from the baseline. `check: same apps/web/package-lock.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `.github/workflows/web-ci.yml` is unchanged from the baseline. `check: same .github/workflows/web-ci.yml @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `.github/workflows/migration-ci.yml` is unchanged from the baseline. `check: same .github/workflows/migration-ci.yml @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `scripts/check_repository_consistency.ps1` is unchanged from the baseline. `check: same scripts/check_repository_consistency.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `scripts/check_agent_continuity.ps1` is unchanged from the baseline. `check: same scripts/check_agent_continuity.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `.github/workflows/repository-consistency.yml` is unchanged from the baseline. `check: same .github/workflows/repository-consistency.yml @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `scripts/readiness_population.ps1` is unchanged from the baseline. `check: same scripts/readiness_population.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] `scripts/test_cold_start_state_guard.ps1` is unchanged from the baseline. `check: same scripts/test_cold_start_state_guard.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
-- [ ] Only Write Scope paths changed; repository consistency is CLEAN and the native Finish passes; the manifest names SPEC-358 as Last Completed with no active change request.
+- [x] `supabase/migrations/20261210100000_typed_service_details.sql` keeps its delivered blob. `check: blob supabase/migrations/20261210100000_typed_service_details.sql 9c913f77845da132b6bbd2be4a0a635b73330a80`
+- [x] `supabase/tests/211_typed_service_details_hold_at_the_door_test.sql` keeps its delivered blob. `check: blob supabase/tests/211_typed_service_details_hold_at_the_door_test.sql f14266b5485f045724e0e553cfb0d8ea1e97d579`
+- [x] `supabase/tests/10_grant_model_test.sql` keeps its delivered blob. `check: blob supabase/tests/10_grant_model_test.sql bb53228b33282c019860d7488a2c322a95058e14`
+- [x] `supabase/tests/102_financial_account_identity_and_definer_surface_test.sql` keeps its delivered blob. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 6467541b893cec9d874261ba2096a4e6a3b1423e`
+- [x] `supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql` keeps its delivered blob. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql ebf3b3ec51ce6068f1e7f938763b24b35ad2abdf`
+- [x] `scripts/verify_database.sql` keeps its delivered blob. `check: blob scripts/verify_database.sql c485ef5da8026d92a67fc377e82651590ff6be20`
+- [x] `scripts/verify_api_end_to_end.ps1` keeps its delivered blob. `check: blob scripts/verify_api_end_to_end.ps1 faa8444a995a20baefd268fbee4186b48fc84e26`
+- [x] `apps/web/src/lib/database.types.ts` keeps its delivered blob. `check: blob apps/web/src/lib/database.types.ts 71f77c2e6832debeb1035495c5636bde83a65830`
+- [x] `reports/master/MASTER_API_CONTRACT.md` keeps its delivered blob. `check: blob reports/master/MASTER_API_CONTRACT.md e4e5aeee3e221aa3b23b77e8f4795e3fa04f727d`
+- [x] `reports/master/MASTER_GAP_REGISTER.md` keeps its delivered blob. `check: blob reports/master/MASTER_GAP_REGISTER.md 22a1856c72bd77029bbdee592c60c67db3a5e418`
+- [x] `reports/master/MASTER_SURFACE_DISPOSITION.md` keeps its delivered blob. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md a3b41198578d966b93ca387d220c812ecbf9711e`
+- [x] `reports/master/MASTER_DOMAIN_CATALOG.md` keeps its delivered blob. `check: blob reports/master/MASTER_DOMAIN_CATALOG.md 439490869b0ada7895e5a61e286ece5ce2b496dd`
+- [x] `_ORVION_CANONICAL/25_catalog_registry.md` keeps its delivered blob. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 8de65a0c1908b2d2169bcb94fc31e61aa69650e4`
+- [x] `_ORVION_CANONICAL/28_permissions_matrix.md` keeps its delivered blob. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 9f9d5dc1e98d8b8f3cda71fb07f49b906d8ec7da`
+- [x] `reports/evidence/primary-ledger-evidence.json` keeps its delivered blob. `check: blob reports/evidence/primary-ledger-evidence.json f2540ed656ec8c259dcf6639611f08cd86286941`
+- [x] The execution plan records SPEC-358. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 3356e9d800ac750a39fa397209d2b0c20898ffeb`
+- [x] SPEC-357 stays Cancelled. `check: has changes/SPEC-357-a-booking-item-carries-its-service-details.md "[x] Cancelled"`
+- [x] `GOVERNANCE.md` is unchanged from the baseline. `check: same GOVERNANCE.md @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `package.json` is unchanged from the baseline. `check: same package.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `package-lock.json` is unchanged from the baseline. `check: same package-lock.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `apps/web/package.json` is unchanged from the baseline. `check: same apps/web/package.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `apps/web/package-lock.json` is unchanged from the baseline. `check: same apps/web/package-lock.json @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `.github/workflows/web-ci.yml` is unchanged from the baseline. `check: same .github/workflows/web-ci.yml @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `.github/workflows/migration-ci.yml` is unchanged from the baseline. `check: same .github/workflows/migration-ci.yml @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `scripts/check_repository_consistency.ps1` is unchanged from the baseline. `check: same scripts/check_repository_consistency.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `scripts/check_agent_continuity.ps1` is unchanged from the baseline. `check: same scripts/check_agent_continuity.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `.github/workflows/repository-consistency.yml` is unchanged from the baseline. `check: same .github/workflows/repository-consistency.yml @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `scripts/readiness_population.ps1` is unchanged from the baseline. `check: same scripts/readiness_population.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] `scripts/test_cold_start_state_guard.ps1` is unchanged from the baseline. `check: same scripts/test_cold_start_state_guard.ps1 @376b24ae81cb1c7084ce6c2c00b054595e5f06e5`
+- [x] Only Write Scope paths changed; repository consistency is CLEAN and the native Finish passes; the manifest names SPEC-358 as Last Completed with no active change request.
 
 ## Execution Log
 
@@ -242,17 +242,20 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft B4D0BE9951EF7D337610241F0EF4DD900DC877E91ED57DC5B1625FBF4DB72722, allocated blob 923c7a9f1eae26701e22b328e32e9af0504ed575, the one literal output (reports/master/MASTER_EXECUTION_PLAN.md, its Git blob equal to the Draft's), regenerated discovery (ai-map.json, repository-index.md) and the manifest naming SPEC-358 as Last Completed, SPEC-357 read Cancelled, its fifteen delivered files at their delivered blobs, the 12 unchanged files and the declared scope verified; no migration and no Primary change; the native repository guard ran inside the timed, watched Finish. Before -Finish the stack was recreated by the project-local CLI (). This original root owns fresh receipt a8bf3abde9b11eceaefad9b2d1522b068432d57a2b682e90fae241f19c04b9b7, finishHead c2de673961a1a324d7d61b6f6dbb4aaab6f322b0, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt a8bf3abde9b11eceaefad9b2d1522b068432d57a2b682e90fae241f19c04b9b7 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the Implementation Steps exactly, or was correctly recorded as
+- [x] Every change matches the Implementation Steps exactly, or was correctly recorded as
       Already Applied per its verification check.
-- [ ] No file outside Write Scope was modified, created, or deleted.
-- [ ] No section was added, removed, or restructured outside the approved steps.
-- [ ] Every Acceptance Criteria item is confirmed true.
-- [ ] Any step that could not be resolved deterministically was reported, not guessed.
-- [ ] If this Change Request's Supersedes / Depends On section names another file, that file's
+- [x] No file outside Write Scope was modified, created, or deleted.
+- [x] No section was added, removed, or restructured outside the approved steps.
+- [x] Every Acceptance Criteria item is confirmed true.
+- [x] Any step that could not be resolved deterministically was reported, not guessed.
+- [x] If this Change Request's Supersedes / Depends On section names another file, that file's
       Status has been updated accordingly.
-- [ ] The repository is in a clean, releasable state.
+- [x] The repository is in a clean, releasable state.
 
 ## Notes
 
