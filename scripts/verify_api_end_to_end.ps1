@@ -415,6 +415,32 @@ $stamp = if ($segId) { (Psql "select is_active::text || ':' || (removed_at is no
 Check "...removal is a stamped flag: inactive, with when and by whom" (($r.StatusCode -lt 300) -and $stamp -eq 'false:true:true') "$($r.StatusCode) $stamp"
 
 # =============================================================================================
+# 19e. COMPANY ASSETS (SPEC-360). The owner records a digital asset with its cost and renewal dates;
+#      the asset lands in the owner's branch. The cost is read only through company_asset_register by a
+#      finance key: the employee of the same branch sees the asset with its cost masked and cannot ask
+#      the table for the cost column; the rival agency sees nothing; an end before the start is refused.
+# =============================================================================================
+Write-Host "`n-- company assets --"
+$caStart = (Get-Date).ToUniversalTime().Date.ToString('yyyy-MM-dd')
+$caEnd = (Get-Date).ToUniversalTime().Date.AddDays(365).ToString('yyyy-MM-dd')
+$r = Send-Rest $jwtOwner 'POST' 'company_assets?select=id,branch_id,asset_kind' @{ tenant_id = $TA; name = 'Booking engine licence'; asset_type = 'software'; asset_kind = 'digital'; status = 'active'; purchase_amount = 12000; currency_code = 'EGP'; starts_on = $caStart; ends_on = $caEnd }
+$caRow = if ($r.StatusCode -eq 201) { @($r.Content | ConvertFrom-Json)[0] } else { $null }
+Check "the owner records a digital asset over REST and it lands in the owner's branch" (($r.StatusCode -eq 201) -and $caRow.branch_id -eq '0a710000-0000-0000-0000-00000000aa01' -and $caRow.asset_kind -eq 'digital') "$($r.StatusCode) $($r.Content)"
+$caId = if ($caRow) { $caRow.id } else { '00000000-0000-0000-0000-000000000000' }
+$r = Get-Rest $jwtOwner "company_asset_register?select=purchase_amount,cost_permitted&id=eq.$caId"
+$own = @(Val $r)
+Check "...the owner reads its cost through the register" (($own.Count -eq 1) -and [decimal]$own[0].purchase_amount -eq 12000 -and $own[0].cost_permitted -eq $true) "$($r.StatusCode) $($r.Content)"
+$r = Get-Rest $jwtEmp "company_asset_register?select=name,purchase_amount,cost_permitted&id=eq.$caId"
+$emp = @(Val $r)
+Check "...the employee of the same branch sees the asset with its cost masked" (($emp.Count -eq 1) -and $null -eq $emp[0].purchase_amount -and $emp[0].cost_permitted -eq $false) "$($r.StatusCode) $($r.Content)"
+$r = Get-Rest $jwtEmp "company_assets?select=purchase_amount&id=eq.$caId"
+Check "...and cannot ask the table for the cost column" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+$r = Get-Rest $jwtOther "company_asset_register?select=id&id=eq.$caId"
+Check "...the rival agency sees none of it" (($r.StatusCode -eq 200) -and @(Val $r).Count -eq 0) "$($r.StatusCode) $($r.Content)"
+$r = Send-Rest $jwtOwner 'POST' 'company_assets?select=id' @{ tenant_id = $TA; name = 'Backwards term'; asset_type = 'software'; asset_kind = 'digital'; status = 'active'; starts_on = $caEnd; ends_on = $caStart }
+Check "...a renewal that ends before it starts is refused" ($r.StatusCode -ge 400) "$($r.StatusCode) $($r.Content)"
+
+# =============================================================================================
 # 20-22. ISOLATION. A rival agency's owner -- a fully privileged user in ANOTHER tenant.
 # =============================================================================================
 Write-Host "`n-- isolation --"

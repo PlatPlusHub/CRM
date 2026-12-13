@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -79,7 +79,7 @@ Founder Secondary, `supabase config push`, hosting, Edge Function secrets, spend
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -935,6 +935,27 @@ Post-Implementation Proof Obligation: All of the following must hold:
 ## Execution Log
 
 None.
+
+
+### 2026-12-13 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 167b89e6bb7de33cedbd53b8eb3914b58529b765 and every source anchor matched there; Draft allocated as 0310442 and approved as f438d2b with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `supabase/migrations/20261211100000_company_assets_kind_dates_branch_and_cost_privacy.sql` edited exactly as the step states; blob 518e315f8548005d8a8e1627bfa9d9d15e0b9d8d (172 insertions, 0 deletions (created)).
+- Step 3 Applied: `supabase/tests/212_company_asset_kind_branch_and_cost_privacy_test.sql` edited exactly as the step states; blob 80cece20e0834245bb87e3b60fb3c55a9c83e843 (192 insertions, 0 deletions (created)).
+- Step 4 Applied: `supabase/tests/103_company_asset_and_numeric_integrity_surface_test.sql` edited exactly as the step states; blob ceb8a19bd13e6ce132a9cb80bd0a7a7df4139560 (9 insertions, 4 deletions).
+- Step 5 Applied: `scripts/verify_api_end_to_end.ps1` edited exactly as the step states; blob e63d4cd5643ff236308402cdbd24975e918ba616 (26 insertions, 0 deletions).
+- Step 6 Applied: `apps/web/src/lib/database.types.ts` edited exactly as the step states; blob d324be4c459687978ad7fe40a629a1eb99184ac9 (35 insertions, 3 deletions).
+- Step 7 Applied: `reports/master/MASTER_API_CONTRACT.md` edited exactly as the step states; blob 0bd858ba7f0c7e8643e0d11bda1b36e694dd7b8f (1 insertions, 1 deletions).
+- Step 8 Applied: `reports/master/MASTER_EXECUTION_PLAN.md` edited exactly as the step states; blob 6d5e8e4e38a7b2b8889701c5616b295ac7ebc0eb (3 insertions, 1 deletions).
+- Step 9 Applied: `reports/master/MASTER_GAP_REGISTER.md` edited exactly as the step states; blob bd1923ef3d10560f108bbf48c5de5a21eb53a0da (4 insertions, 1 deletions).
+- Step 10 Applied: `reports/master/MASTER_SURFACE_DISPOSITION.md` edited exactly as the step states; blob 6d62cd72e25ddafaa3d440e11d3abda8ad79e4dd (4 insertions, 2 deletions).
+- Step 11 Applied: `_ORVION_CANONICAL/28_permissions_matrix.md` edited exactly as the step states; blob 1c5dce541ef22ed8ad9822a5ed0a227e23dda889 (1 insertions, 0 deletions).
+- Step 12 Applied: `_ORVION_CANONICAL/manifest.md` edited exactly as the step states (Draft Step 11, pre-deploy Live state, blob 99a31009641bb3806fa330293d4d72e229f75024); Draft Step 14 then replaced that Live state with the verified 287 state, committed blob 109b09e5ab516e763c2304d8f2c7063b16c5c12d (1 insertions, 1 deletions against the Approve commit).
+- Draft Step 12 Applied: native DATABASE readiness passed before owner repair A on files blob-identical to this implementation (pgTAP 212 files / 4400 assertions twice, Result PASS; native HTTP 86 passed, 0 failed; smoke ALL CHECKS PASSED at 87 tables and 82/686 catalog; DATABASE RUNTIME VERIFICATION PASSED) (Workbench spec360/runtime/original-readiness.log); local ledger 287 / 20261211100000 / 94dee697c31fbd5b531b56e6c71a8d09 MATCH, migration blob 518e315f8548005d8a8e1627bfa9d9d15e0b9d8d MATCH, generated API contract blob 0bd858ba7f0c7e8643e0d11bda1b36e694dd7b8f equals the tracked file and the Draft output (step12-local.log); local parity 287 recorded (original-local-parity-287.log, local-target-facts-287.json); Primary read-only preflight 286 / 20261210100000 / 1e81daf88bb06caab082c5bdfec2880f, the new company_assets columns, the three new app functions, the register view and the branch index absent, scoped rows 0, no scoped exclusive locks, no other client sessions, certified parity combined 1614f96ce9e76c83cc628f7d89b9ffcd (3602) equal to the SPEC-357 post-deploy (primary-preflight-step12.log); consistency guard reported only RECOVER-1 (original-implement-guard.log).
+- Draft Step 13 Applied: under the recorded delegated Gate 2 on the content-identical predecessor Draft SHA-256 75CA10A90C76F7202C16A76F02A9D1B060E7D1453FF5B1756A6FCE843836F40E, which differs from this Draft only by control bytes in prose lines 21-27 (GATE2-SPEC-360-DELEGATED.md and its owner-repair-A addendum; not repeated), 20261211100000 applied once to Platinum Primary vrvtsxexkiiiivlkdxzp (transmitted MD5 = file MD5 81a306f0b6064b011b7e5da5ed24a79f, 7779 bytes, gate2-transcription-md5.log; temporary connector version 20261213064651 renamed by the guarded block original-primary-rename.sql, guards passed); post-deploy ledger 287 / 20261211100000 / 94dee697c31fbd5b531b56e6c71a8d09, the target facts equal local-target-facts-287.json in every field but the row counts of Primary itself (0, equal to its pre-apply values), and all ten ACL parity surfaces plus combined 727a0950896544e88d28194b84099890 (3631) and functions 69dc81d7d932a81f6d5a9afb28360cc0 (420) equal the local 287 state; no Edge Function deployed, user-security and storage-executor unchanged at v1 (original-primary-postdeploy-read.log). Founder Secondary untouched.
+- Draft Step 14 Applied: `reports/evidence/primary-ledger-evidence.json` records the ordered 287-entry ledger read from Primary at 2026-12-13 06:51:46 UTC and re-read unchanged after owner repair A at 08:15:29 UTC at the rebuilt Approve commit (fingerprint 94dee697c31fbd5b531b56e6c71a8d09), function surface 69dc81d7d932a81f6d5a9afb28360cc0 (420) and structural surface 727a0950896544e88d28194b84099890 (3631), blob e9c51bade985c9ddbc592649e7d13aeff4946502 (11 insertions, 10 deletions); the manifest Live state carries the native fields and the suite count; check_primary_ledger RECOVER-1 CLEAN, parity evidence CLEAN, `generate-ai-map.ps1 -Check` exit 0, repository consistency CLEAN (original-step14.log); the change names only Write Scope paths. Fresh timed and watched Finish, Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

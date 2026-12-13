@@ -81,7 +81,8 @@ select lives_ok(
             'Hiace','vehicle','active', 300000.0000, 'EGP')$$,
   'POSITIVE CONTROL: a well-formed asset -- an amount WITH its currency -- is accepted');
 
-select is((select purchase_amount from public.company_assets where id='c3000000-0000-0000-0000-0000000000d1'),
+-- SPEC-360: purchase_amount is no longer a readable column; the cost is read through its masked reader.
+select is((select purchase_amount from app.company_asset_cost('c3000000-0000-0000-0000-0000000000d1')),
   300000.0000::numeric,
   '...and persisted with the amount it was given, so the refusals below are not a closed table');
 
@@ -291,13 +292,17 @@ select throws_ok(
 reset role;
 select set_config('request.jwt.claims', '', true);
 
+-- SPEC-360: exactly one door beside the table door, and it is named: the masked cost reader,
+-- a definer with an empty search_path. Any other function naming this table fails the pin.
 select is(
-  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  (select coalesce(array_agg(n.nspname || '.' || p.proname || ':' || p.prosecdef::text || ':'
+                             || coalesce(array_to_string(p.proconfig, ','), '') order by p.proname), '{}')
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('app','public','reporting')
       and p.prosrc like '%company_assets%'
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  0,
-  'PRIVILEGE: no function that names this table is EXECUTABLE by authenticated -- there is no definer door beside the table door');
+  array['app.company_asset_cost:true:search_path=""'],
+  'PRIVILEGE: the only function that names this table and is EXECUTABLE by authenticated is the masked cost reader (definer, empty search_path) -- no other door beside the table door');
 
 -- =============================================================================================
 -- 30. THE ALTERNATE DOOR THAT MATTERS MOST. A trigger or a policy can be bypassed by the table

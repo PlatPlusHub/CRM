@@ -779,17 +779,23 @@ isOneToOne: false
                   ]
                 },"company_assets": {
                   Row: {
-                    "asset_type": string,"created_at": string,"currency_code": string | null,"id": string,"name": string,"purchase_amount": number | null,"purchase_date": string | null,"status": string,"tenant_id": string,"updated_at": string
+                    "asset_kind": string,"asset_type": string,"branch_id": string | null,"created_at": string,"currency_code": string | null,"ends_on": string | null,"id": string,"name": string,"purchase_amount": number | null,"purchase_date": string | null,"starts_on": string | null,"status": string,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_type": string,"created_at"?: string,"currency_code"?: string | null,"id"?: string,"name": string,"purchase_amount"?: number | null,"purchase_date"?: string | null,"status": string,"tenant_id": string,"updated_at"?: string
+                    "asset_kind"?: string,"asset_type": string,"branch_id"?: string | null,"created_at"?: string,"currency_code"?: string | null,"ends_on"?: string | null,"id"?: string,"name": string,"purchase_amount"?: number | null,"purchase_date"?: string | null,"starts_on"?: string | null,"status": string,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "asset_type"?: string,"created_at"?: string,"currency_code"?: string | null,"id"?: string,"name"?: string,"purchase_amount"?: number | null,"purchase_date"?: string | null,"status"?: string,"tenant_id"?: string,"updated_at"?: string
+                    "asset_kind"?: string,"asset_type"?: string,"branch_id"?: string | null,"created_at"?: string,"currency_code"?: string | null,"ends_on"?: string | null,"id"?: string,"name"?: string,"purchase_amount"?: number | null,"purchase_date"?: string | null,"starts_on"?: string | null,"status"?: string,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "company_assets_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
       foreignKeyName: "company_assets_currency_code_fkey"
       columns: ["currency_code"]
 isOneToOne: false
@@ -3311,6 +3317,32 @@ isOneToOne: false
                   ComputedFields: never
                   Relationships: [
                     
+                  ]
+                },"company_asset_register": {
+                  Row: {
+                    "asset_kind": string,"asset_type": string,"branch_id": string | null,"cost_permitted": boolean | null,"created_at": string,"currency_code": string | null,"ends_on": string | null,"id": string,"name": string,"purchase_amount": number | null,"purchase_date": string | null,"starts_on": string | null,"status": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "company_assets_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "company_assets_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "company_assets_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"customer_outstanding": {
                   Row: {
