@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -1434,31 +1434,31 @@ Post-Implementation Proof Obligation: All of the following must hold:
 17. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 15. Set `Last Completed: **SPEC-361: Approvals, passengers and the ledger keep to their branch.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] The G24 migration exists exactly. `check: blob supabase/migrations/20261213100000_branch_scope_for_approvals_passengers_and_ledger.sql a49d95ddfc43b5fb8b725fd8c72bdb1a26e602fe`
-- [ ] The branch scope test exists exactly. `check: blob supabase/tests/213_g24_branch_scope_for_approvals_passengers_and_ledger_test.sql 7c223cd708047058b0860161aad7a11b4a43c028`
-- [ ] The training seed exists exactly. `check: blob apps/web/scripts/seed-training.mjs c088b52f503f7b60731d5380491b27e1c8c46424`
-- [ ] Test 102 keeps its guard assertion through the fixture role. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 47a5285d1243a01e3792d2e69fcacf5c406787a9`
-- [ ] Test 193 pins the new ledger read policy. `check: blob supabase/tests/193_structural_control_presence_test.sql cb63778447c7227de81667fa38af49cdbeed21fc`
-- [ ] The web package manifest carries the seed script line. `check: blob apps/web/package.json bcb810696b2cee0a86269ab1f83739a293653520`
-- [ ] The generated database types match. `check: blob apps/web/src/lib/database.types.ts 88e2d42279ec580d6ef33d9de327057bd1862351`
-- [ ] The generated API contract matches. `check: blob reports/master/MASTER_API_CONTRACT.md d7a68025cece43f633b9442cfa41f09c501dbde0`
-- [ ] The plan records SPEC-361. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 3b23679460b24dc465f0c7c5887504a1d01c017a`
-- [ ] BRANCH-4 is registered and fixed. `check: blob reports/master/MASTER_GAP_REGISTER.md 3c63df7ad47273a19df10e81f42ddca73419eeaf`
-- [ ] The five disposition rows are updated. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md ad53dc05303b03ad3357ce9cf224561afa0e1714`
-- [ ] The permissions matrix records the branch scope. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 67587bc457b7a1fd7e674397369daa0113ffa53c`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The root package manifest is unchanged. `check: same package.json @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **213 files / 4430 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; BRANCH-4 is fixed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] The G24 migration exists exactly. `check: blob supabase/migrations/20261213100000_branch_scope_for_approvals_passengers_and_ledger.sql a49d95ddfc43b5fb8b725fd8c72bdb1a26e602fe`
+- [x] The branch scope test exists exactly. `check: blob supabase/tests/213_g24_branch_scope_for_approvals_passengers_and_ledger_test.sql 7c223cd708047058b0860161aad7a11b4a43c028`
+- [x] The training seed exists exactly. `check: blob apps/web/scripts/seed-training.mjs c088b52f503f7b60731d5380491b27e1c8c46424`
+- [x] Test 102 keeps its guard assertion through the fixture role. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 47a5285d1243a01e3792d2e69fcacf5c406787a9`
+- [x] Test 193 pins the new ledger read policy. `check: blob supabase/tests/193_structural_control_presence_test.sql cb63778447c7227de81667fa38af49cdbeed21fc`
+- [x] The web package manifest carries the seed script line. `check: blob apps/web/package.json bcb810696b2cee0a86269ab1f83739a293653520`
+- [x] The generated database types match. `check: blob apps/web/src/lib/database.types.ts 88e2d42279ec580d6ef33d9de327057bd1862351`
+- [x] The generated API contract matches. `check: blob reports/master/MASTER_API_CONTRACT.md d7a68025cece43f633b9442cfa41f09c501dbde0`
+- [x] The plan records SPEC-361. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 3b23679460b24dc465f0c7c5887504a1d01c017a`
+- [x] BRANCH-4 is registered and fixed. `check: blob reports/master/MASTER_GAP_REGISTER.md 3c63df7ad47273a19df10e81f42ddca73419eeaf`
+- [x] The five disposition rows are updated. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md ad53dc05303b03ad3357ce9cf224561afa0e1714`
+- [x] The permissions matrix records the branch scope. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 67587bc457b7a1fd7e674397369daa0113ffa53c`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The root package manifest is unchanged. `check: same package.json @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @51277aa78d911bf616d9b091302464ae2da3c54a`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **213 files / 4430 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; BRANCH-4 is fixed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -1501,12 +1501,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 52C6AA737A9E73AEDDF817AE5DCA4F634F25690C9CEBDC74CF802C6BC71C8E98, allocated blob 83fc38f986fcfe53720a24ec37bc251c02165dfd, the 13 literal outputs (the branch scope migration for approvals, passengers and the ledger, the new pgTAP test 213 and the updated pgTAP tests 102 and 193, the local-only training seed and its seed:training script line, the regenerated database types and the regenerated generated API contract, the three master registers, canon 28 and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 11 unchanged files and the declared scope verified; the migration applied once to Platinum Primary under the recorded Gate 2 with its ledger evidence; the five guards, the readiness self-test, the API end-to-end check and the nine apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt da8e7d0b9d01d4861e62fd8db537492ef76cb3b5418ccbff1b990eea144d9ab8, finishHead 3b5f279353a34f01e5ec6f20a7aac5f92639b178, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt da8e7d0b9d01d4861e62fd8db537492ef76cb3b5418ccbff1b990eea144d9ab8 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
