@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -1467,6 +1467,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-13 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-361 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the SPEC-356 order "G24: finished before your review" (owner-2026-12-08-order-spec356-s9-g7-g23-g24-release-review.txt, SHA-256 D1EEF4B8ECFF02A15A0AF84917E340EB86AC7A43CFE5A3ACEA73727240935D22) with G23 closed by SPEC-360 (CRM 51277aa), and that each branch is independent (owner-2026-12-08-branch-independence-and-key-question.txt, SHA-256 FDFD8FB4B75528E8E226F90228DE215BB1398873B5E69031D14CF56AC946D1D5), then the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); design decisions DECISION-SPEC-361.md (SHA-256 3DB1D892215D038668015304183396AB9CD2A8506FA4922A94F9CB8E3228D368). Exact Draft SHA-256 52C6AA737A9E73AEDDF817AE5DCA4F634F25690C9CEBDC74CF802C6BC71C8E98, Git blob 83fc38f986fcfe53720a24ec37bc251c02165dfd, CRM baseline 51277aa (SPEC-360 Complete). Migration 20261213100000 closes BRANCH-4: approval requests read through their booking item, requester, whole-tenant read or the reviewer key of their type, and inserted only on a visible booking item; passengers gain an owning branch_id (tenant-qualified FK, DEFINER derive, INVOKER move guard 42501); journal entries, lines and financial accounts read with VIEW_FINANCIAL_DOCUMENTS or whole-tenant read; no new RPC, no secret. A fictional local-only training company (apps/web/scripts/seed-training.mjs, npm run seed:training, local hosts only) is added for the owner test. pgTAP 213 red (20 of 30 failed) before and green 30 of 30 after, all seven mutations caught (runtime/red-green, pgtap213-red.log SHA-256 C3E08CA230EAB8D3C9459DA95C69E361280EB52B153B2873B7093454593D6037, pgtap213-green.log SHA-256 DA9826C0C10DC62CC4C5165F824DE297CE66CC0FABFC8EC15EE4883CAABBA508); fresh-reset suite 213 files 4430 assertions twice; verify_database PASS; verify_api_end_to_end 86 of 86; final-tree consistency RECOVER-1 only; native isolated Approve ecefb48, implement refused only by RECOVER-1, criterion checks 24 of 24 on the rehearsal tree (sandbox-criteria.log SHA-256 CFF10386AEF0B105BF47C1EE024856B50D6A91CF8FB55FFC4B9D7F54291928A6). Gate 1 only; Gate 2 is decided in its own record under the standing Gate 2 words (SHA-256 A90AEFD261050BED9F8D813871350407D6098963FC0F6D62928DCA95DF8445EE) only after the Step 14 readiness passes. Immediately before allocation the hash, the Draft blob 83fc38f986fcfe53720a24ec37bc251c02165dfd, all 10 source anchors, the baseline HEAD 51277aa78d911bf616d9b091302464ae2da3c54a against refreshed origin/main 51277aa78d911bf616d9b091302464ae2da3c54a and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 8947bec. No implementation performed before this transition.
 
 ## Review Gate
 
