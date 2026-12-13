@@ -13,6 +13,7 @@
     "knip": "knip",
     "env:local": "node scripts/local-env.mjs",
     "seed:local": "node scripts/seed-local.mjs",
+    "seed:training": "node scripts/seed-training.mjs",
     "types:db": "supabase gen types typescript --local --schema public > src/lib/database.types.ts"
   },
   "dependencies": {

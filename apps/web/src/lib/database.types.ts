@@ -2323,14 +2323,14 @@ isOneToOne: false
                   ]
                 },"passengers": {
                   Row: {
-                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"created_at": string,"customer_id": string | null,"date_of_birth": string | null,"family_name": string,"first_name": string,"full_name": string,"id": string,"is_archived": boolean,"nationality_code": string | null,"passenger_type_code": string,"passport_expiry_date": string | null,"passport_issue_date": string | null,"passport_issuing_country_code": string | null,"passport_number": string | null,"relationship_to_customer_code": string | null,"tenant_id": string,"updated_at": string,"visa_expiry_date": string | null,"visa_issue_date": string | null,"visa_number": string | null
+                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"branch_id": string | null,"created_at": string,"customer_id": string | null,"date_of_birth": string | null,"family_name": string,"first_name": string,"full_name": string,"id": string,"is_archived": boolean,"nationality_code": string | null,"passenger_type_code": string,"passport_expiry_date": string | null,"passport_issue_date": string | null,"passport_issuing_country_code": string | null,"passport_number": string | null,"relationship_to_customer_code": string | null,"tenant_id": string,"updated_at": string,"visa_expiry_date": string | null,"visa_issue_date": string | null,"visa_number": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"customer_id"?: string | null,"date_of_birth"?: string | null,"family_name": string,"first_name": string,"full_name": string,"id"?: string,"is_archived"?: boolean,"nationality_code"?: string | null,"passenger_type_code": string,"passport_expiry_date"?: string | null,"passport_issue_date"?: string | null,"passport_issuing_country_code"?: string | null,"passport_number"?: string | null,"relationship_to_customer_code"?: string | null,"tenant_id": string,"updated_at"?: string,"visa_expiry_date"?: string | null,"visa_issue_date"?: string | null,"visa_number"?: string | null
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"date_of_birth"?: string | null,"family_name": string,"first_name": string,"full_name": string,"id"?: string,"is_archived"?: boolean,"nationality_code"?: string | null,"passenger_type_code": string,"passport_expiry_date"?: string | null,"passport_issue_date"?: string | null,"passport_issuing_country_code"?: string | null,"passport_number"?: string | null,"relationship_to_customer_code"?: string | null,"tenant_id": string,"updated_at"?: string,"visa_expiry_date"?: string | null,"visa_issue_date"?: string | null,"visa_number"?: string | null
                   }
                   Update: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"customer_id"?: string | null,"date_of_birth"?: string | null,"family_name"?: string,"first_name"?: string,"full_name"?: string,"id"?: string,"is_archived"?: boolean,"nationality_code"?: string | null,"passenger_type_code"?: string,"passport_expiry_date"?: string | null,"passport_issue_date"?: string | null,"passport_issuing_country_code"?: string | null,"passport_number"?: string | null,"relationship_to_customer_code"?: string | null,"tenant_id"?: string,"updated_at"?: string,"visa_expiry_date"?: string | null,"visa_issue_date"?: string | null,"visa_number"?: string | null
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"branch_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"date_of_birth"?: string | null,"family_name"?: string,"first_name"?: string,"full_name"?: string,"id"?: string,"is_archived"?: boolean,"nationality_code"?: string | null,"passenger_type_code"?: string,"passport_expiry_date"?: string | null,"passport_issue_date"?: string | null,"passport_issuing_country_code"?: string | null,"passport_number"?: string | null,"relationship_to_customer_code"?: string | null,"tenant_id"?: string,"updated_at"?: string,"visa_expiry_date"?: string | null,"visa_issue_date"?: string | null,"visa_number"?: string | null
                   }
                   Relationships: [
                     {
@@ -2338,6 +2338,12 @@ isOneToOne: false
       columns: ["tenant_id","archived_by"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "passengers_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "passengers_customer_id_fkey"

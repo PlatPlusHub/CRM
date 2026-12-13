@@ -275,7 +275,7 @@ select set_has(
     ('exchange_rates.scope_delete PERMISSIVE authenticated DELETE e4db04bc4708e7af563e6103ee501a8a'),
     ('journal_entries.scope_delete PERMISSIVE authenticated DELETE 76ad84862b563ac7cf1ffd4d7d06a3e7'),
     ('journal_entries.scope_insert PERMISSIVE authenticated INSERT 1d014b22847bb2764dd4538ec7d36c81'),
-    ('journal_entries.scope_read PERMISSIVE authenticated SELECT e4fcf4f527f2d05d88d0bb2e75492f4f'),
+    ('journal_entries.scope_read PERMISSIVE authenticated SELECT 762d13e83f60d25fd7c8686940102423'),
     ('journal_entries.scope_update PERMISSIVE authenticated UPDATE 2a156b0d8ef8c8e2689ecc3926c0c2d9'),
     ('journal_entry_lines.scope_delete PERMISSIVE authenticated DELETE 76ad84862b563ac7cf1ffd4d7d06a3e7'),
     ('journal_entry_lines.scope_insert PERMISSIVE authenticated INSERT 1d014b22847bb2764dd4538ec7d36c81'),

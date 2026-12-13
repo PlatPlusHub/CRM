@@ -216,7 +216,7 @@ or archive flag changes -- so a DESCRIPTIVE edit passes it. That is SEC-2, and i
 | `exchange_rate_adjustments` | `SI--` | yes | conditional | scope_insert, scope_read |
 | `exchange_rates` | `SIU-` | yes | conditional | scope_delete, scope_insert, scope_read, scope_update |
 | `feature_entitlements` | `S---` | no | no | read_all_authenticated |
-| `financial_accounts` | `SIU-` | yes | conditional | tenant_isolation |
+| `financial_accounts` | `SIU-` | yes | conditional | scope_insert, scope_read, scope_update |
 | `holidays` | `SIU-` | yes | conditional | tenant_isolation |
 | `internal_supplier_links` | `SIU-` | yes | conditional | tenant_isolation |
 | `invoices` | `SIU-` | yes | conditional | scope_isolation |

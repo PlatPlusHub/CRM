@@ -564,6 +564,7 @@ each branch is independent.
 - **Moving a customer.** Only `public.reassign_customer_branch(customer, branch)` under `VIEW_ALL_BRANCHES` moves a
   customer, inside the tenant, with the event `customer_branch_reassigned`; a trigger refuses any other change of
   the branch (`42501`).
+- **Branch scope beyond customers (SPEC-361).** A passenger with no customer has its own owning `branch_id` (derived on insert like a customer's) and is seen company-wide, in that branch, or through a visible booking item it travels on; only a company-wide reader moves it (`42501`). An approval request is seen through its booking item's branch, by its requester, company-wide, or, with no booking item, by the reviewer key of its type. Journal entries, their lines and financial accounts are read only with `VIEW_FINANCIAL_DOCUMENTS` or company-wide read.
 
 | Door | Key |
 | --- | --- |

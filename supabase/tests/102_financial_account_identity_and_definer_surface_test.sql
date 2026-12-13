@@ -58,6 +58,17 @@ from (values ('fa000000-0000-0000-0000-000000000001'::uuid,'fa000000-0000-0000-0
              ('fa000000-0000-0000-0000-000000000001'::uuid,'fa000000-0000-0000-0000-000000000012'::uuid,'employee'),
              ('fa000000-0000-0000-0000-000000000002'::uuid,'fa000000-0000-0000-0000-000000000013'::uuid,'finance_manager')) v(t,u,rc)
 join public.roles r on r.code = v.rc;
+-- SPEC-361 (G24): the accounts are read only with VIEW_FINANCIAL_DOCUMENTS or whole-tenant read, so a plain employee no
+-- longer sees the account the RENAME below aims at, and a refusal by invisibility would prove nothing about the guard.
+-- A fixture role gives the employee the read key alone: the account is in reach, CREATE_JOURNAL_ENTRY is still absent,
+-- and assertion 6 stays the UPDATE guard's refusal and nothing else.
+insert into public.roles (code, name) values ('fa102_ledger_reader', 'FA102 ledger reader');
+insert into public.role_permissions (role_id, permission_id)
+select r.id, p.id from public.roles r cross join public.permissions p
+where r.code = 'fa102_ledger_reader' and p.key = 'VIEW_FINANCIAL_DOCUMENTS';
+insert into public.user_role_assignments (tenant_id, user_id, role_id, scope_type)
+select 'fa000000-0000-0000-0000-000000000001', 'fa000000-0000-0000-0000-000000000012', r.id, 'tenant'
+from public.roles r where r.code = 'fa102_ledger_reader';
 
 -- The rival's own account, so assertion 8 is a TENANT test and not a "row does not exist" test.
 insert into public.financial_accounts (id, tenant_id, financial_account_type_code, name, currency_code)
