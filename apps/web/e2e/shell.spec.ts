@@ -26,6 +26,12 @@ test("the language opened last is remembered", async ({ page }) => {
   await expect(page).toHaveURL(/\/ar$/);
   await page.goto("/sign-in");
   await expect(page).toHaveURL(/\/ar\/sign-in$/);
+  // The page links to the other language. Next strips the router's prefetch headers before the proxy runs, so a
+  // prefetch of that link would be remembered as an opening; the switch is never prefetched, and the cookie stays.
+  await page.waitForLoadState("networkidle");
+  expect((await page.context().cookies()).find((c) => c.name === "orvion-locale")?.value).toBe("ar");
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/ar\/sign-in$/);
 });
 
 test("an English browser still lands on Arabic", async ({ browser }) => {
@@ -79,6 +85,26 @@ for (const c of cases) {
     });
   });
 }
+
+test("a language switch keeps the theme and logs no error", async ({ browser }) => {
+  // The switch re-renders the root layout on the client; the theme script must not be rendered there as a live script
+  // (React warns on a <script> it would not run), and the dark class set before paint must stay
+  // (THEME-SCRIPT-WARNING-DECISION).
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("/en/sign-in");
+  await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
+  await page.getByTestId("locale-switch").click();
+  await expect(page).toHaveURL(/\/ar\/sign-in$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
+  expect(errors).toEqual([]);
+  await context.close();
+});
 
 test("an unknown locale is not found", async ({ page }) => {
   const response = await page.goto("/fr");

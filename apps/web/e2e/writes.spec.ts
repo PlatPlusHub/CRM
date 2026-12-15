@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { place, SINAI_VISA, TENANTS } from "../scripts/local-fixture.mjs";
-import { as, capture, count, leadBody, logInteraction, SINAI, tokenOf, unique, writeError } from "./staff";
+import { as, capture, count, leadBody, logInteraction, SINAI, sql, tokenOf, unique, writeError } from "./staff";
 import { api, expectAccessible, localEnv } from "./support";
 
 // FE-3: the first client writes, on the local stack only. The writers are Sinai Trips staff, so nothing written here
@@ -23,7 +23,11 @@ test("a seller creates a lead, may not log on it, and their manager logs an inte
   await as(page, "seller");
   await page.goto("/en/app/leads");
   await page.getByRole("link", { name: en.Crm.newLead }).click();
+  // G22: a new lead starts from the customer; this one is a new prospect, so the seller starts without one.
   await expect(page).toHaveURL(/\/en\/app\/leads\/new$/);
+  await expect(page.getByRole("search", { name: W.pickCustomer })).toBeVisible();
+  await page.getByRole("link", { name: W.withoutCustomer }).click();
+  await expect(page).toHaveURL(/\/en\/app\/leads\/new\?customer=none$/);
   await expect(page.getByRole("form", { name: W.newLead })).toBeVisible();
   await expectAccessible(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -59,15 +63,72 @@ test("a seller creates a lead, may not log on it, and their manager logs an inte
   expect(interactionsOn(leadId)).toBe(2);
 });
 
+test("a new lead and a logged call start from an existing customer, found by typing the phone's digits", async ({ page, request }) => {
+  // G22: the picker narrows as the caller types, with no Search press, and the call keeps being a call through it.
+  test.setTimeout(60_000);
+  await as(page, "seller");
+  const seller = api(request, await tokenOf(page.context()));
+  const number = `+2010${randomInt(10_000_000, 99_999_999)}`;
+  const name = unique("Hany Samir");
+  const created = await seller.rpc("create_customer", { p_customer_type_code: "person", p_full_name: name, p_primary_phone: number, p_branch_id: SINAI.branch });
+  expect(created.status()).toBe(200);
+  const customerId = sql(`select id from public.customers where full_name = $t$${name}$t$`);
+  const digits = number.slice(-8);
+  const rows = page.getByTestId("lead-customer");
+
+  await page.goto("/en/app/leads");
+  await page.getByRole("link", { name: en.Crm.newLead }).click();
+  const search = page.getByRole("search", { name: W.pickCustomer });
+  await expect(search).toBeVisible();
+  await expect(page.getByRole("link", { name: W.withoutCustomer })).toBeVisible();
+  await expectAccessible(page);
+  await search.getByRole("searchbox").fill(digits);
+  await expect(page).toHaveURL(new RegExp(`/en/app/leads/new\\?q=${digits}$`));
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(name);
+  await rows.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/app/leads/new\\?customer=${customerId}$`));
+  await expect(page.getByText(W.forCustomer.replace("{name}", name))).toBeVisible();
+  await expect(page.getByLabel(W.customerName)).toHaveCount(0);
+  const title = unique("Siwa weekend");
+  await fillLead(page, title);
+  await page.getByRole("button", { name: W.createLead }).click();
+  await expect(page).toHaveURL(/\/en\/app\/leads\/[0-9a-f-]{36}$/);
+  const leadId = page.url().split("/").pop()!;
+  expect(sql(`select customer_id from public.leads where id = '${leadId}'`)).toBe(customerId);
+
+  // Log a call: the search and the pick both keep source=call, and the customer stands in for the caller's number.
+  await page.goto("/en/app/leads/new?source=call");
+  await expect(page.getByRole("heading", { level: 1, name: en.Marketing.logCall })).toBeVisible();
+  await page.getByRole("search", { name: W.pickCustomer }).getByRole("searchbox").fill(digits);
+  await expect(page).toHaveURL(new RegExp(`/en/app/leads/new\\?source=call&q=${digits}$`));
+  await expect(rows).toHaveCount(1);
+  await rows.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/app/leads/new\\?source=call&customer=${customerId}$`));
+  await expect(page.getByRole("heading", { level: 1, name: en.Marketing.logCall })).toBeVisible();
+  await expect(page.locator("#leadSource")).toHaveValue("google_ads_call");
+  const call = unique("Ad call Siwa");
+  await fillLead(page, call);
+  await page.getByRole("button", { name: W.createLead }).click();
+  await expect(page).toHaveURL(/\/en\/app\/leads\/[0-9a-f-]{36}$/);
+  const callId = page.url().split("/").pop()!;
+  expect(sql(`select customer_id || '|' || lead_source_code from public.leads where id = '${callId}'`)).toBe(`${customerId}|google_ads_call`);
+
+  // An id the seller cannot read opens no form.
+  await page.goto(`/en/app/leads/new?customer=${randomUUID()}`);
+  await expect(page.getByText(W.unknownCustomer)).toBeVisible();
+  await expect(page.getByRole("form", { name: W.newLead })).toHaveCount(0);
+});
+
 test("a placement the database refuses shows the refusal and writes nothing", async ({ page }) => {
   await as(page, "seller");
-  await page.goto("/en/app/leads/new");
+  await page.goto("/en/app/leads/new?customer=none");
   const title = unique("Visa for Petra");
   // The seller's form offers the branch's Visa department, but RLS lets Sales staff create leads in their own queue only.
   await fillLead(page, title, `${SINAI.branch}|${SINAI_VISA}`);
   await page.getByRole("button", { name: W.createLead }).click();
   await expect(writeError(page)).toHaveAttribute("data-error", "denied");
-  await expect(page).toHaveURL(/\/en\/app\/leads\/new$/);
+  await expect(page).toHaveURL(/\/en\/app\/leads\/new\?customer=none$/);
   await expect(page.getByLabel(W.title)).toHaveValue(title);
   expect(leadsTitled(title)).toBe(0);
 
@@ -81,6 +142,35 @@ test("a placement the database refuses shows the refusal and writes nothing", as
   await page.locator("#placement").selectOption({ label: "forged" });
   await page.getByRole("button", { name: W.createLead }).click();
   await expect(writeError(page)).toHaveAttribute("data-error", /^(denied|invalid)$/);
+  expect(leadsTitled(title)).toBe(0);
+});
+
+test("a folded field the browser refuses opens its fold and the lead is not sent", async ({ page }) => {
+  // G17: optional fields sit in a closed fold; a value there that fails its pattern must not hide the browser's refusal.
+  await as(page, "seller");
+  await page.goto("/en/app/leads/new?customer=none");
+  const title = unique("Folded value");
+  await fillLead(page, title);
+  await page.getByLabel(W.customerName).fill("Salma Adel");
+  const fold = page.getByRole("form", { name: W.newLead }).locator("summary", { hasText: W.moreDetails });
+  // G21: the open head of the form is labelled Mandatory and the fold Optional, in words, not colour alone.
+  await expect(page.getByRole("form", { name: W.newLead }).locator('[data-need="mandatory"]')).toHaveText(en.App.mandatory);
+  await expect(fold.locator('[data-need="optional"]')).toHaveText(en.App.optional);
+  const value = page.locator("#expectedValue");
+  await expect(value).toBeHidden();
+  await fold.click();
+  await value.fill("12.345");
+  await fold.click();
+  await expect(value).toBeHidden();
+  // The browser opens the fold itself: no request leaves, so the server's error path cannot be what opened it.
+  let posts = 0;
+  page.on("request", (r) => void (r.method() === "POST" && posts++));
+  await page.getByRole("button", { name: W.createLead }).click();
+  await expect(value).toBeVisible();
+  expect(await value.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
+  await expect(page).toHaveURL(/\/en\/app\/leads\/new\?customer=none$/);
+  await expect(writeError(page)).toHaveCount(0);
+  expect(posts).toBe(0);
   expect(leadsTitled(title)).toBe(0);
 });
 
@@ -138,7 +228,7 @@ test("one idempotency key writes once: a replay, a race and a resent form", asyn
   expect(leadsTitled(raced)).toBe(1);
 
   // The form's own post, sent twice more after the browser's send was stopped: one lead.
-  await page.goto("/en/app/leads/new");
+  await page.goto("/en/app/leads/new?customer=none");
   const replayed = unique("Replayed form");
   await fillLead(page, replayed);
   const replay = await capture(page, () => page.getByRole("button", { name: W.createLead }).click());
@@ -147,7 +237,7 @@ test("one idempotency key writes once: a replay, a race and a resent form", asyn
   expect(leadsTitled(replayed)).toBe(1);
 
   // A form whose key was already used for another request shows the conflict and writes nothing new.
-  await page.goto("/en/app/leads/new");
+  await page.goto("/en/app/leads/new?customer=none");
   const key = await page.locator('input[name="idempotencyKey"]').inputValue();
   const taken = unique("Taken key");
   expect((await db.rpc("create_lead", leadBody(taken, key))).status()).toBe(200);
@@ -192,7 +282,7 @@ test("another company and an anonymous caller write nothing", async ({ page, req
   expect(leadsTitled(anonymous)).toBe(0);
 
   // The seller's own form post, sent with no session cookie, writes nothing.
-  await page.goto("/en/app/leads/new");
+  await page.goto("/en/app/leads/new?customer=none");
   const cookieless = unique("Cookieless form");
   await fillLead(page, cookieless);
   const replay = await capture(page, () => page.getByRole("button", { name: W.createLead }).click());
@@ -209,7 +299,7 @@ test("hostile write input is stored as text or refused, never run", async ({ pag
     void d.dismiss();
   });
   await as(page, "manager");
-  await page.goto("/en/app/leads/new");
+  await page.goto("/en/app/leads/new?customer=none");
   const title = unique("<img src=x onerror=alert(1)>");
   await fillLead(page, title);
   await page.getByRole("button", { name: W.createLead }).click();
@@ -221,7 +311,7 @@ test("hostile write input is stored as text or refused, never run", async ({ pag
   expect(leadsTitled(title)).toBe(1);
 
   // Past the browser's own limits: a 201-character title and a control character are refused before any write.
-  await page.goto("/en/app/leads/new");
+  await page.goto("/en/app/leads/new?customer=none");
   const long = `Oversize ${randomUUID()} ${"x".repeat(160)}`.padEnd(201, "x");
   await page.locator("#title").evaluate((input) => input.removeAttribute("maxlength"));
   await fillLead(page, long);

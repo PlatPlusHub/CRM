@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -227,7 +227,7 @@ Every `supabase/` file, migrations, grants and policies, any Primary write, Foun
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -29801,6 +29801,179 @@ Post-Implementation Proof Obligation: The native Finish runs the repository guar
 ## Execution Log
 
 None.
+
+
+### 2026-12-15 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 8b7d869171dca5216843de508f37b28e37657aa3 and every source anchor matched there; Draft allocated as 6f6a66b and approved as 9208723 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `.github/workflows/web-ci.yml` edited exactly as the step states; blob 2d5e5b0ff6a0476f5693f0d5af959be38889a39b (3 insertions, 2 deletions).
+- Step 3 Applied: `apps/web/README.md` edited exactly as the step states; blob 305c7f4357d55c168533a58b9f8365b484f5730e (2 insertions, 1 deletions).
+- Step 4 Applied: `apps/web/e2e/auth.spec.ts` edited exactly as the step states; blob 629fc3da650f0646b40141208567e1f2428ea521 (15 insertions, 0 deletions).
+- Step 5 Applied: `apps/web/e2e/crm.spec.ts` edited exactly as the step states; blob 724a7bc1e79b5515cc0446af38adc7eec39b477f (22 insertions, 3 deletions).
+- Step 6 Applied: `apps/web/e2e/global-setup.ts` edited exactly as the step states; blob 1ac89e9d9c6cba2bdc64dbdc6c823fdb3635651d (9 insertions, 0 deletions).
+- Step 7 Applied: `apps/web/e2e/marketing.spec.ts` edited exactly as the step states; blob ca54e9fe6b74d127420b4328cb5bdb7623d0ddd0 (6 insertions, 2 deletions).
+- Step 8 Applied: `apps/web/e2e/settings.spec.ts` edited exactly as the step states; blob 6230e3ce8cd095cd6d42f58194d6395a02dc05ee (30 insertions, 4 deletions).
+- Step 9 Applied: `apps/web/e2e/shell.spec.ts` edited exactly as the step states; blob 8d0f02c01ed61dbfd36fba96e1addac979cb3d12 (26 insertions, 0 deletions).
+- Step 10 Applied: `apps/web/e2e/staff.ts` edited exactly as the step states; blob 7f456b4c7fefc38689040776e2fb3c1f22775b6d (4 insertions, 2 deletions).
+- Step 11 Applied: `apps/web/e2e/support.ts` edited exactly as the step states; blob 6885d7160b05669dd7e83c0079af66bfe537f994 (20 insertions, 0 deletions).
+- Step 12 Applied: `apps/web/e2e/writes.spec.ts` edited exactly as the step states; blob aa09b32ebaf18c89ab94706a0895a32cdacffc11 (99 insertions, 9 deletions).
+- Step 13 Applied: `apps/web/messages/ar.json` edited exactly as the step states; blob cabf8d751511dbed646c64853516764fecc6032d (1372 insertions, 19 deletions).
+- Step 14 Applied: `apps/web/messages/en.json` edited exactly as the step states; blob 101c22578a53d3ce46b21ea11327eae4f1513a07 (1365 insertions, 12 deletions).
+- Step 15 Applied: `apps/web/next.config.ts` edited exactly as the step states; blob 9fe2c45e2c5de02045889dac832dddc9cec7f0e9 (9 insertions, 0 deletions).
+- Step 16 Applied: `apps/web/package-lock.json` edited exactly as the step states; blob ffd9becda9dd0f272c83ceece2ec16b1ac95b4a8 (442 insertions, 2 deletions).
+- Step 17 Applied: `apps/web/package.json` edited exactly as the step states; blob b29106354effc2bde2309c043f85598c84414cc7 (3 insertions, 0 deletions).
+- Step 18 Applied: `apps/web/playwright.config.ts` edited exactly as the step states; blob 02bbdc0461d1d06fbee45d8a9056ac87c5ec6956 (9 insertions, 0 deletions).
+- Step 19 Applied: `apps/web/scripts/local-fixture.mjs` edited exactly as the step states; blob c464afd7d1a3236f120160b02d4a18b4f2eb2faf (147 insertions, 20 deletions).
+- Step 20 Applied: `apps/web/scripts/seed-local.mjs` edited exactly as the step states; blob aa8f17e8f0e1c01b9e51292663955a4f080b7472 (8 insertions, 2 deletions).
+- Step 21 Applied: `apps/web/scripts/start-local.ps1` edited exactly as the step states; blob c02c87654e5ac505067b14831878d1e57b19ad25 (3 insertions, 5 deletions).
+- Step 22 Applied: `apps/web/src/app/[locale]/app/customers/[id]/page.tsx` edited exactly as the step states; blob 55ebb771adb57d3c261c6df6606dd4e9021c8fa3 (33 insertions, 22 deletions).
+- Step 23 Applied: `apps/web/src/app/[locale]/app/customers/new/page.tsx` edited exactly as the step states; blob c762b0e3265d0986dcaa3369ceabef24c219e8a7 (7 insertions, 11 deletions).
+- Step 24 Applied: `apps/web/src/app/[locale]/app/customers/page.tsx` edited exactly as the step states; blob 86e9e3769fab2a431d4e8b0c8c807ab5d566bf90 (84 insertions, 78 deletions).
+- Step 25 Applied: `apps/web/src/app/[locale]/app/layout.tsx` edited exactly as the step states; blob 848eabda0757ec10d1cad457997056b058f35c64 (66 insertions, 7 deletions).
+- Step 26 Applied: `apps/web/src/app/[locale]/app/leads/[id]/page.tsx` edited exactly as the step states; blob b1235ed8607c21b27848074c5c49262ac1924ee4 (28 insertions, 16 deletions).
+- Step 27 Applied: `apps/web/src/app/[locale]/app/leads/new/page.tsx` edited exactly as the step states; blob 911ac8ddfbfe206f978b29c7068a6d56a73ac667 (37 insertions, 13 deletions).
+- Step 28 Applied: `apps/web/src/app/[locale]/app/leads/page.tsx` edited exactly as the step states; blob 7cb62e34025c2a16a10b9770a9fd222d8de6efaa (109 insertions, 71 deletions).
+- Step 29 Applied: `apps/web/src/app/[locale]/app/marketing/page.tsx` edited exactly as the step states; blob 5ada88bf697224048a69a7fcaa5ff66ba46f5614 (31 insertions, 29 deletions).
+- Step 30 Applied: `apps/web/src/app/[locale]/app/page.tsx` edited exactly as the step states; blob e22924a179e4df4eb014be55e80fc5bfaacaf19c (29 insertions, 20 deletions).
+- Step 31 Applied: `apps/web/src/app/[locale]/app/settings/page.tsx` edited exactly as the step states; blob 93798cfea1cde2dc200f1dcfce8d8117e336c2c3 (7 insertions, 6 deletions).
+- Step 32 Applied: `apps/web/src/app/[locale]/app/tasks/page.tsx` edited exactly as the step states; blob 862a99cf8925c746dda48b204f147eb1fd545a26 (20 insertions, 15 deletions).
+- Step 33 Applied: `apps/web/src/app/[locale]/mfa/page.tsx` edited exactly as the step states; blob dbe9b831c162509063438180add9bd53e5656d08 (8 insertions, 6 deletions).
+- Step 34 Applied: `apps/web/src/app/[locale]/page.tsx` edited exactly as the step states; blob a7986e67c9b77c61b98a57000a507ddfd67c7ca9 (21 insertions, 8 deletions).
+- Step 35 Applied: `apps/web/src/app/[locale]/sign-in/page.tsx` edited exactly as the step states; blob 7e8daa7d8f45ae7028283ebccaebf511478e18d8 (20 insertions, 3 deletions).
+- Step 36 Applied: `apps/web/src/app/actions/auth.ts` edited exactly as the step states; blob 04c5b330ed9515ef8c626d83a8cae247529b5f39 (53 insertions, 3 deletions).
+- Step 37 Applied: `apps/web/src/app/actions/crm.ts` edited exactly as the step states; blob 8c29fe572974217c92444d1e43b15702325138af (637 insertions, 26 deletions).
+- Step 38 Applied: `apps/web/src/app/globals.css` edited exactly as the step states; blob 3a7dbd9ad0b53b92c53d58bdf04cd305a55a8e40 (140 insertions, 11 deletions).
+- Step 39 Applied: `apps/web/src/components/app/appearance-choice.tsx` edited exactly as the step states; blob 5c20e068de7ba3c351bb08408051d2723f56b29f (2 insertions, 7 deletions).
+- Step 40 Applied: `apps/web/src/components/app/locale-switch.tsx` edited exactly as the step states; blob 8dfc50e6fedcba9299565a1cfd35867c5a0c4996 (3 insertions, 1 deletions).
+- Step 41 Applied: `apps/web/src/components/app/nav-links.tsx` edited exactly as the step states; blob 12c5ba5135fdc1c9c56fae347df8db0817400a7f (207 insertions, 59 deletions).
+- Step 42 Applied: `apps/web/src/components/app/theme-provider.tsx` edited exactly as the step states; blob 20eb0c755dc4c24a1cd09dd3be6fea2d26b98952 (7 insertions, 2 deletions).
+- Step 43 Applied: `apps/web/src/components/app/theme-toggle.tsx` edited exactly as the step states; blob 98945cbecb2a3fb6464b6fd287f9532dd2d78ba4 (50 insertions, 21 deletions).
+- Step 44 Applied: `apps/web/src/components/auth/auth-shell.tsx` edited exactly as the step states; blob ce65629dddb706afa17bba5b0b3434aed106f139 (17 insertions, 12 deletions).
+- Step 45 Applied: `apps/web/src/components/auth/totp-forms.tsx` edited exactly as the step states; blob 76a364f77f45d8b8c2f143fed08ffc59b3479a4d (8 insertions, 5 deletions).
+- Step 46 Applied: `apps/web/src/components/crm/display.tsx` edited exactly as the step states; blob a706003adfc29bef37fe799bb6a7e9f1bc66295f (162 insertions, 18 deletions).
+- Step 47 Applied: `apps/web/src/components/crm/pagination.tsx` edited exactly as the step states; blob b7c9248237cd6ce86186e5554167e019d1282db1 (2 insertions, 6 deletions).
+- Step 48 Applied: `apps/web/src/components/crm/timeline.tsx` edited exactly as the step states; blob 5cde290f31a8f9287669821998a673d26848fb25 (50 insertions, 26 deletions).
+- Step 49 Applied: `apps/web/src/components/crm/write-forms.tsx` edited exactly as the step states; blob 8b2626f6d40395125d771d23311f16875e73283e (1242 insertions, 79 deletions).
+- Step 50 Applied: `apps/web/src/i18n/navigation.ts` edited exactly as the step states; blob 8d26f5c8ddaebbc06d31e7305a5d8ce1f04d21af (1 insertions, 1 deletions).
+- Step 51 Applied: `apps/web/src/lib/crm-forms.test.ts` edited exactly as the step states; blob 50d56a5e1e806e4f3e286281ce2ff3ebc722d95d (710 insertions, 0 deletions).
+- Step 52 Applied: `apps/web/src/lib/crm-forms.ts` edited exactly as the step states; blob fbb7425b2b253c05178bd7b015d8f615a91305d5 (891 insertions, 4 deletions).
+- Step 53 Applied: `apps/web/src/lib/crm-params.test.ts` edited exactly as the step states; blob 4759475f33251905f919a726d16901d5ca722ec6 (199 insertions, 0 deletions).
+- Step 54 Applied: `apps/web/src/lib/crm-params.ts` edited exactly as the step states; blob f6c9a7d6a115fc73f5db519969db4fc0ddbf6c97 (309 insertions, 0 deletions).
+- Step 55 Applied: `apps/web/src/lib/crm.ts` edited exactly as the step states; blob 128c4360b2f5a3561123d2f54bc174c8fe4a9004 (1703 insertions, 71 deletions).
+- Step 56 Applied: `apps/web/src/lib/dal.ts` edited exactly as the step states; blob 01b61e48c4d6d7d158d22f17c5df0c3a07949a43 (13 insertions, 1 deletions).
+- Step 57 Applied: `apps/web/src/lib/mfa.test.ts` edited exactly as the step states; blob ea50b473ef27297acbfda7799c41901d9bd06f7d (42 insertions, 1 deletions).
+- Step 58 Applied: `apps/web/src/lib/mfa.ts` edited exactly as the step states; blob de57c8fee1619cdec6847228c71fc94f2249e803 (41 insertions, 0 deletions).
+- Step 59 Applied: `apps/web/e2e/admin.spec.ts` edited exactly as the step states; blob 9ea710c5b07e6eff12bb173a48eedfa285bc0c1f (229 insertions, 0 deletions (created)).
+- Step 60 Applied: `apps/web/e2e/bookings.spec.ts` edited exactly as the step states; blob 113693a081eb81108cfa50f32782a081220b482b (379 insertions, 0 deletions (created)).
+- Step 61 Applied: `apps/web/e2e/calendar.spec.ts` edited exactly as the step states; blob 14ee5fac46f2ee7ef8e3e22f7eb580351944b0e8 (157 insertions, 0 deletions (created)).
+- Step 62 Applied: `apps/web/e2e/command.spec.ts` edited exactly as the step states; blob 23ca8f1acdcbab31a3356c358752006c197a71a2 (89 insertions, 0 deletions (created)).
+- Step 63 Applied: `apps/web/e2e/dashboard-charts.spec.ts` edited exactly as the step states; blob 03877fea3e3b4e684b8b8df7ce9d08656d11e323 (125 insertions, 0 deletions (created)).
+- Step 64 Applied: `apps/web/e2e/datalist.spec.ts` edited exactly as the step states; blob 7ef15e112c1dbce741ff279d10008885b329775e (207 insertions, 0 deletions (created)).
+- Step 65 Applied: `apps/web/e2e/documents.spec.ts` edited exactly as the step states; blob f7cba28b7cb9c3a39c309c9c0e9436407b8103a3 (149 insertions, 0 deletions (created)).
+- Step 66 Applied: `apps/web/e2e/finance.spec.ts` edited exactly as the step states; blob 3b09513d5f73327046cdbde4d50526d088e66fc7 (188 insertions, 0 deletions (created)).
+- Step 67 Applied: `apps/web/e2e/import.spec.ts` edited exactly as the step states; blob 15fd6b2903f085bf706e203e4cb956c72a21ff7e (124 insertions, 0 deletions (created)).
+- Step 68 Applied: `apps/web/e2e/my-sales.spec.ts` edited exactly as the step states; blob 90cffda4f72533de18d29dd6e40b70abfd4a0033 (127 insertions, 0 deletions (created)).
+- Step 69 Applied: `apps/web/e2e/notifications.spec.ts` edited exactly as the step states; blob f679675254ac6f9cfe39b99bbdb4a6e2e4d8bb31 (121 insertions, 0 deletions (created)).
+- Step 70 Applied: `apps/web/e2e/quotations.spec.ts` edited exactly as the step states; blob 08682f1e21acdef70af3c67965ff28b09833a535 (209 insertions, 0 deletions (created)).
+- Step 71 Applied: `apps/web/e2e/service-desk.spec.ts` edited exactly as the step states; blob 0934e3095a57ff863baecc85c4530e17c080d132 (276 insertions, 0 deletions (created)).
+- Step 72 Applied: `apps/web/e2e/stewards.spec.ts` edited exactly as the step states; blob b0381e1f407268f0064d9b7cc7203ed6008877b3 (279 insertions, 0 deletions (created)).
+- Step 73 Applied: `apps/web/e2e/suppliers.spec.ts` edited exactly as the step states; blob f384391d6b3f9c3033775426e61a9cf8cb57165c (111 insertions, 0 deletions (created)).
+- Step 74 Applied: `apps/web/src/app/[locale]/app/admin/branches/new/page.tsx` edited exactly as the step states; blob 59c08643691493f358e3e8b12da4bd01922ee022 (36 insertions, 0 deletions (created)).
+- Step 75 Applied: `apps/web/src/app/[locale]/app/admin/branches/page.tsx` edited exactly as the step states; blob 53477f0de6d29faee1b4138cbe1b2512b6eef13f (115 insertions, 0 deletions (created)).
+- Step 76 Applied: `apps/web/src/app/[locale]/app/admin/roles/page.tsx` edited exactly as the step states; blob 053f9ba9f9db9e577575a54e9df3f6a44092a1bd (77 insertions, 0 deletions (created)).
+- Step 77 Applied: `apps/web/src/app/[locale]/app/admin/users/[id]/page.tsx` edited exactly as the step states; blob 78de953ea15896da337876bcdcc086a1d48fd3d4 (206 insertions, 0 deletions (created)).
+- Step 78 Applied: `apps/web/src/app/[locale]/app/admin/users/new/page.tsx` edited exactly as the step states; blob a42f9c63401319a9413c8c064a193e4772901e5a (36 insertions, 0 deletions (created)).
+- Step 79 Applied: `apps/web/src/app/[locale]/app/admin/users/page.tsx` edited exactly as the step states; blob 8dd69e8feefc45472339ac93da6a05cb45d3263b (94 insertions, 0 deletions (created)).
+- Step 80 Applied: `apps/web/src/app/[locale]/app/bookings/[id]/page.tsx` edited exactly as the step states; blob 8096c80596e22ded32c24ab5fb32a8add34e3070 (322 insertions, 0 deletions (created)).
+- Step 81 Applied: `apps/web/src/app/[locale]/app/bookings/board/page.tsx` edited exactly as the step states; blob e277ce2c06854c2e00624ca9c3b29c268ae1caec (95 insertions, 0 deletions (created)).
+- Step 82 Applied: `apps/web/src/app/[locale]/app/bookings/new/page.tsx` edited exactly as the step states; blob c800a7e907bab6e3c539caa6766a4468e7201116 (78 insertions, 0 deletions (created)).
+- Step 83 Applied: `apps/web/src/app/[locale]/app/bookings/page.tsx` edited exactly as the step states; blob 38eb2cf44dda8fa17b3e059e4d053ca3629439e4 (106 insertions, 0 deletions (created)).
+- Step 84 Applied: `apps/web/src/app/[locale]/app/calendar/page.tsx` edited exactly as the step states; blob 43cec600a50a1cbde1c268537817ffbd7d712eae (169 insertions, 0 deletions (created)).
+- Step 85 Applied: `apps/web/src/app/[locale]/app/complaints/[id]/page.tsx` edited exactly as the step states; blob 0ed5707153e47a7cea93b6e6b6a2dedb3bdcd05f (87 insertions, 0 deletions (created)).
+- Step 86 Applied: `apps/web/src/app/[locale]/app/complaints/new/page.tsx` edited exactly as the step states; blob a64b3bd951abec566cc3b1700e34d99e91f78ffc (71 insertions, 0 deletions (created)).
+- Step 87 Applied: `apps/web/src/app/[locale]/app/complaints/page.tsx` edited exactly as the step states; blob e56811dc40089d2bd7175c472f239870b2fc557b (97 insertions, 0 deletions (created)).
+- Step 88 Applied: `apps/web/src/app/[locale]/app/conversations/[id]/page.tsx` edited exactly as the step states; blob a8ecd606c7b84ef2d57ea9c6f2544389f13e6623 (109 insertions, 0 deletions (created)).
+- Step 89 Applied: `apps/web/src/app/[locale]/app/conversations/new/page.tsx` edited exactly as the step states; blob 61ca009b6fac04443f6a2e736172fa698486735e (82 insertions, 0 deletions (created)).
+- Step 90 Applied: `apps/web/src/app/[locale]/app/conversations/page.tsx` edited exactly as the step states; blob 753c3cc8d2395908d95954394b379ef5dbc562a2 (97 insertions, 0 deletions (created)).
+- Step 91 Applied: `apps/web/src/app/[locale]/app/documents/[id]/file/route.ts` edited exactly as the step states; blob 33e90c69ab0f20fa62067f25232eae1ba5eb28c6 (27 insertions, 0 deletions (created)).
+- Step 92 Applied: `apps/web/src/app/[locale]/app/documents/[id]/page.tsx` edited exactly as the step states; blob 781e316cd581cf04ad1ea9eb1cd583019dad8265 (157 insertions, 0 deletions (created)).
+- Step 93 Applied: `apps/web/src/app/[locale]/app/documents/new/page.tsx` edited exactly as the step states; blob d675dd1a69369f2aeee32410754545285cb11785 (61 insertions, 0 deletions (created)).
+- Step 94 Applied: `apps/web/src/app/[locale]/app/documents/page.tsx` edited exactly as the step states; blob 6444589c0bfb787cb52fea40f99a25507ae27b3d (163 insertions, 0 deletions (created)).
+- Step 95 Applied: `apps/web/src/app/[locale]/app/import/page.tsx` edited exactly as the step states; blob c9fea3fc7acc7b251f70c623df4272e2594320cb (146 insertions, 0 deletions (created)).
+- Step 96 Applied: `apps/web/src/app/[locale]/app/invoices/[id]/page.tsx` edited exactly as the step states; blob 49f8578dddb6a10e1f6217c042ad212f7b5a161c (143 insertions, 0 deletions (created)).
+- Step 97 Applied: `apps/web/src/app/[locale]/app/invoices/new/page.tsx` edited exactly as the step states; blob 6cbddaa15f7168d328d54086e370aeace58d4607 (70 insertions, 0 deletions (created)).
+- Step 98 Applied: `apps/web/src/app/[locale]/app/invoices/page.tsx` edited exactly as the step states; blob ba3a52d3ec49edd3c0534f378ecd0c37de4d004d (98 insertions, 0 deletions (created)).
+- Step 99 Applied: `apps/web/src/app/[locale]/app/my-sales/export/route.ts` edited exactly as the step states; blob 01f10cdfc7ffeb3a044cbaaaa3636626a07efcaa (45 insertions, 0 deletions (created)).
+- Step 100 Applied: `apps/web/src/app/[locale]/app/my-sales/page.tsx` edited exactly as the step states; blob aba2632e698c926a1b4a39ba6563854679fcebf6 (192 insertions, 0 deletions (created)).
+- Step 101 Applied: `apps/web/src/app/[locale]/app/notifications/page.tsx` edited exactly as the step states; blob 767b0779d1ae4b2367606cf55e366b62f20ffc58 (117 insertions, 0 deletions (created)).
+- Step 102 Applied: `apps/web/src/app/[locale]/app/quotations/[id]/page.tsx` edited exactly as the step states; blob 473500e82c07c4a62c42861d3af7fe4392f34a93 (126 insertions, 0 deletions (created)).
+- Step 103 Applied: `apps/web/src/app/[locale]/app/quotations/board/page.tsx` edited exactly as the step states; blob 166c2637d77ef5993e619b44e3e6e99e63eeec4b (100 insertions, 0 deletions (created)).
+- Step 104 Applied: `apps/web/src/app/[locale]/app/quotations/new/page.tsx` edited exactly as the step states; blob 3aad34777a4dfa94267e3fd3420cc2e20992338e (71 insertions, 0 deletions (created)).
+- Step 105 Applied: `apps/web/src/app/[locale]/app/quotations/page.tsx` edited exactly as the step states; blob 83b9538a1ac8f7bacbe7665b79ad2a1d095541f9 (106 insertions, 0 deletions (created)).
+- Step 106 Applied: `apps/web/src/app/[locale]/app/refunds/[id]/page.tsx` edited exactly as the step states; blob 78d16e2913cfbf24c4acfe09b7cf5e01f63d5b3d (101 insertions, 0 deletions (created)).
+- Step 107 Applied: `apps/web/src/app/[locale]/app/refunds/new/page.tsx` edited exactly as the step states; blob 3db58beb588625cea8ab20eeda29f6d0d06370d8 (70 insertions, 0 deletions (created)).
+- Step 108 Applied: `apps/web/src/app/[locale]/app/refunds/page.tsx` edited exactly as the step states; blob 9f59b5ed9a3e8f01a2006dfd3a7ba4482bbe2b4c (98 insertions, 0 deletions (created)).
+- Step 109 Applied: `apps/web/src/app/[locale]/app/search/page.tsx` edited exactly as the step states; blob 6e4ffcf518ccce1842d587d66155761d7f6cae90 (150 insertions, 0 deletions (created)).
+- Step 110 Applied: `apps/web/src/app/[locale]/app/service-requests/[id]/page.tsx` edited exactly as the step states; blob 523734898031ec924a2df7388b0937bb9535acd1 (85 insertions, 0 deletions (created)).
+- Step 111 Applied: `apps/web/src/app/[locale]/app/service-requests/new/page.tsx` edited exactly as the step states; blob 036b79f19b5db7691e4a6eaef4491d2fbe988ea1 (71 insertions, 0 deletions (created)).
+- Step 112 Applied: `apps/web/src/app/[locale]/app/service-requests/page.tsx` edited exactly as the step states; blob 4d07256da89e7119f75265503d423d2e9746e184 (97 insertions, 0 deletions (created)).
+- Step 113 Applied: `apps/web/src/app/[locale]/app/statements/page.tsx` edited exactly as the step states; blob 5aa56efb4f0bbdbbef872c4aa43866dafa8e9bee (190 insertions, 0 deletions (created)).
+- Step 114 Applied: `apps/web/src/app/[locale]/app/supplier-payments/new/page.tsx` edited exactly as the step states; blob c217dbfbb33416597be4845670660793e38e5e2d (53 insertions, 0 deletions (created)).
+- Step 115 Applied: `apps/web/src/app/[locale]/app/supplier-payments/page.tsx` edited exactly as the step states; blob 0b9a611f58fdf5b8eef91dbe2fbe7aa4bfa154f2 (85 insertions, 0 deletions (created)).
+- Step 116 Applied: `apps/web/src/app/[locale]/app/suppliers/[id]/page.tsx` edited exactly as the step states; blob 82b1a4c93fa965750357393acfa3ad7134a43f8a (88 insertions, 0 deletions (created)).
+- Step 117 Applied: `apps/web/src/app/[locale]/app/suppliers/new/page.tsx` edited exactly as the step states; blob 106c9a65f6f5a22d94d96871dc582e6da824de1c (40 insertions, 0 deletions (created)).
+- Step 118 Applied: `apps/web/src/app/[locale]/app/suppliers/page.tsx` edited exactly as the step states; blob 53f3d85163ea050586e1016d2d35920fca5c390d (163 insertions, 0 deletions (created)).
+- Step 119 Applied: `apps/web/src/app/[locale]/auth/confirm/page.tsx` edited exactly as the step states; blob 7c0fe73657fc3cecbec2f9abfaa48b6d3a1c2f8b (29 insertions, 0 deletions (created)).
+- Step 120 Applied: `apps/web/src/app/[locale]/set-password/page.tsx` edited exactly as the step states; blob 9328ace6672cd17ae58c917f58ef7aa1644e8e1b (32 insertions, 0 deletions (created)).
+- Step 121 Applied: `apps/web/src/app/actions/admin.ts` edited exactly as the step states; blob 880ab4ce02040a3776f9ff71d54e20f91c7f8ecd (182 insertions, 0 deletions (created)).
+- Step 122 Applied: `apps/web/src/app/actions/desk.ts` edited exactly as the step states; blob 73a53202ae05329974d33e2bf3ae15b8aa1beaea (163 insertions, 0 deletions (created)).
+- Step 123 Applied: `apps/web/src/app/actions/finance.ts` edited exactly as the step states; blob 02682e81afd688a67594cfb95fbe78fc2c6b768c (176 insertions, 0 deletions (created)).
+- Step 124 Applied: `apps/web/src/app/actions/import.ts` edited exactly as the step states; blob 6c3bf1c61f35f2c884966b00f17b6a48b4e7ec59 (143 insertions, 0 deletions (created)).
+- Step 125 Applied: `apps/web/src/components/app/bar-chart.tsx` edited exactly as the step states; blob 0a2a4bb5fe001e3cd1c7a13d96fbeb035cb6ed4c (56 insertions, 0 deletions (created)).
+- Step 126 Applied: `apps/web/src/components/app/brand.tsx` edited exactly as the step states; blob c1c962a77e5ed370f9b1b438e524fc1905d9a2c5 (30 insertions, 0 deletions (created)).
+- Step 127 Applied: `apps/web/src/components/app/command-menu.tsx` edited exactly as the step states; blob b6b54d1ad1b3eec23d94494d4b155bd9611e2207 (200 insertions, 0 deletions (created)).
+- Step 128 Applied: `apps/web/src/components/app/dashboard-charts.tsx` edited exactly as the step states; blob 639589853bd24a4e39611d9d0443ac61525f8123 (146 insertions, 0 deletions (created)).
+- Step 129 Applied: `apps/web/src/components/app/disclosure.tsx` edited exactly as the step states; blob 5a9dba2a28574c9ce682c9bf7beadd1fa4c98377 (72 insertions, 0 deletions (created)).
+- Step 130 Applied: `apps/web/src/components/app/page.tsx` edited exactly as the step states; blob 84018d4c3319157d5d73ef611a23924f3e226058 (83 insertions, 0 deletions (created)).
+- Step 131 Applied: `apps/web/src/components/app/print-button.tsx` edited exactly as the step states; blob 1375c4515b4473377e97e8598b2a1b6e53db79e0 (14 insertions, 0 deletions (created)).
+- Step 132 Applied: `apps/web/src/components/app/themes.ts` edited exactly as the step states; blob 20023e3e02274ba4000c2e79f15188b2be3f654c (22 insertions, 0 deletions (created)).
+- Step 133 Applied: `apps/web/src/components/auth/recovery-forms.tsx` edited exactly as the step states; blob 4b2cfda0c8862ab69decc0bb14359ea22409de2b (57 insertions, 0 deletions (created)).
+- Step 134 Applied: `apps/web/src/components/crm/admin-forms.tsx` edited exactly as the step states; blob 315b2d3ec920ca448572404a23a2b38c129277de (357 insertions, 0 deletions (created)).
+- Step 135 Applied: `apps/web/src/components/crm/board.tsx` edited exactly as the step states; blob 76708c418bc5c69da53a303be699ccebf7701248 (246 insertions, 0 deletions (created)).
+- Step 136 Applied: `apps/web/src/components/crm/booking-list.tsx` edited exactly as the step states; blob 22891258e67bbd231e9dfb0122609d043c9c7fcc (129 insertions, 0 deletions (created)).
+- Step 137 Applied: `apps/web/src/components/crm/customer-picker.tsx` edited exactly as the step states; blob 5b6ab0560a095cda103639753afeb87d1f3d38f0 (93 insertions, 0 deletions (created)).
+- Step 138 Applied: `apps/web/src/components/crm/desk-forms.tsx` edited exactly as the step states; blob 637ee7e14320e51ff80d2bdca33c5cd06d5fb8d3 (256 insertions, 0 deletions (created)).
+- Step 139 Applied: `apps/web/src/components/crm/desk-list.tsx` edited exactly as the step states; blob ddb6fa605896f90d75660e53e50db2ae6ed4d683 (184 insertions, 0 deletions (created)).
+- Step 140 Applied: `apps/web/src/components/crm/document-parts.ts` edited exactly as the step states; blob 29fbdc8633939d42f7827cd32d27030f7e920c15 (25 insertions, 0 deletions (created)).
+- Step 141 Applied: `apps/web/src/components/crm/filter-links.tsx` edited exactly as the step states; blob 941f937374dda376fb86e4e239ea5240397786f4 (34 insertions, 0 deletions (created)).
+- Step 142 Applied: `apps/web/src/components/crm/finance-forms.tsx` edited exactly as the step states; blob af14c1f465d72a1423b2c527020a37bc9ff37188 (338 insertions, 0 deletions (created)).
+- Step 143 Applied: `apps/web/src/components/crm/finance-list.tsx` edited exactly as the step states; blob a4c34b05b3531575f2da84ad28301f997d29f02f (128 insertions, 0 deletions (created)).
+- Step 144 Applied: `apps/web/src/components/crm/import-form.tsx` edited exactly as the step states; blob 9d380ab9779a2313bcd334d9015b42401e62d575 (134 insertions, 0 deletions (created)).
+- Step 145 Applied: `apps/web/src/components/crm/lead-list.tsx` edited exactly as the step states; blob 296b33d3e2d7950bc0157015676d106c488a4e8b (60 insertions, 0 deletions (created)).
+- Step 146 Applied: `apps/web/src/components/crm/picker-search.tsx` edited exactly as the step states; blob 961e98254faa92dfa42bf28f1fc83df7f28d746e (34 insertions, 0 deletions (created)).
+- Step 147 Applied: `apps/web/src/components/crm/quotation-list.tsx` edited exactly as the step states; blob fa33a1137afb04a213987b0ccb73dbe20c182315 (95 insertions, 0 deletions (created)).
+- Step 148 Applied: `apps/web/src/components/crm/search-form.tsx` edited exactly as the step states; blob 328a9ed761f599cf8eb8a0947422f314afb0a49b (73 insertions, 0 deletions (created)).
+- Step 149 Applied: `apps/web/src/components/ui/chart.tsx` edited exactly as the step states; blob 09c6329e960223e6f33856ed7cb0f94fac80f9d4 (372 insertions, 0 deletions (created)).
+- Step 150 Applied: `apps/web/src/components/ui/command.tsx` edited exactly as the step states; blob 1f224c7ba02e0df16dc845eeb82e75c83fd5d6c6 (199 insertions, 0 deletions (created)).
+- Step 151 Applied: `apps/web/src/components/ui/dialog.tsx` edited exactly as the step states; blob 194cba248bd2e9f0f021ba9b0ce1e3ffb83dcfd5 (168 insertions, 0 deletions (created)).
+- Step 152 Applied: `apps/web/src/components/ui/dropdown-menu.tsx` edited exactly as the step states; blob c0ffb775af329f0ccc439f7a51f2365625fda2ee (268 insertions, 0 deletions (created)).
+- Step 153 Applied: `apps/web/src/components/ui/input-group.tsx` edited exactly as the step states; blob 40d0c438869654e690f73b7a568778bce8604bcd (156 insertions, 0 deletions (created)).
+- Step 154 Applied: `apps/web/src/hooks/use-stored-set.ts` edited exactly as the step states; blob baafce63f7a144a44fa3ea1ff209e05352ed8ede (62 insertions, 0 deletions (created)).
+- Step 155 Applied: `apps/web/src/lib/charts.test.ts` edited exactly as the step states; blob fd029565910b1e9949217ff176d8b7d9763fdc9b (62 insertions, 0 deletions (created)).
+- Step 156 Applied: `apps/web/src/lib/charts.ts` edited exactly as the step states; blob ceaf8cabecc2b9ce004b2e3d58fca6f136b016ed (38 insertions, 0 deletions (created)).
+- Step 157 Applied: `apps/web/src/lib/csv.test.ts` edited exactly as the step states; blob 700ea2a68568c4478821bee9ae841cbc36fce425 (124 insertions, 0 deletions (created)).
+- Step 158 Applied: `apps/web/src/lib/csv.ts` edited exactly as the step states; blob 60e188c3404fe2ed2efbb6dc868c979962be4a7c (171 insertions, 0 deletions (created)).
+- Step 159 Applied: `apps/web/src/lib/messages.test.ts` edited exactly as the step states; blob 2af13973f5d255145644b13ded8fadcbd1d63a6f (56 insertions, 0 deletions (created)).
+- Step 160 Applied: `apps/web/src/lib/rows.test.ts` edited exactly as the step states; blob 1fd1422a77072082f8a53774179e90a0484ecfc2 (55 insertions, 0 deletions (created)).
+- Step 161 Applied: `apps/web/src/lib/rows.ts` edited exactly as the step states; blob dd1336501946baed522b655ffea94c914dc47548 (24 insertions, 0 deletions (created)).
+- Step 162 Applied: `apps/web/src/lib/sales.test.ts` edited exactly as the step states; blob f5e756d0b3511440df58f42ae1dc6f1ab1ce37e4 (38 insertions, 0 deletions (created)).
+- Step 163 Applied: `apps/web/src/lib/sales.ts` edited exactly as the step states; blob d6e24aedc7574c9886a799165d6467d10fd15365 (46 insertions, 0 deletions (created)).
+- Step 164 Applied: `apps/web/src/lib/service-details.ts` edited exactly as the step states; blob 66a1a925b4034168156c27712b5737983b6f3358 (141 insertions, 0 deletions (created)).
+- Step 165 Applied: `apps/web/src/lib/writes.ts` edited exactly as the step states; blob 2f5320b4b568847f3fcbeca86f6a556697516a91 (28 insertions, 0 deletions (created)).
+- Step 166 Applied: `apps/web/src/components/crm/lead-table.tsx` deleted exactly as the step states, after its baseline blob was verified (0 insertions, 51 deletions).
+- Step 167 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

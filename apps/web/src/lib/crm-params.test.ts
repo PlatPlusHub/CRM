@@ -2,8 +2,25 @@ import { describe, expect, it } from "vitest";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
 import {
+  BOOKING_ITEM_MOVES,
+  BOOKING_MOVE_PERMISSION,
+  BOOKING_MOVES,
+  BOOKING_STATUSES,
+  bookingStatus,
+  calendarMonth,
+  salesPeriod,
+  COMPLAINT_MOVES,
+  COMPLAINT_STATUSES,
+  complaintStatus,
+  CONVERSATION_MOVE_PERMISSION,
+  CONVERSATION_MOVES,
+  CONVERSATION_STATUSES,
+  conversationStatus,
   currentConsents,
   dayStart,
+  DOCUMENT_TARGETS,
+  documentTarget,
+  documentView,
   ilikeAny,
   isUuid,
   monthStart,
@@ -11,9 +28,17 @@ import {
   pageRange,
   priorityFilter,
   searchTerm,
+  SERVICE_REQUEST_MOVES,
+  SERVICE_REQUEST_STATUSES,
+  serviceRequestStatus,
+  SORTS,
+  sortOf,
+  sortQuery,
   statusView,
   taskGroup,
   taskView,
+  TYPES_BY_TARGET,
+  zonedDay,
   zonedLocalToIso,
 } from "./crm-params";
 
@@ -65,6 +90,27 @@ describe("filters", () => {
     expect(isUuid("1 or 1=1")).toBe(false);
     expect(isUuid("fe1a0000-0000-0000-0000-0000000000d2,or(id.neq.0)")).toBe(false);
     expect(isUuid("x fe1a0000-0000-0000-0000-0000000000d2")).toBe(false);
+  });
+});
+
+describe("sorts", () => {
+  it("reads a known order and turns anything else into the list's default", () => {
+    expect(sortOf("customers", "recent")).toBe("recent");
+    expect(sortOf("customers", "value")).toBe("name");
+    expect(sortOf("leads", undefined)).toBe("follow_up");
+    expect(sortOf("quotations", ["value", "newest"])).toBe("value");
+    expect(sortOf("bookings", "travel; drop table")).toBe("newest");
+    expect(sortOf("suppliers", "")).toBe("name");
+    expect(sortOf("conversations", "oldest")).toBe("updated");
+    expect(sortOf("complaints", "updated")).toBe("updated");
+  });
+
+  it("leaves the default out of a link and keeps every other order", () => {
+    for (const list of Object.keys(SORTS) as (keyof typeof SORTS)[]) {
+      const [first, ...rest] = SORTS[list];
+      expect(sortQuery(list, first as never)).toBeUndefined();
+      for (const other of rest) expect(sortQuery(list, other as never)).toBe(other);
+    }
   });
 });
 
@@ -129,6 +175,47 @@ describe("zonedLocalToIso", () => {
   });
 });
 
+describe("calendarMonth", () => {
+  const now = new Date("2026-12-05T10:00:00Z");
+
+  it("reads a month as Cairo instants, plain dates, neighbours and the blank days before a Saturday week", () => {
+    expect(calendarMonth("2025-12", now)).toEqual({
+      key: "2025-12",
+      days: 31,
+      from: "2025-11-30T22:00:00.000Z",
+      to: "2025-12-31T22:00:00.000Z",
+      firstDate: "2025-12-01",
+      lastDate: "2025-12-31",
+      prev: "2025-11",
+      next: "2026-01",
+      lead: 2,
+    });
+    // Summer time: Cairo is UTC+3 in July; the 1st is a Wednesday.
+    expect(calendarMonth("2026-07", now)).toMatchObject({ from: "2026-06-30T21:00:00.000Z", to: "2026-07-31T21:00:00.000Z", lead: 4 });
+    expect(calendarMonth("2024-02", now)).toMatchObject({ days: 29, lastDate: "2024-02-29" });
+    expect(calendarMonth(["2027-05", "2026-01"], now)).toMatchObject({ key: "2027-05", lead: 0 });
+  });
+
+  it("stops its neighbours at the range and falls back to the current Cairo month on anything else", () => {
+    expect(calendarMonth("2000-01", now)).toMatchObject({ prev: null, next: "2000-02" });
+    expect(calendarMonth("2100-12", now)).toMatchObject({ prev: "2100-11", next: null });
+    for (const bad of [undefined, "", "2026-13", "2026-00", "1999-12", "2101-01", "2026-1", "2026-12-01", "x"]) {
+      expect(calendarMonth(bad, now).key, String(bad)).toBe("2026-12");
+    }
+    // 23:00 UTC on 30 November is already 1 December in Cairo.
+    expect(calendarMonth(undefined, new Date("2026-11-30T23:00:00Z")).key).toBe("2026-12");
+  });
+});
+
+describe("zonedDay", () => {
+  it("gives the Cairo date of an instant and passes a plain date through", () => {
+    expect(zonedDay("2026-12-01")).toBe("2026-12-01");
+    expect(zonedDay("2026-11-30T22:30:00Z")).toBe("2026-12-01");
+    expect(zonedDay("2026-11-30T21:59:59Z")).toBe("2026-11-30");
+    expect(zonedDay("2025-12-31T23:59:59Z", "UTC")).toBe("2025-12-31");
+  });
+});
+
 describe("tasks", () => {
   const now = new Date("2026-11-30T12:00:00Z"); // 14:00 in Cairo
   const group = (due: string | null, status = "open") => taskGroup(due, status, now);
@@ -152,5 +239,117 @@ describe("tasks", () => {
     expect(taskView(["done", "all"])).toBe("done");
     expect(taskView("everyone")).toBe("mine");
     expect(taskView(undefined)).toBe("mine");
+  });
+});
+
+describe("bookings", () => {
+  it("names a permission for every booking move, and only for listed moves", () => {
+    const listed = Object.entries(BOOKING_MOVES).flatMap(([from, tos]) => tos.map((to) => `${from}>${to}`));
+    expect(Object.keys(BOOKING_MOVE_PERMISSION).sort()).toEqual(listed.sort());
+  });
+  it("moves only between known statuses, and none leaves cancelled or completed", () => {
+    const known = new Set<string>(BOOKING_STATUSES);
+    for (const [from, tos] of Object.entries(BOOKING_MOVES)) for (const to of [from, ...tos]) expect(known.has(to)).toBe(true);
+    expect(BOOKING_MOVES.cancelled).toBeUndefined();
+    expect(BOOKING_MOVES.completed).toBeUndefined();
+    expect(BOOKING_ITEM_MOVES.completed).toBeUndefined();
+  });
+  it("reads a status filter and drops anything else", () => {
+    expect(bookingStatus("issued")).toBe("issued");
+    expect(bookingStatus("Issued")).toBeNull();
+    expect(bookingStatus(undefined)).toBeNull();
+  });
+});
+
+describe("documents", () => {
+  it("reads the expiry window and the upload target, and falls back to all / null", () => {
+    expect(documentView("30")).toBe("30");
+    expect(documentView("45")).toBe("all");
+    expect(documentView(undefined)).toBe("all");
+    expect(documentTarget("booking_item")).toBe("booking_item");
+    expect(documentTarget("invoice")).toBeNull();
+    expect(documentTarget(["passenger", "supplier"])).toBe("passenger");
+  });
+  it("keeps passports on travellers and tickets, visas and vouchers on booking lines, as upload_document does", () => {
+    for (const target of DOCUMENT_TARGETS) {
+      const types = TYPES_BY_TARGET[target];
+      expect(types.includes("passport")).toBe(target === "passenger");
+      for (const t of ["ticket", "visa", "hotel_voucher"]) expect(types.includes(t)).toBe(target === "booking_item");
+      expect(types).toContain("other");
+    }
+  });
+});
+
+describe("service desk", () => {
+  const desks = [
+    ["serviceRequestStatus", SERVICE_REQUEST_MOVES, SERVICE_REQUEST_STATUSES],
+    ["complaintStatus", COMPLAINT_MOVES, COMPLAINT_STATUSES],
+    ["conversationStatus", CONVERSATION_MOVES, CONVERSATION_STATUSES],
+  ] as const;
+
+  it("moves only between known statuses, and every status is labelled in both languages", () => {
+    for (const [group, moves, statuses] of desks) {
+      const known = new Set<string>(statuses);
+      for (const [from, tos] of Object.entries(moves)) for (const to of [from, ...tos]) expect(known.has(to), `${group} ${to}`).toBe(true);
+      for (const status of statuses) {
+        expect((en.Crm[group] as Record<string, string>)[status], `${group}.${status}`).toBeTruthy();
+        expect((ar.Crm[group] as Record<string, string>)[status], `${group}.${status}`).toBeTruthy();
+      }
+    }
+  });
+
+  it("names a permission for every conversation move, and only for listed moves", () => {
+    const listed = Object.entries(CONVERSATION_MOVES).flatMap(([from, tos]) => tos.map((to) => `${from}>${to}`));
+    expect(Object.keys(CONVERSATION_MOVE_PERMISSION).sort()).toEqual(listed.sort());
+    // Escalation is its own key: an employee can work a conversation but not escalate it.
+    expect(CONVERSATION_MOVE_PERMISSION["assigned>escalated"]).toBe("ESCALATE_CONVERSATION");
+  });
+
+  it("reads a status filter and drops anything else", () => {
+    expect(serviceRequestStatus("awaiting_supplier")).toBe("awaiting_supplier");
+    expect(serviceRequestStatus("new")).toBeNull();
+    expect(complaintStatus("new")).toBe("new");
+    expect(complaintStatus("requested")).toBeNull();
+    expect(conversationStatus("escalated")).toBe("escalated");
+    expect(conversationStatus(["closed", "open"])).toBe("closed");
+    expect(conversationStatus("Closed")).toBeNull();
+  });
+});
+
+describe("salesPeriod", () => {
+  const now = new Date("2026-12-05T10:00:00Z");
+
+  it("reads a custom Cairo period with its last day included", () => {
+    expect(salesPeriod({ from: "2026-07-01", to: "2026-07-31" }, now)).toEqual({
+      month: null,
+      firstDate: "2026-07-01",
+      lastDate: "2026-07-31",
+      from: "2026-06-30T21:00:00.000Z",
+      to: "2026-07-31T21:00:00.000Z",
+      prev: null,
+      next: null,
+      refused: false,
+    });
+    expect(salesPeriod({ from: "2026-12-05", to: "2026-12-05" }, now)).toMatchObject({ from: "2026-12-04T22:00:00.000Z", to: "2026-12-05T22:00:00.000Z" });
+    // A leap year is 366 days and still one period.
+    expect(salesPeriod({ from: "2024-01-01", to: "2024-12-31" }, now)).toMatchObject({ month: null, refused: false });
+    // A custom period wins over a month in the same address.
+    expect(salesPeriod({ month: "2026-01", from: "2026-03-01", to: "2026-03-02" }, now)).toMatchObject({ month: null, firstDate: "2026-03-01" });
+  });
+
+  it("falls back to the month, and says so, for a period that is not valid", () => {
+    for (const [from, to] of [
+      ["2026-03-02", "2026-03-01"],
+      ["2025-01-01", "2026-01-02"],
+      ["2026-02-30", "2026-03-01"],
+      ["1999-12-31", "2000-01-01"],
+      ["2026-03-01", ""],
+      ["", "2026-03-01"],
+      ["2026-3-1", "2026-03-02"],
+    ]) {
+      expect(salesPeriod({ from, to }, now), `${from}..${to}`).toMatchObject({ month: "2026-12", refused: true });
+    }
+    expect(salesPeriod({ month: "2026-07" }, now)).toMatchObject({ month: "2026-07", from: "2026-06-30T21:00:00.000Z", prev: "2026-06", next: "2026-08", refused: false });
+    expect(salesPeriod({}, new Date("2025-12-05T10:00:00Z"))).toMatchObject({ month: "2025-12", firstDate: "2025-12-01", lastDate: "2025-12-31", refused: false });
   });
 });

@@ -2,11 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* "dim" is a softer dark: the dark utilities apply to it too (theme-toggle, themes.ts). */
+@custom-variant dark (&:is(.dark *, .dim *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* The page behind the surfaces, and the current module's accent (data-accent on <main>). */
+  --color-canvas: var(--canvas);
+  --color-mod: var(--mod);
   /* Inter for Latin text and digits, Noto Sans Arabic for Arabic (next/font variables on <html>). */
   --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
@@ -54,6 +58,8 @@
   color-scheme: light;
   /* FE-SPEC section 3: Tailwind slate neutrals with a blue-700 brand; every pair meets WCAG AA (axe). */
   --background: oklch(1 0 0);
+  --canvas: oklch(0.975 0.006 255);
+  --mod: var(--primary);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
@@ -90,23 +96,25 @@
 
 .dark {
   color-scheme: dark;
-  /* Dark primary is blue-400 under slate-950 text: blue-500 under white text is under 4.5:1. */
-  --background: oklch(0.129 0.042 264.695);
+  /* Dark primary is blue-400 under slate-950 text: blue-500 under white text is under 4.5:1.
+     Surfaces are a lifted slate on a deeper canvas, not near-black, so cards and rows read as layers. */
+  --background: oklch(0.2 0.022 262);
+  --canvas: oklch(0.155 0.02 262);
   --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
+  --card: oklch(0.2 0.022 262);
   --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
+  --popover: oklch(0.22 0.024 262);
   --popover-foreground: oklch(0.984 0.003 247.858);
   --primary: oklch(0.707 0.165 254.624);
   --primary-foreground: oklch(0.129 0.042 264.695);
-  --secondary: oklch(0.279 0.041 260.031);
+  --secondary: oklch(0.26 0.025 262);
   --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
+  --muted: oklch(0.26 0.025 262);
   --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
+  --accent: oklch(0.26 0.025 262);
   --accent-foreground: oklch(0.984 0.003 247.858);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.623 0.214 259.815);
   --chart-1: oklch(0.707 0.165 254.624);
@@ -114,15 +122,113 @@
   --chart-3: oklch(0.546 0.245 262.881);
   --chart-4: oklch(0.488 0.243 264.376);
   --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar: oklch(0.18 0.021 262);
   --sidebar-foreground: oklch(0.869 0.022 252.894);
   --sidebar-primary: oklch(0.707 0.165 254.624);
   --sidebar-primary-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent: oklch(0.26 0.025 262);
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.623 0.214 259.815);
 }
+
+/* Dim: a softer dark for long evening shifts; lighter slate surfaces, the same dark-theme accents and text. */
+.dim {
+  color-scheme: dark;
+  --background: oklch(0.285 0.02 262);
+  --canvas: oklch(0.245 0.018 262);
+  --foreground: oklch(0.96 0.005 250);
+  --card: oklch(0.285 0.02 262);
+  --card-foreground: oklch(0.96 0.005 250);
+  --popover: oklch(0.305 0.021 262);
+  --popover-foreground: oklch(0.96 0.005 250);
+  --primary: oklch(0.746 0.15 254.624);
+  --primary-foreground: oklch(0.129 0.042 264.695);
+  --secondary: oklch(0.34 0.022 262);
+  --secondary-foreground: oklch(0.96 0.005 250);
+  --muted: oklch(0.34 0.022 262);
+  --muted-foreground: oklch(0.8 0.03 256);
+  --accent: oklch(0.34 0.022 262);
+  --accent-foreground: oklch(0.96 0.005 250);
+  --destructive: oklch(0.75 0.17 22.216);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.707 0.165 254.624);
+  --chart-1: oklch(0.746 0.15 254.624);
+  --chart-2: oklch(0.623 0.214 259.815);
+  --chart-3: oklch(0.546 0.245 262.881);
+  --chart-4: oklch(0.488 0.243 264.376);
+  --chart-5: oklch(0.424 0.199 265.638);
+  --sidebar: oklch(0.265 0.019 262);
+  --sidebar-foreground: oklch(0.9 0.02 252.894);
+  --sidebar-primary: oklch(0.746 0.15 254.624);
+  --sidebar-primary-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-accent: oklch(0.34 0.022 262);
+  --sidebar-accent-foreground: oklch(0.96 0.005 250);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.707 0.165 254.624);
+}
+
+/* High contrast: a light look with black text, darker secondary text and borders that read at 3:1 or better (WCAG 1.4.11). */
+.contrast {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --canvas: oklch(0.985 0 0);
+  --foreground: oklch(0 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0 0 0);
+  --primary: oklch(0.42 0.2 264.376);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0.008 247.896);
+  --secondary-foreground: oklch(0 0 0);
+  --muted: oklch(0.95 0.006 247.896);
+  --muted-foreground: oklch(0.3 0.03 257);
+  --accent: oklch(0.93 0.02 254.604);
+  --accent-foreground: oklch(0.2 0.1 265.522);
+  --destructive: oklch(0.45 0.19 27.518);
+  --border: oklch(0.45 0.02 257);
+  --input: oklch(0.4 0.02 257);
+  --ring: oklch(0.2 0.1 264.376);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.1 0.02 257);
+  --sidebar-primary: oklch(0.42 0.2 264.376);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.93 0.02 254.604);
+  --sidebar-accent-foreground: oklch(0.2 0.1 265.522);
+  --sidebar-border: oklch(0.45 0.02 257);
+  --sidebar-ring: oklch(0.2 0.1 264.376);
+}
+
+/* Module accents (FE-SPEC section 3): the 700 shade on light surfaces and the 400 shade on dark ones, so accent
+   text keeps WCAG AA on its surface and on its own 10% tint. Icons and tinted tiles carry it; actions stay primary. */
+[data-accent="workspace"] { --mod: oklch(0.488 0.243 264.376); }
+[data-accent="customers"] { --mod: oklch(0.511 0.096 186.391); }
+[data-accent="leads"] { --mod: oklch(0.491 0.27 292.581); }
+[data-accent="tasks"] { --mod: oklch(0.555 0.163 48.998); }
+[data-accent="calendar"] { --mod: oklch(0.5 0.134 242.749); }
+[data-accent="quotations"] { --mod: oklch(0.518 0.253 323.949); }
+[data-accent="service"] { --mod: oklch(0.532 0.157 131.589); }
+[data-accent="bookings"] { --mod: oklch(0.527 0.154 150.069); }
+[data-accent="suppliers"] { --mod: oklch(0.52 0.105 223.128); }
+[data-accent="documents"] { --mod: oklch(0.457 0.24 277.023); }
+[data-accent="marketing"] { --mod: oklch(0.514 0.222 16.935); }
+[data-accent="finance"] { --mod: oklch(0.5 0.12 165); }
+[data-accent="settings"] { --mod: oklch(0.446 0.043 257.281); }
+:is(.dark, .dim) [data-accent="workspace"] { --mod: oklch(0.707 0.165 254.624); }
+:is(.dark, .dim) [data-accent="customers"] { --mod: oklch(0.777 0.152 181.912); }
+:is(.dark, .dim) [data-accent="leads"] { --mod: oklch(0.702 0.183 293.541); }
+:is(.dark, .dim) [data-accent="tasks"] { --mod: oklch(0.828 0.189 84.429); }
+:is(.dark, .dim) [data-accent="calendar"] { --mod: oklch(0.746 0.16 232.661); }
+:is(.dark, .dim) [data-accent="quotations"] { --mod: oklch(0.74 0.238 322.16); }
+:is(.dark, .dim) [data-accent="service"] { --mod: oklch(0.841 0.238 128.85); }
+:is(.dark, .dim) [data-accent="bookings"] { --mod: oklch(0.792 0.209 151.711); }
+:is(.dark, .dim) [data-accent="suppliers"] { --mod: oklch(0.789 0.154 211.53); }
+:is(.dark, .dim) [data-accent="documents"] { --mod: oklch(0.673 0.182 276.935); }
+:is(.dark, .dim) [data-accent="marketing"] { --mod: oklch(0.712 0.194 13.428); }
+:is(.dark, .dim) [data-accent="finance"] { --mod: oklch(0.8 0.15 165); }
+:is(.dark, .dim) [data-accent="settings"] { --mod: oklch(0.704 0.04 256.788); }
 
 @layer base {
   * {
@@ -133,5 +239,28 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/*
+ * Print: the page's own content only, on white. The sidebar, the top bar, the phone tab bar and every control marked
+ * data-print="hide" drop out, and the inset loses its canvas and offsets so a report fills the sheet.
+ */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-print="hide"],
+  /* A form is a control, never part of the printed record; a fact whose value is internal (cost, margin) drops whole. */
+  [data-slot="sidebar-inset"] form,
+  dl > div:has(> dd > [data-print="hide"]) {
+    display: none !important;
+  }
+  [data-slot="sidebar-inset"] {
+    margin: 0 !important;
+    background: white !important;
+  }
+  body {
+    background: white !important;
   }
 }

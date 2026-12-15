@@ -1,0 +1,379 @@
+import { expect, type Page, test } from "./fixtures";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import { as, capture, count, leadBody, SINAI, sql, tokenOf, unique, userId } from "./staff";
+import { api, expectAccessible } from "./support";
+
+// FE-5: bookings on the local stack. The writer is a Sinai Trips seller (CREATE_BOOKING, CREATE_BOOKING_ITEM and
+// UPDATE_BOOKING_ITEM_STATUS); the department manager approves (APPROVE_BOOKING). Every rule is the database's
+// (create_booking, create_booking_item, advance_booking, advance_booking_item, link_passenger_to_booking_item, RLS); the
+// test checks that the app shows it and that one request leaves one row.
+const B = en.Bookings;
+const bookingsOf = (customer: string) => count(`select count(*) from public.bookings where customer_id = '${customer}'`);
+const bookingOf = (customer: string) => sql(`select id from public.bookings where customer_id = '${customer}'`);
+const field = (id: string, column: string) => sql(`select ${column} from public.bookings where id = '${id}'`);
+const itemsOf = (id: string) => count(`select count(*) from public.booking_items where booking_id = '${id}'`);
+const itemOf = (id: string) => sql(`select id from public.booking_items where booking_id = '${id}'`);
+const itemStatus = (item: string) => sql(`select base_status_code from public.booking_items where id = '${item}'`);
+const moves = (page: Page) => page.getByRole("form", { name: B.moves });
+const move = (page: Page, to: keyof typeof B.move) => moves(page).getByRole("button", { name: B.move[to], exact: true });
+const itemMove = (page: Page, to: keyof typeof B.itemMove) => page.getByRole("form", { name: B.itemMoves }).getByRole("button", { name: B.itemMove[to], exact: true });
+
+async function newCustomer(db: ReturnType<typeof api>, name: string) {
+  const made = await db.rpc("create_customer", { p_customer_type_code: "person", p_full_name: name, p_branch_id: SINAI.branch });
+  expect(made.status()).toBe(200);
+  return (await made.json()) as string;
+}
+
+async function newBooking(db: ReturnType<typeof api>, customerId: string, title: string) {
+  const made = await db.rpc("create_booking", { p_customer_id: customerId, p_title: title, p_branch_id: SINAI.branch, p_department_id: SINAI.sales });
+  expect(made.status()).toBe(200);
+  return (await made.json()) as string;
+}
+
+const cancel = (db: ReturnType<typeof api>, id: string) => db.rpc("advance_booking", { p_booking_id: id, p_to_status: "cancelled", p_reason: "e2e cleanup" });
+
+test("a seller books a customer from its page once per send, adds a service and a traveller, and a manager approves it", async ({ page, browser, request }) => {
+  test.setTimeout(120_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const name = unique("Yasmin Fathy");
+  const customerId = await newCustomer(db, name);
+
+  // The customer's page offers a booking; the new page names the customer and no quotation or lead.
+  await page.goto(`/en/app/customers/${customerId}`);
+  const section = page.getByRole("region", { name: B.title });
+  await expect(section).toBeVisible();
+  await expect(section.getByText(B.noneHere)).toBeVisible();
+  await section.getByRole("link", { name: B.new }).click();
+  const form = page.getByRole("form", { name: B.new });
+  await expect(form.getByText(name)).toBeVisible();
+  await expect(form.getByText(B.noQuotation)).toBeVisible();
+  await expect(form.getByText(B.noLead)).toBeVisible();
+  await form.locator("#title").fill("Dahab diving week");
+  await form.locator("#city").fill("Dahab");
+  await expectAccessible(page);
+
+  // The form's own post, sent twice more after the browser's send was stopped: one draft, the seller's.
+  const create = await capture(page, () => form.getByRole("button", { name: B.create }).click());
+  expect(bookingsOf(customerId)).toBe(0);
+  for (let i = 0; i < 2; i++) expect((await create(page.request)).status()).toBeLessThan(400);
+  expect(bookingsOf(customerId)).toBe(1);
+  const id = bookingOf(customerId);
+  expect(sql(`select booking_status_code || ':' || title || ':' || owner_user_id from public.bookings where id = '${id}'`)).toBe(`draft:Dahab diving week:${userId("seller")}`);
+
+  // A service, its post replayed: one line at the company's currency.
+  await page.goto(`/en/app/bookings/${id}`);
+  await expect(page.getByRole("heading", { level: 1, name: field(id, "booking_reference") })).toBeVisible();
+  await expect(page.getByText(B.noItems)).toBeVisible();
+  const items = page.getByRole("form", { name: B.addItem });
+  await items.locator("#serviceType").selectOption("hotel");
+  await items.locator("#costAmount").fill("4000");
+  await items.locator("#sellingAmount").fill("5250.75");
+  const add = await capture(page, () => items.getByRole("button", { name: B.addItem }).click());
+  for (let i = 0; i < 2; i++) expect((await add(page.request)).status()).toBeLessThan(400);
+  expect(itemsOf(id)).toBe(1);
+  const item = itemOf(id);
+  expect(sql(`select currency_code || ':' || cost_amount || ':' || selling_amount from public.booking_items where id = '${item}'`)).toBe("EGP:4000.0000:5250.7500");
+
+  // A new traveller on the service, named on the line.
+  await page.goto(`/en/app/bookings/${id}`);
+  const line = page.getByTestId("booking-item");
+  await expect(line).toHaveCount(1);
+  await expect(line.getByText(B.noTravellers)).toBeVisible();
+  // The seller added the service, so owns it and sees its cost and profit (financial privacy, booking_item_profit).
+  await expect(line.getByText(B.costLabel, { exact: true })).toBeVisible();
+  await expect(line.getByText(B.profitLabel, { exact: true })).toBeVisible();
+  await line.locator("summary", { hasText: B.addTraveller }).click();
+  const traveller = line.getByRole("form", { name: B.addTraveller });
+  await traveller.locator(`[id="${item}-firstName"]`).fill("Yasmin");
+  await traveller.locator(`[id="${item}-familyName"]`).fill("Fathy");
+  await traveller.getByRole("button", { name: B.addTraveller }).click();
+  await expect(line.getByTestId("traveller")).toHaveCount(1);
+  await expect(line.getByTestId("traveller")).toContainText("Yasmin");
+  expect(count(`select count(*) from public.booking_item_passengers where booking_item_id = '${item}'`)).toBe(1);
+  await expectAccessible(page);
+  // The printed voucher keeps the service, its selling price and the traveller, never the cost, the profit or a form.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("print")).toBeHidden();
+  await expect(line.getByText(B.sellingLabel, { exact: true })).toBeVisible();
+  await expect(line.getByTestId("traveller")).toBeVisible();
+  await expect(line.getByText(B.costLabel, { exact: true })).toBeHidden();
+  await expect(line.getByText(B.profitLabel, { exact: true })).toBeHidden();
+  await expect(page.locator("main form").first()).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+
+  // The service moves on its own: pending, then confirmed.
+  await itemMove(page, "pending").click();
+  await expect.poll(() => itemStatus(item)).toBe("pending");
+  await itemMove(page, "confirmed").click();
+  await expect.poll(() => itemStatus(item)).toBe("confirmed");
+
+  // Sent for approval, the seller may only cancel; the manager approves it.
+  await move(page, "pending_approval").click();
+  await expect.poll(() => field(id, "booking_status_code")).toBe("pending_approval");
+  await expect(move(page, "confirmed")).toHaveCount(0);
+  const managerContext = await browser.newContext();
+  const manager = await managerContext.newPage();
+  await as(manager, "manager");
+  await manager.goto(`/en/app/bookings/${id}`);
+  // A department manager neither owns the service nor may view financials: the selling price shows, the cost does not.
+  await expect(manager.getByTestId("booking-item").getByText(B.sellingLabel, { exact: true })).toBeVisible();
+  await expect(manager.getByTestId("booking-item").getByText(B.costLabel, { exact: true })).toHaveCount(0);
+  await expect(manager.getByTestId("booking-item").getByText(B.profitLabel, { exact: true })).toHaveCount(0);
+  await move(manager, "confirmed").click();
+  await expect.poll(() => field(id, "booking_status_code")).toBe("confirmed");
+  await managerContext.close();
+
+  // The timeline holds the booking's and its service's events (events under RLS), as many as the database keeps.
+  await page.goto(`/en/app/bookings/${id}`);
+  const timeline = page.getByRole("region", { name: en.Crm.timeline });
+  const events = count(`select count(*) from public.events where (entity_type = 'booking' and entity_id = '${id}') or (entity_type = 'booking_item' and entity_id in (select id from public.booking_items where booking_id = '${id}'))`);
+  expect(events).toBeGreaterThanOrEqual(5);
+  await expect(timeline.getByTestId("timeline-event")).toHaveCount(events);
+  for (const code of ["booking_created", "booking_submitted_for_approval", "booking_confirmed", "booking_item_created", "booking_item_confirmed"] as const)
+    await expect(timeline.locator(`[data-event="${code}"]`).first()).toContainText(en.Crm.event[code]);
+
+  // The list, filtered to confirmed, shows it; the customer's page lists it.
+  await page.goto(`/en/app/bookings?status=confirmed&q=${encodeURIComponent(field(id, "booking_reference"))}`);
+  await expect(page.getByRole("link", { name: en.Crm.bookingStatus.confirmed, exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("booking-row").filter({ hasText: field(id, "booking_reference") })).toBeVisible();
+  await page.goto(`/en/app/bookings?status=draft&q=${encodeURIComponent(field(id, "booking_reference"))}`);
+  await expect(page.getByTestId("booking-row").filter({ hasText: field(id, "booking_reference") })).toHaveCount(0);
+  await page.goto(`/en/app/customers/${customerId}`);
+  await expect(page.getByRole("region", { name: B.title }).getByTestId("booking-row")).toHaveCount(1);
+});
+
+test("a cancel keeps its reason and closes the booking; a lead's booking names the lead; a closed lead or open quotation books nothing", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Omar Lotfy"));
+  const title = unique("Luxor family trip");
+  const lead = await db.rpc("create_lead", { ...leadBody(title), p_customer_id: customerId });
+  expect(lead.status()).toBe(200);
+  const leadId: string = await lead.json();
+
+  // From the lead: the form names it and takes its title.
+  await page.goto(`/en/app/leads/${leadId}`);
+  await page.getByRole("region", { name: B.title }).getByRole("link", { name: B.new }).click();
+  const form = page.getByRole("form", { name: B.new });
+  await expect(form.getByText(title)).toBeVisible();
+  await expect(form.locator("#title")).toHaveValue(title);
+  await form.getByRole("button", { name: B.create }).click();
+  await expect(page).toHaveURL(/\/en\/app\/bookings\/[0-9a-f-]{36}$/);
+  const id = bookingOf(customerId);
+  expect(field(id, "lead_id")).toBe(leadId);
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+
+  // A cancel without a reason is refused by the database and shown; with one, the booking closes to new lines.
+  await move(page, "cancelled").click();
+  await expect(moves(page).locator("[data-error]")).toBeVisible();
+  expect(field(id, "booking_status_code")).toBe("draft");
+  await moves(page).locator("#reason").fill("Customer changed plans");
+  await move(page, "cancelled").click();
+  await expect.poll(() => field(id, "booking_status_code")).toBe("cancelled");
+  expect(sql(`select reason from public.events where entity_id = '${id}' and new_state = 'cancelled'`)).toBe("Customer changed plans");
+  await expect(page.getByText(B.itemsClosed)).toBeVisible();
+  await expect(page.getByRole("form", { name: B.addItem })).toHaveCount(0);
+  await expect(moves(page)).toHaveCount(0);
+
+  // The lead's page lists it.
+  await page.goto(`/en/app/leads/${leadId}`);
+  await expect(page.getByRole("region", { name: B.title }).getByTestId("booking-row")).toHaveCount(1);
+
+  // A quotation not yet accepted books nothing.
+  const quotation = await db.rpc("create_quotation", { p_customer_id: customerId, p_currency_code: "EGP" });
+  expect(quotation.status()).toBe(200);
+  const quotationId: string = await quotation.json();
+  await page.goto(`/en/app/bookings/new?customer=${customerId}&quotation=${quotationId}`);
+  await expect(page.getByText(B.unbookable)).toBeVisible();
+  await expect(page.getByRole("form", { name: B.new })).toHaveCount(0);
+  await db.rpc("advance_quotation", { p_quotation_id: quotationId, p_to_status: "cancelled" });
+});
+
+test("a service waiting for finance says so and cannot start", async ({ page, request }) => {
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Rana Samir"));
+  const id = await newBooking(db, customerId, "Visa run");
+  const made = await db.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: "hotel", p_currency_code: "EGP", p_cost_amount: 100, p_selling_amount: 150, p_finance_approval_required: true });
+  expect(made.status()).toBe(200);
+  const item: string = await made.json();
+  for (const to of ["pending", "confirmed"]) expect((await db.rpc("advance_booking_item", { p_booking_item_id: item, p_to_status: to })).status()).toBe(200);
+
+  await page.goto(`/en/app/bookings/${id}`);
+  const line = page.getByTestId("booking-item");
+  await expect(line.getByText(B.financeBlocked)).toBeVisible();
+  await expect(line.getByText(B.financeLabel, { exact: true })).toBeVisible();
+  expect((await db.rpc("advance_booking_item", { p_booking_item_id: item, p_to_status: "in_progress" })).status()).toBeGreaterThanOrEqual(400);
+  expect(itemStatus(item)).toBe("confirmed");
+
+  // A cancel needs its reason code; with it, the service closes.
+  await itemMove(page, "cancelled").click();
+  await expect(line.locator("[data-error]")).toBeVisible();
+  expect(itemStatus(item)).toBe("confirmed");
+  await line.locator(`[id="${item}-cancellationReason"]`).selectOption("customer_cancelled");
+  await itemMove(page, "cancelled").click();
+  await expect.poll(() => itemStatus(item)).toBe("cancelled");
+  await expect(line.getByText(en.Crm.cancellationReason.customer_cancelled)).toBeVisible();
+  await cancel(db, id);
+});
+
+test("another company sees, books and moves none of a company's bookings", async ({ page, browser, request }) => {
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Tarek Hosny"));
+  const id = await newBooking(db, customerId, "Siwa escape");
+  const reference = field(id, "booking_reference");
+
+  const otherContext = await browser.newContext();
+  const other = await otherContext.newPage();
+  await as(other, "other");
+  await other.goto(`/en/app/bookings?q=${encodeURIComponent(reference)}`);
+  await expect(other.getByTestId("booking-row").filter({ hasText: reference })).toHaveCount(0);
+  // The page streams (Partial Prerender), so Next.js answers 200 and renders the not-found boundary (adversarial.spec).
+  await other.goto(`/en/app/bookings/${id}`);
+  await expect(other.getByRole("heading", { level: 1, name: en.NotFound.title })).toBeVisible();
+  await expect(other.getByText(reference)).toHaveCount(0);
+  await other.goto(`/en/app/bookings/new?customer=${customerId}`);
+  await expect(other.getByText(B.unbookable)).toBeVisible();
+  await expect(other.getByRole("form", { name: B.new })).toHaveCount(0);
+  const foreign = api(request, await tokenOf(otherContext));
+  await otherContext.close();
+
+  expect((await foreign.rpc("advance_booking", { p_booking_id: id, p_to_status: "cancelled", p_reason: "foreign" })).status()).toBeGreaterThanOrEqual(400);
+  expect((await foreign.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: "hotel", p_currency_code: "EGP" })).status()).toBeGreaterThanOrEqual(400);
+  expect((await foreign.rpc("create_booking", { p_customer_id: customerId, p_title: "foreign" })).status()).toBeGreaterThanOrEqual(400);
+  expect(field(id, "booking_status_code")).toBe("draft");
+  expect(itemsOf(id)).toBe(0);
+  expect(bookingsOf(customerId)).toBe(1);
+  await cancel(db, id);
+});
+
+test("bookings read in both languages at this width, and a phone reaches them under More", async ({ page, request }) => {
+  // Eight pages with an axe scan each, then the picker: past the default 30 s under a full parallel run.
+  test.setTimeout(90_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Laila Mahmoud"));
+  const id = await newBooking(db, customerId, "Red Sea week");
+
+  for (const locale of ["en", "ar"] as const) {
+    for (const path of ["/app/bookings", "/app/bookings/new", `/app/bookings/${id}`, `/app/bookings/new?customer=${customerId}`]) {
+      await page.goto(`/${locale}${path}`);
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await expect(page.locator("main h1")).toBeVisible();
+      await expectAccessible(page);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${locale}${path}`).toBeLessThanOrEqual(0);
+    }
+  }
+
+  // The picker finds the customer by name and opens its form.
+  await page.goto("/en/app/bookings/new");
+  const fullName = sql(`select full_name from public.customers where id = '${customerId}'`);
+  await page.getByRole("searchbox", { name: B.pick }).fill(fullName);
+  await page.getByRole("search", { name: B.pick }).getByRole("button", { name: en.Crm.searchSubmit }).click();
+  await page.getByTestId("book-customer").filter({ hasText: fullName }).getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`customer=${customerId}`));
+  await expect(page.getByRole("form", { name: B.new })).toBeVisible();
+
+  if (test.info().project.name === "mobile-390") {
+    await page.goto("/en/app");
+    await page.getByTestId("nav-more").click();
+    const sheet = page.getByRole("dialog", { name: en.Nav.more });
+    await sheet.getByRole("link", { name: en.Nav.bookings }).click();
+    await expect(page).toHaveURL(/\/en\/app\/bookings$/);
+    await expect(page.getByRole("heading", { level: 1, name: B.title })).toBeVisible();
+  }
+  await cancel(db, id);
+});
+
+test("a booking groups its services by type, flights first, and each group folds away", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const id = await newBooking(db, await newCustomer(db, unique("Omar Nabil")), "Luxor and Aswan");
+  const add = async (service: string) => {
+    const made = await db.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: service, p_currency_code: "EGP", p_cost_amount: 100, p_selling_amount: 150 });
+    expect(made.status(), await made.text()).toBe(200);
+  };
+  // Made hotel first: the page orders by service, not by when a line was added.
+  for (const service of ["hotel", "hotel", "flight_ticket"]) await add(service);
+
+  for (const locale of ["en", "ar"] as const) {
+    await page.goto(`/${locale}/app/bookings/${id}`);
+    const groups = page.getByTestId("service-group");
+    await expect(groups).toHaveCount(2);
+    await expect(groups.nth(0)).toHaveAttribute("data-service", "flight_ticket");
+    await expect(groups.nth(1)).toHaveAttribute("data-service", "hotel");
+    const t = locale === "en" ? en : ar;
+    // A service line holds folding parts of its own; the group's header is its direct summary.
+    await expect(groups.nth(0).locator(":scope > summary")).toContainText(t.Crm.serviceType.flight_ticket);
+    await expect(groups.nth(1).locator(":scope > summary")).toContainText(t.Crm.serviceType.hotel);
+    await expect(groups.nth(1).getByTestId("booking-item")).toHaveCount(2);
+    await expectAccessible(page);
+  }
+
+  // A group folds and opens again from its header, by click and by keyboard.
+  await page.goto(`/en/app/bookings/${id}`);
+  const hotels = page.locator('[data-testid="service-group"][data-service="hotel"]');
+  await expect(hotels.getByTestId("booking-item").first()).toBeVisible();
+  await hotels.locator(":scope > summary").click();
+  await expect(hotels).not.toHaveAttribute("open");
+  await expect(hotels.getByTestId("booking-item").first()).toBeHidden();
+  await expect(page.locator('[data-testid="service-group"][data-service="flight_ticket"]').getByTestId("booking-item")).toBeVisible();
+  await hotels.locator(":scope > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(hotels.getByTestId("booking-item").first()).toBeVisible();
+  await cancel(db, id);
+});
+
+test("a seller records a hotel stay on a hotel service, a wrong stay writes nothing, and a removal hides it", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const id = await newBooking(db, await newCustomer(db, unique("Mona Adel")), "Luxor nights");
+  const made = await db.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: "hotel", p_currency_code: "EGP", p_cost_amount: 100, p_selling_amount: 150, p_finance_approval_required: false });
+  expect(made.status()).toBe(200);
+  const item = itemOf(id);
+  const stays = (live: boolean) => count(`select count(*) from public.booking_item_hotel_stays where booking_item_id = '${item}' and is_active = ${live}`);
+  const D = B.serviceDetails;
+
+  // A hotel service offers a hotel stay and nothing else; none is recorded yet.
+  await page.goto(`/en/app/bookings/${id}`);
+  const line = page.getByTestId("booking-item");
+  await expect(line.getByText(D.none)).toBeVisible();
+  await expect(line.locator("summary", { hasText: D.add.flight })).toHaveCount(0);
+  await line.locator("summary", { hasText: D.add.hotel }).click();
+  const form = line.getByRole("form", { name: D.add.hotel });
+  const input = (name: string) => form.locator(`[id="${item}-hotel-${name}"]`);
+
+  // Check-out on the check-in day: refused before the database, nothing written.
+  await input("hotel_name").fill("Winter Palace");
+  await input("check_in_on").fill("2026-12-10");
+  await input("check_out_on").fill("2026-12-10");
+  await input("room_count").fill("2");
+  await form.getByRole("button", { name: D.add.hotel }).click();
+  await expect(form.locator("[data-error]")).toBeVisible();
+  expect(stays(true)).toBe(0);
+
+  // The right stay: one live row, shown on the line with its labels.
+  await input("check_out_on").fill("2026-12-13");
+  await form.getByRole("button", { name: D.add.hotel }).click();
+  const row = line.locator('li[data-detail-kind="hotel"]');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Winter Palace");
+  await expect(row.getByText(D.fields.room_count)).toBeVisible();
+  expect(stays(true)).toBe(1);
+  await expectAccessible(page);
+
+  // Removal keeps the row, inactive, and the line shows none again.
+  await row.getByRole("button", { name: new RegExp(`^${D.remove}`) }).click();
+  await expect(row).toHaveCount(0);
+  await expect(line.getByText(D.none)).toBeVisible();
+  expect(stays(true)).toBe(0);
+  expect(stays(false)).toBe(1);
+  await cancel(db, id);
+});

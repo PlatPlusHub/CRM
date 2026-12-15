@@ -3,10 +3,40 @@
 import { refresh } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
-import { findCustomerDuplicates, findOwnRecentEvent, getCampaignState, getLeadState, getMergeTarget, getTaskState, getTenantCurrency } from "@/lib/crm";
 import {
+  findBookingItem,
+  findCustomerDuplicates,
+  findOwnBooking,
+  findOwnQuotation,
+  findPassenger,
+  findOwnRecentEvent,
+  findQuotationItem,
+  findRecentInternalLink,
+  findRecentVersion,
+  getApprovalStatus,
+  getBookingItemFacts,
+  getBookingItemState,
+  getBookingState,
+  getCampaignState,
+  getDocumentState,
+  getDocumentUploadPath,
+  getLeadState,
+  getManifestPassenger,
+  getMergeTarget,
+  getQuotationState,
+  getTaskState,
+  getTenantCurrency,
+  getVersionPath,
+} from "@/lib/crm";
+import {
+  documentFile,
   echo,
+  parseArchiveForm,
   parseAssignForm,
+  parseBookingForm,
+  parseBookingItemForm,
+  parseBookingItemMoveForm,
+  parseBookingMoveForm,
   parseCampaignForm,
   parseCampaignMoveForm,
   parseConversionForm,
@@ -14,19 +44,38 @@ import {
   parseContactForm,
   parseConvertForm,
   parseCustomerForm,
+  parseDocumentForm,
   parseDistributeForm,
+  parseFinanceRequestForm,
+  parseFinanceReviewForm,
+  parseFinanceWithdrawForm,
+  parseHoldForm,
   parseInteractionForm,
+  parseInternalLinkForm,
   parseLeadForm,
+  parseManifestForm,
   parseMergeForm,
   parseMoveForm,
   parseNoteForm,
+  parseNotificationReadForm,
+  parsePassengerForm,
+  parseQuotationForm,
+  parseQuotationItemForm,
+  parseQuotationMoveForm,
+  parseReassignForm,
+  parseSupplierForm,
   parseTaskAssignForm,
+  parseServiceDetailForm,
+  parseServiceDetailRemoval,
   parseTaskForm,
   parseTaskMoveForm,
+  parseVersionForm,
   type WriteError,
   writeError,
 } from "@/lib/crm-forms";
-import { getMfaState, getSession } from "@/lib/dal";
+import { getSession } from "@/lib/dal";
+import { DETAIL_TABLES, isDetailKind, SERVICE_DETAILS } from "@/lib/service-details";
+import { settle, writer } from "@/lib/writes";
 
 /**
  * The FE-3 client writes. Each one runs as the signed-in user through the database's own write function, so the
@@ -41,14 +90,6 @@ export type ClaimState = { error: "none" | "failed" } | undefined;
 
 const LEAD_FIELDS = ["placement", "title", "leadSource", "serviceType", "priority", "customerName", "customerPhone", "expectedValue"] as const;
 const INTERACTION_FIELDS = ["interactionType", "summary"] as const;
-
-/** The caller's client when they may write at all: signed in and past the TOTP step their role requires. */
-async function writer() {
-  const session = await getSession();
-  if (!session) return null;
-  const { step } = await getMfaState();
-  return step === "ok" ? session.supabase : null;
-}
 
 export async function createLead(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, LEAD_FIELDS);
@@ -94,22 +135,6 @@ export async function recordInteraction(_prev: WriteState, formData: FormData): 
 
 const MOVE_FIELDS = ["to", "closureReason", "reason"] as const;
 const ASSIGN_FIELDS = ["assignee", "reason"] as const;
-
-type Refusal = { code?: string | null; message?: string | null };
-
-/**
- * The lead and task moves (advance_lead, convert_lead, assign_lead, reassign_lead, advance_task, assign_task) carry no
- * idempotency key, so a refused move reads the record again before it answers. A lead that already holds what was asked is a replay of a request that went
- * through (a double submit, a retry after a lost reply): the page shows it as done. A lead that no longer holds what
- * the page showed changed meanwhile: stale. Anything else is the database's own refusal, sorted as usual.
- */
-async function settle<S>(state: Promise<S | null>, error: Refusal, done: (now: S) => boolean, unchanged: (now: S) => boolean): Promise<WriteError | null> {
-  const now = await state;
-  if (!now) return writeError(error);
-  if (done(now)) return null;
-  if (!unchanged(now)) return "stale";
-  return writeError(error);
-}
 
 const leadPage = (leadId: string, formData: FormData) => redirect({ href: `/app/leads/${leadId}`, locale: localeOf(formData) });
 
@@ -508,4 +533,590 @@ export async function recordConversion(_prev: WriteState, formData: FormData): P
   });
   if (error) return { error: writeError(error), values };
   return leadPage(input.leadId, formData);
+}
+
+const QUOTATION_FIELDS = ["validUntil"] as const;
+const ITEM_FIELDS = ["serviceType", "quantity", "unitPrice", "description"] as const;
+
+const quotationPage = (quotationId: string, formData: FormData) => redirect({ href: `/app/quotations/${quotationId}`, locale: localeOf(formData) });
+
+/**
+ * A new draft quotation for a customer, optionally from one of their leads (create_quotation, CREATE_QUOTATION). The
+ * currency is the company's, read here as the caller; the number is the database's. Keyless, so a replay since the form
+ * opened is found as the caller's own quotation for the same customer and lead, and opens it instead of adding another.
+ */
+export async function createQuotation(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, QUOTATION_FIELDS);
+  const parsed = parseQuotationForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const seen = input.since ? await findOwnQuotation({ customerId: input.customerId, leadId: input.leadId, since: input.since }) : null;
+  if (seen) return quotationPage(seen, formData);
+  const currency = await getTenantCurrency();
+  if (!currency) return { error: "invalid", values };
+  const { data, error } = await supabase.rpc("create_quotation", {
+    p_customer_id: input.customerId,
+    p_lead_id: input.leadId ?? undefined,
+    p_currency_code: currency,
+    p_valid_until: input.validUntil ?? undefined,
+  });
+  if (error || !data) return { error: error ? writeError(error) : "failed", values };
+  return quotationPage(data, formData);
+}
+
+/**
+ * A line on a draft quotation (add_quotation_item, CREATE_QUOTATION); the database adds it to the total and refuses a
+ * quotation that is no longer a draft. Keyless and its rows carry no author: a replay since the page loaded is found as
+ * the same line on the same quotation, and writes nothing.
+ */
+export async function addQuotationItem(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ITEM_FIELDS);
+  const parsed = parseQuotationItemForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  if (input.since && (await findQuotationItem({ ...input, since: input.since }))) return quotationPage(input.quotationId, formData);
+  const { error } = await supabase.rpc("add_quotation_item", {
+    p_quotation_id: input.quotationId,
+    p_service_type_code: input.serviceTypeCode,
+    p_quantity: input.quantity,
+    p_unit_price: input.unitPrice,
+    p_description: input.description ?? undefined,
+  });
+  if (error) return { error: writeError(error), values };
+  return quotationPage(input.quotationId, formData);
+}
+
+/** Send, accept, reject, expire, cancel or reopen a quotation (advance_quotation); the database's table and permissions decide. */
+export async function advanceQuotation(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseQuotationMoveForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("advance_quotation", { p_quotation_id: input.quotationId, p_to_status: input.to, p_reason: input.reason ?? undefined });
+  if (error) {
+    const refused = await settle(
+      getQuotationState(input.quotationId),
+      error,
+      (quotation) => quotation.quotation_status_code === input.to,
+      (quotation) => quotation.quotation_status_code === input.from,
+    );
+    if (refused) return { error: refused, values };
+  }
+  // A move dropped on the pipeline board goes back to the board, which reloads with the card in its new column.
+  if (formData.get("back") === "board") return redirect({ href: "/app/quotations/board", locale: localeOf(formData) });
+  return quotationPage(input.quotationId, formData);
+}
+
+const BOOKING_FIELDS = ["placement", "title", "travelStart", "travelEnd", "country", "city"] as const;
+const BOOKING_ITEM_FIELDS = ["serviceType", "costAmount", "sellingAmount", "supplier", "financeApproval"] as const;
+const PASSENGER_FIELDS = ["passengerId", "firstName", "familyName", "passengerType", "birthDate", "nationality", "passportNumber", "passportExpiry"] as const;
+
+const bookingPage = (bookingId: string, formData: FormData) => redirect({ href: `/app/bookings/${bookingId}`, locale: localeOf(formData) });
+
+/**
+ * A new draft booking for a customer: direct, from an accepted quotation or from a booking-ready lead (create_booking,
+ * CREATE_BOOKING). The reference is the database's, and the caller becomes the owner. Keyless, so a replay since the
+ * form opened is found as the caller's own booking for the same customer, quotation and lead, and opens it instead.
+ */
+export async function createBooking(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, BOOKING_FIELDS);
+  const parsed = parseBookingForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const seen = input.since
+    ? await findOwnBooking({ customerId: input.customerId, quotationId: input.quotationId, leadId: input.leadId, since: input.since })
+    : null;
+  if (seen) return bookingPage(seen, formData);
+  const { data, error } = await supabase.rpc("create_booking", {
+    p_customer_id: input.customerId,
+    p_quotation_id: input.quotationId ?? undefined,
+    p_lead_id: input.leadId ?? undefined,
+    p_branch_id: input.branchId,
+    p_department_id: input.departmentId,
+    p_title: input.title,
+    p_travel_start_date: input.travelStart ?? undefined,
+    p_travel_end_date: input.travelEnd ?? undefined,
+    p_destination_country_code: input.countryCode ?? undefined,
+    p_destination_city: input.city ?? undefined,
+  });
+  if (error || !data) return { error: error ? writeError(error) : "failed", values };
+  return bookingPage(data, formData);
+}
+
+/** Submit, approve, confirm, issue, complete or cancel a booking (advance_booking); the database's table and permissions decide. */
+export async function advanceBooking(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseBookingMoveForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("advance_booking", { p_booking_id: input.bookingId, p_to_status: input.to, p_reason: input.reason ?? undefined });
+  if (error) {
+    const refused = await settle(
+      getBookingState(input.bookingId),
+      error,
+      (booking) => booking.booking_status_code === input.to,
+      (booking) => booking.booking_status_code === input.from,
+    );
+    if (refused) return { error: refused, values };
+  }
+  if (formData.get("back") === "board") return redirect({ href: "/app/bookings/board", locale: localeOf(formData) });
+  return bookingPage(input.bookingId, formData);
+}
+
+/**
+ * A service line on a booking (create_booking_item, CREATE_BOOKING_ITEM) in the company's currency; the database
+ * refuses a completed or cancelled booking. Keyless: a replay since the page loaded is found as the caller's same line.
+ */
+export async function addBookingItem(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, BOOKING_ITEM_FIELDS);
+  const parsed = parseBookingItemForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  if (input.since && (await findBookingItem({ ...input, since: input.since }))) return bookingPage(input.bookingId, formData);
+  const { error } = await supabase.rpc("create_booking_item", {
+    p_booking_id: input.bookingId,
+    p_service_type_code: input.serviceTypeCode,
+    p_currency_code: input.currencyCode,
+    p_cost_amount: input.costAmount,
+    p_selling_amount: input.sellingAmount,
+    p_supplier_id: input.supplierId ?? undefined,
+    p_finance_approval_required: input.financeApproval,
+  });
+  if (error) return { error: writeError(error), values };
+  return bookingPage(input.bookingId, formData);
+}
+
+/** Move a booking item (advance_booking_item, UPDATE_BOOKING_ITEM_STATUS); a cancel carries its reason code. */
+export async function advanceBookingItem(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason", "cancellationReason"]);
+  const parsed = parseBookingItemMoveForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("advance_booking_item", {
+    p_booking_item_id: input.itemId,
+    p_to_status: input.to,
+    p_reason: input.reason ?? undefined,
+    p_cancellation_reason_code: input.cancellationCode ?? undefined,
+  });
+  if (error) {
+    const refused = await settle(
+      getBookingItemState(input.itemId),
+      error,
+      (item) => item.base_status_code === input.to,
+      (item) => item.base_status_code === input.from,
+    );
+    if (refused) return { error: refused, values };
+  }
+  return bookingPage(input.bookingId, formData);
+}
+
+/**
+ * A traveller on a booking item: one of the customer's passengers on file, or a new one (create_passenger), linked to
+ * the item (link_passenger_to_booking_item); both need CREATE_BOOKING_ITEM. A replay finds the traveller added since
+ * the page loaded, and linking one already linked writes nothing.
+ */
+export async function addPassenger(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, PASSENGER_FIELDS);
+  const parsed = parsePassengerForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  let passengerId = input.passengerId;
+  if (!passengerId && input.firstName && input.familyName) {
+    const name = { customerId: input.customerId, firstName: input.firstName, familyName: input.familyName };
+    passengerId = input.since ? await findPassenger({ ...name, since: input.since }) : null;
+    if (!passengerId) {
+      const { data, error } = await supabase.rpc("create_passenger", {
+        p_customer_id: input.customerId,
+        p_first_name: input.firstName,
+        p_family_name: input.familyName,
+        p_passenger_type_code: input.typeCode ?? undefined,
+        p_date_of_birth: input.birthDate ?? undefined,
+        p_nationality_code: input.nationality ?? undefined,
+        p_passport_number: input.passportNumber ?? undefined,
+        p_passport_expiry_date: input.passportExpiry ?? undefined,
+      });
+      if (error || !data) return { error: error ? writeError(error) : "failed", values };
+      passengerId = data;
+    }
+  }
+  if (!passengerId) return { error: "invalid", values };
+  const { error } = await supabase.rpc("link_passenger_to_booking_item", { p_booking_item_id: input.itemId, p_passenger_id: passengerId });
+  if (error) return { error: writeError(error), values };
+  return bookingPage(input.bookingId, formData);
+}
+
+const DOCUMENT_FIELDS = ["targetType", "targetId", "documentType", "title", "expiresOn", "confidential"] as const;
+
+/** A storage refusal that only says the object is already there: a resend of an upload that reached storage once. */
+const alreadyStored = (error: { message?: string; statusCode?: string | number } & object) => String(error.statusCode ?? "") === "409" || /already exists/i.test(error.message ?? "");
+
+/**
+ * Upload a document (upload_document, then its file to the private documents bucket at the path the new version names;
+ * the storage policies accept an object only there). The table's own replay check is the caller's document_uploaded
+ * event for the same type and target since the form was drawn: a resend finds that document and only retries the file,
+ * which also repairs a first send whose file did not reach storage. A file the browser kept is never written twice.
+ */
+export async function uploadDocument(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, DOCUMENT_FIELDS);
+  const parsed = parseDocumentForm(formData);
+  const file = documentFile(formData.get("file"));
+  if (!parsed.ok || !file) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const replay = input.since
+    ? await findOwnRecentEvent("document_uploaded", input.since, { document_type_code: input.typeCode, link_target_type: input.targetType, link_target_id: input.targetId })
+    : null;
+  let id = replay;
+  if (!id) {
+    const { data, error } = await supabase.rpc("upload_document", {
+      p_document_type_code: input.typeCode,
+      p_title: input.title,
+      p_file_name: file.fileName,
+      p_file_type_code: file.fileTypeCode,
+      p_file_size: file.size,
+      p_link_target_type: input.targetType,
+      p_link_target_id: input.targetId,
+      p_expires_at: input.expiresAt ?? undefined,
+      p_is_confidential: input.isConfidential,
+    });
+    if (error) return { error: writeError(error), values };
+    id = data;
+  }
+  const path = await getDocumentUploadPath(id);
+  if (!path) return { error: "failed", values };
+  const { error: stored } = await supabase.storage.from("documents").upload(path, file.file, { contentType: file.contentType, upsert: false });
+  if (stored && !alreadyStored(stored)) return { error: "failed", values };
+  return redirect({ href: "/app/documents", locale: localeOf(formData) });
+}
+
+const documentPage = (documentId: string, formData: FormData) => redirect({ href: `/app/documents/${documentId}`, locale: localeOf(formData) });
+
+/**
+ * A new version of a document (add_document_version, CREATE_DOCUMENT_VERSION), then its file at the path the version
+ * names. Keyless, so a resend finds the version of the same file name added since the form opened and only retries the
+ * file; a file already stored is never written twice.
+ */
+export async function addDocumentVersion(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, []);
+  const parsed = parseVersionForm(formData);
+  const file = documentFile(formData.get("file"));
+  if (!parsed.ok || !file) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const replay = input.since ? await findRecentVersion(input.documentId, file.fileName, input.since) : null;
+  let path = replay?.storage_path ?? null;
+  if (!replay) {
+    const { data, error } = await supabase.rpc("add_document_version", {
+      p_document_id: input.documentId,
+      p_file_name: file.fileName,
+      p_file_type_code: file.fileTypeCode,
+      p_file_size: file.size,
+    });
+    if (error) return { error: writeError(error), values };
+    path = await getVersionPath(data);
+  }
+  if (!path) return { error: "failed", values };
+  const { error: stored } = await supabase.storage.from("documents").upload(path, file.file, { contentType: file.contentType, upsert: false });
+  if (stored && !alreadyStored(stored)) return { error: "failed", values };
+  return documentPage(input.documentId, formData);
+}
+
+/** Archive a document with its reason (archive_document, ARCHIVE_DOCUMENT); a resend finds it archived. */
+export async function archiveDocument(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseArchiveForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("archive_document", { p_document_id: input.documentId, p_reason: input.reason });
+  if (error) {
+    const refused = await settle(getDocumentState(input.documentId), error, (doc) => doc.is_archived, () => true);
+    if (refused) return { error: refused, values };
+  }
+  return documentPage(input.documentId, formData);
+}
+
+/** Place or release a document's legal hold with its reason (set_document_legal_hold); a resend finds the state asked for. */
+export async function setDocumentHold(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseHoldForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("set_document_legal_hold", { p_document_id: input.documentId, p_active: input.active, p_reason: input.reason });
+  if (error) {
+    const refused = await settle(getDocumentState(input.documentId), error, (doc) => doc.legal_hold_active === input.active, () => true);
+    if (refused) return { error: refused, values };
+  }
+  return documentPage(input.documentId, formData);
+}
+
+/** Hand a booked service to new owners with a reason (reassign_booking_item, REASSIGN_BOOKING_ITEM); an empty owner stays. */
+export async function reassignBookingItem(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["owner", "salesOwner", "operationalOwner", "reason"]);
+  const parsed = parseReassignForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("reassign_booking_item", {
+    p_booking_item_id: input.itemId,
+    p_owner_user_id: input.ownerId ?? undefined,
+    p_sales_owner_user_id: input.salesOwnerId ?? undefined,
+    p_operational_owner_user_id: input.operationalOwnerId ?? undefined,
+    p_reason: input.reason,
+  });
+  if (error) {
+    const refused = await settle(
+      getBookingItemFacts(input.itemId),
+      error,
+      (item) =>
+        (!input.ownerId || item.owner_user_id === input.ownerId) &&
+        (!input.salesOwnerId || item.sales_owner_user_id === input.salesOwnerId) &&
+        (!input.operationalOwnerId || item.operational_owner_user_id === input.operationalOwnerId),
+      () => true,
+    );
+    if (refused) return { error: refused, values };
+  }
+  return bookingPage(input.bookingId, formData);
+}
+
+/** Point a manifest entry at the right passenger with a reason (correct_passenger_manifest, CORRECT_PASSENGER_MANIFEST). */
+export async function correctManifest(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["passengerId", "reason"]);
+  const parsed = parseManifestForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("correct_passenger_manifest", {
+    p_booking_item_passenger_id: input.linkId,
+    p_new_passenger_id: input.passengerId,
+    p_reason: input.reason,
+  });
+  if (error) {
+    const refused = await settle(
+      getManifestPassenger(input.linkId).then((id) => (id ? { id } : null)),
+      error,
+      (now) => now.id === input.passengerId,
+      () => true,
+    );
+    if (refused) return { error: refused, values };
+  }
+  return bookingPage(input.bookingId, formData);
+}
+
+/**
+ * Name the branch and department that fulfil a booked service (link_internal_supplier, ASSIGN_SUPPLIER). Each link is a
+ * new history row, so a resend finds the link to the same unit made since the form opened and writes nothing.
+ */
+export async function linkInternalSupplier(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["placement", "reason"]);
+  const parsed = parseInternalLinkForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  if (input.since && (await findRecentInternalLink(input.itemId, input.since, input.branchId, input.departmentId))) return bookingPage(input.bookingId, formData);
+  const { error } = await supabase.rpc("link_internal_supplier", {
+    p_booking_item_id: input.itemId,
+    p_provider_branch_id: input.branchId,
+    p_provider_department_id: input.departmentId,
+    p_reason: input.reason ?? undefined,
+  });
+  if (error) return { error: writeError(error), values };
+  return bookingPage(input.bookingId, formData);
+}
+
+/** Ask finance to approve a booked service (request_finance_approval, CREATE_BOOKING_ITEM); a resend finds it pending. */
+export async function requestFinanceApproval(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseFinanceRequestForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("request_finance_approval", { p_booking_item_id: input.itemId, p_reason: input.reason ?? undefined });
+  if (error) {
+    const refused = await settle(getBookingItemFacts(input.itemId), error, (item) => item.finance_approval_status_code === "pending", () => true);
+    if (refused) return { error: refused, values };
+  }
+  return bookingPage(input.bookingId, formData);
+}
+
+/**
+ * Decide a pending finance request (review_finance_approval): approve or reject needs APPROVE_FINANCE, a requester's
+ * cancel needs CREATE_BOOKING_ITEM; the database checks which. A resend finds the request already so decided.
+ */
+export async function reviewFinanceApproval(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseFinanceReviewForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("review_finance_approval", {
+    p_approval_request_id: input.approvalId,
+    p_decision: input.decision,
+    p_reason: input.reason ?? undefined,
+  });
+  if (error) {
+    const refused = await settle(
+      getApprovalStatus(input.approvalId).then((status) => (status ? { status } : null)),
+      error,
+      (now) => now.status === input.decision,
+      (now) => now.status === "pending",
+    );
+    if (refused) return { error: refused, values };
+  }
+  return bookingPage(input.bookingId, formData);
+}
+
+/** Drop a booked service's finance approval requirement with a reason (withdraw_finance_approval, WITHDRAW_FINANCE_APPROVAL). */
+export async function withdrawFinanceApproval(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["reason"]);
+  const parsed = parseFinanceWithdrawForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("withdraw_finance_approval", { p_booking_item_id: input.itemId, p_reason: input.reason });
+  if (error) {
+    const refused = await settle(getBookingItemFacts(input.itemId), error, (item) => !item.finance_approval_required, () => true);
+    if (refused) return { error: refused, values };
+  }
+  return bookingPage(input.bookingId, formData);
+}
+
+const SUPPLIER_FIELDS = ["supplierName", "supplierType", "phone", "email", "paymentTerm", "creditLimit"] as const;
+
+/**
+ * Add a supplier (create_supplier). A credit limit is in the company currency and needs MANAGE_SUPPLIER_CREDIT, which
+ * the database checks. The table keeps no author, so a resent form finds the caller's own supplier_created event.
+ */
+export async function createSupplier(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, SUPPLIER_FIELDS);
+  const parsed = parseSupplierForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const suppliersPage = () => redirect({ href: "/app/suppliers", locale: localeOf(formData) });
+  if (input.since && (await findOwnRecentEvent("supplier_created", input.since, { name: input.name, supplier_type_code: input.typeCode }))) return suppliersPage();
+  const currency = input.creditLimit === null ? null : await getTenantCurrency();
+  if (input.creditLimit !== null && !currency) return { error: "invalid", values };
+  const { error } = await supabase.rpc("create_supplier", {
+    p_name: input.name,
+    p_supplier_type_code: input.typeCode,
+    p_phone: input.phone ?? undefined,
+    p_email: input.email ?? undefined,
+    p_payment_term_code: input.paymentTermCode ?? undefined,
+    p_credit_limit_amount: input.creditLimit ?? undefined,
+    p_credit_limit_currency_code: currency ?? undefined,
+  });
+  if (error) return { error: writeError(error), values };
+  return suppliersPage();
+}
+
+/**
+ * Notifications marked read: one, or every unread one. No function: staff hold UPDATE on is_read and read_at alone
+ * (202607056100), and the policy pins the row to the caller, so only the caller's own rows change. A replay finds them
+ * read and changes none.
+ */
+export async function markNotificationsRead(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseNotificationReadForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { id, view } = parsed.value;
+  let unread = supabase.from("notifications").update({ is_read: true, read_at: new Date().toISOString() }).eq("is_read", false);
+  if (id) unread = unread.eq("id", id);
+  const { error } = await unread;
+  if (error) return { error: writeError(error), values: {} };
+  return redirect({ href: view === "unread" ? "/app/notifications?view=unread" : "/app/notifications", locale: localeOf(formData) });
+}
+
+/**
+ * Add one typed service detail (G7) to a booking item: a direct insert into the kind's table, which
+ * app.guard_service_detail_change checks (the item open and visible, the service type, the passenger on the item,
+ * CREATE_BOOKING_ITEM) and RLS scopes. The tenant is the item's own. Keyless, so a replay since the form opened finds a
+ * live detail of the same kind on the item with the same values and opens the booking instead of adding it twice.
+ */
+export async function addServiceDetail(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const kind = String(formData.get("kind") ?? "");
+  const values = echo(formData, isDetailKind(kind) ? SERVICE_DETAILS[kind].fields.map((f) => f.name) : []);
+  const parsed = parseServiceDetailForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const table = DETAIL_TABLES[input.kind];
+  const { data: item, error: itemError } = await supabase.from("booking_items").select("tenant_id").eq("id", input.itemId).maybeSingle();
+  if (itemError) return { error: writeError(itemError), values };
+  if (!item) return { error: "denied", values };
+  if (input.since) {
+    const { data: recent } = await supabase.from(table).select("*").eq("booking_item_id", input.itemId).eq("is_active", true).gte("created_at", input.since);
+    const same = ((recent ?? []) as unknown as Record<string, unknown>[]).some((row) => Object.entries(input.values).every(([name, value]) => sameDetailValue(row[name] ?? null, value)));
+    if (same) return bookingPage(input.bookingId, formData);
+  }
+  const row = { ...input.values, booking_item_id: input.itemId, tenant_id: item.tenant_id };
+  const { error } = await supabase.from(table).insert(row as never);
+  if (error) return { error: writeError(error), values };
+  return bookingPage(input.bookingId, formData);
+}
+
+/** A stored detail value equals a parsed one; timestamps compare as instants, since the database writes its own form. */
+function sameDetailValue(stored: unknown, parsed: unknown) {
+  if (stored === parsed) return true;
+  if (typeof stored !== "string" || typeof parsed !== "string" || !stored.includes("T") || !parsed.includes("T")) return false;
+  const a = Date.parse(stored);
+  return !Number.isNaN(a) && a === Date.parse(parsed);
+}
+
+/**
+ * Remove one live service detail: is_active false and nothing else; the guard stamps who and when, refuses a closed
+ * item and keeps the row for history (no delete is granted). A detail already removed, as by a resent form, is done.
+ */
+export async function removeServiceDetail(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseServiceDetailRemoval(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const input = parsed.value;
+  const table = DETAIL_TABLES[input.kind];
+  const { data, error } = await supabase
+    .from(table)
+    .update({ is_active: false } as never)
+    .eq("id", input.detailId)
+    .eq("booking_item_id", input.itemId)
+    .eq("is_active", true)
+    .select("id");
+  if (error) return { error: writeError(error), values: {} };
+  if (!data?.length) {
+    const { data: row, error: readError } = await supabase.from(table).select("is_active").eq("id", input.detailId).maybeSingle();
+    if (readError) return { error: writeError(readError), values: {} };
+    if (!row) return { error: "denied", values: {} };
+    if ((row as { is_active: boolean }).is_active) return { error: "stale", values: {} };
+  }
+  return bookingPage(input.bookingId, formData);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHighRisk, mfaStep } from "./mfa";
+import { isFreshRecovery, isHighRisk, mfaStep, minPasswordLength, passwordFits } from "./mfa";
 
 describe("isHighRisk", () => {
   it("is true for each canon 20 role", () => {
@@ -27,5 +27,46 @@ describe("mfaStep", () => {
   });
   it("fails closed for a high-risk role with an unknown level", () => {
     expect(mfaStep({ highRisk: true, currentLevel: null, nextLevel: null })).toBe("enroll");
+  });
+});
+
+describe("isFreshRecovery", () => {
+  const now = 1_800_000_000;
+  it("accepts a recovery sign-in inside the window, whatever else the session added", () => {
+    expect(isFreshRecovery([{ method: "recovery", timestamp: now - 10 }], now)).toBe(true);
+    expect(isFreshRecovery([{ method: "totp", timestamp: now }, { method: "recovery", timestamp: now - 3600 }], now)).toBe(true);
+  });
+  it("accepts the otp entry GoTrue writes for a recovery link verified by token_hash", () => {
+    expect(isFreshRecovery([{ method: "otp", timestamp: now - 5 }], now)).toBe(true);
+    expect(isFreshRecovery([{ method: "totp", timestamp: now }, { method: "otp", timestamp: now - 60 }], now)).toBe(true);
+    expect(isFreshRecovery([{ method: "otp", timestamp: now - 3601 }], now)).toBe(false);
+  });
+  it("refuses an ordinary sign-in and a recovery past the window", () => {
+    expect(isFreshRecovery([{ method: "password", timestamp: now }], now)).toBe(false);
+    expect(isFreshRecovery([{ method: "totp", timestamp: now }, { method: "password", timestamp: now }], now)).toBe(false);
+    expect(isFreshRecovery([{ method: "oauth", timestamp: now }, { method: "magic", timestamp: now }], now)).toBe(false);
+    expect(isFreshRecovery([{ method: "recovery", timestamp: now - 3601 }], now)).toBe(false);
+    expect(isFreshRecovery([{ method: "recovery", timestamp: now + 600 }], now)).toBe(false);
+  });
+  it("fails closed on the plain string form, a missing claim and a malformed entry", () => {
+    expect(isFreshRecovery(["recovery"], now)).toBe(false);
+    expect(isFreshRecovery(["otp"], now)).toBe(false);
+    expect(isFreshRecovery(undefined, now)).toBe(false);
+    expect(isFreshRecovery([null, { method: "recovery" }, { method: "recovery", timestamp: "1" }], now)).toBe(false);
+  });
+});
+
+describe("password length", () => {
+  it("asks 15 characters of a single-factor account and 8 with TOTP", () => {
+    expect(minPasswordLength(false)).toBe(15);
+    expect(minPasswordLength(true)).toBe(8);
+  });
+  it("counts characters for the minimum and bytes for the bcrypt ceiling", () => {
+    expect(passwordFits("a".repeat(14), 15)).toBe(false);
+    expect(passwordFits("a".repeat(15), 15)).toBe(true);
+    expect(passwordFits("a".repeat(72), 8)).toBe(true);
+    expect(passwordFits("a".repeat(73), 8)).toBe(false);
+    expect(passwordFits("ب".repeat(36), 15)).toBe(true);
+    expect(passwordFits("ب".repeat(37), 15)).toBe(false);
   });
 });

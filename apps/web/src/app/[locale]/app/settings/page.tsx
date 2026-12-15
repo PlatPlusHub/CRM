@@ -1,7 +1,8 @@
-import { KeyRound, Languages, LogOut, Palette, ShieldCheck, UserRound } from "lucide-react";
+import { KeyRound, Languages, LogOut, Palette, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { type ReactNode, Suspense, use } from "react";
+import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { signOutEverywhere } from "@/app/actions/auth";
 import { AppearanceChoice } from "@/components/app/appearance-choice";
@@ -22,12 +23,12 @@ export default function SettingsPage({ params }: PageProps<"/[locale]/app/settin
   setRequestLocale(locale);
   const t = useTranslations("Settings");
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 md:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+    <Page accent="settings">
+      <PageHeader icon={SettingsIcon} title={t("title")} />
       <Suspense fallback={<Busy />}>
         <Settings locale={locale} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -36,8 +37,8 @@ function Section({ icon: Icon, title, description, children, id }: { icon: typeo
     <Card aria-labelledby={`${id}-heading`} role="region" data-testid={`settings-${id}`}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Icon aria-hidden className="size-4 text-muted-foreground" />
-          <h2 id={`${id}-heading`} className="text-base font-medium">
+          <Icon aria-hidden className="size-4 text-mod" />
+          <h2 id={`${id}-heading`} className="text-base font-semibold">
             {title}
           </h2>
         </CardTitle>

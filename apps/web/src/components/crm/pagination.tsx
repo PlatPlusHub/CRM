@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { PAGE_SIZE } from "@/lib/crm-params";
+import { compactQuery, PAGE_SIZE } from "@/lib/crm-params";
 import type { Labels } from "./display";
 
 type Query = Record<string, string | undefined>;
@@ -10,7 +10,7 @@ type Query = Record<string, string | undefined>;
 export function Pagination({ t, pathname, query, page, total }: { t: Labels; pathname: string; query: Query; page: number; total: number }) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (pages <= 1 && page <= 1) return null;
-  const at = (n: number) => ({ pathname, query: clean({ ...query, page: n > 1 ? String(n) : undefined }) });
+  const at = (n: number) => ({ pathname, query: compactQuery({ ...query, page: n > 1 ? String(n) : undefined }) });
   return (
     <nav aria-label={t("pagination")} className="flex items-center justify-between gap-2 text-sm">
       <span className="text-muted-foreground">{t("pageOf", { page: Math.min(page, pages), pages })}</span>
@@ -34,8 +34,4 @@ export function Pagination({ t, pathname, query, page, total }: { t: Labels; pat
       </div>
     </nav>
   );
-}
-
-function clean(query: Query) {
-  return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => Boolean(entry[1])));
 }

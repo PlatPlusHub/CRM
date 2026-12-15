@@ -76,7 +76,7 @@ try {
     }
     $pw = (Get-Content $pwFile -Raw).Trim()
     $ready = $true
-    foreach ($who in 'owner@fe1.test', 'seller@fe3.test', 'marketer@fe4.test') {
+    foreach ($who in 'owner@fe1.test', 'seller@fe3.test', 'marketer@fe4.test', 'ceo@nile.test') {
         try {
             Invoke-RestMethod -Method Post -Uri "$api/auth/v1/token?grant_type=password" -Headers @{ apikey = $key } `
                 -ContentType 'application/json' -Body (@{ email = $who; password = $pw } | ConvertTo-Json) | Out-Null
@@ -94,10 +94,8 @@ try {
     Write-Host "  App:      $app" -ForegroundColor Cyan
     Write-Host "  Password: $pw   (every demo account; saved in $pwFile)" -ForegroundColor Cyan
     Write-Host '  Accounts (TOTP: enrols an authenticator app at first sign-in):'
-    Write-Host '    Nile Travel   owner@fe1.test (owner, TOTP)   employee@fe1.test (employee)'
-    Write-Host '    Delta Tours   other@fe1.test (employee)'
-    Write-Host '    Sinai Trips   seller@fe3.test (employee)   manager@fe3.test (department manager)'
-    Write-Host '                  marketer@fe4.test (CEO, TOTP)   merger@fe4.test (CEO, TOTP)   leaver@fe4.test (employee)'
+    # One home for the list: the fixture renders every account with its viewpoint (G16).
+    & node scripts/seed-local.mjs --list; if ($LASTEXITCODE) { Fail 'the account list failed' }
     Write-Host "  Studio:   http://127.0.0.1:$studio   Mail: http://127.0.0.1:$mail"
     Write-Host ''
 

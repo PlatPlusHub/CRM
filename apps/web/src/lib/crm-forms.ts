@@ -5,7 +5,27 @@
  * record_lead_interaction, RLS), never here. No database access; unit-tested in crm-forms.test.ts.
  */
 
-import { CAMPAIGN_MOVES, CONVERSION_TYPES, isUuid, TASK_MOVES, TASK_RELATED, type TaskRelated, zonedLocalToIso } from "./crm-params";
+import {
+  BOOKING_ITEM_MOVES,
+  BOOKING_MOVES,
+  CAMPAIGN_MOVES,
+  COMPLAINT_MOVES,
+  CONVERSATION_MOVES,
+  CONVERSION_TYPES,
+  type DocumentTarget,
+  documentTarget,
+  isUuid,
+  MESSAGE_DIRECTIONS,
+  QUOTATION_MOVES,
+  REFUND_MOVES,
+  SERVICE_REQUEST_MOVES,
+  TASK_MOVES,
+  TASK_RELATED,
+  type TaskRelated,
+  TYPES_BY_TARGET,
+  zonedLocalToIso,
+} from "./crm-params";
+import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-details";
 
 /**
  * What a refused write shows: a field the database rejected, a refusal, a replayed key with other data, a record that
@@ -17,7 +37,8 @@ type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
 type Parsed<T> = { ok: true; value: T } | { ok: false };
 
-const CODE = /^[a-z_]{1,40}$/;
+/** A catalog code, as the catalog_values CHECK allows it (digits too: net_7, net_30). */
+const CODE = /^[a-z0-9_]{1,40}$/;
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
 /** Control characters other than tab and line breaks; a single-line field refuses line breaks as well. */
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
@@ -361,6 +382,15 @@ export function parseTaskAssignForm(fields: Fields): Parsed<TaskAssignInput> {
   return { ok: true, value: { taskId, current, ownerId, reason: why.value, back: backPath(fields) } };
 }
 
+/** Notifications marked read: one (`id`) or every unread one of the caller's; `view` is the inbox view to return to. */
+export type NotificationReadInput = { id: string | null; view: "all" | "unread" };
+
+export function parseNotificationReadForm(fields: Fields): Parsed<NotificationReadInput> {
+  const id = uuid(fields, "id");
+  if (id === undefined) return { ok: false };
+  return { ok: true, value: { id, view: text(fields, "view") === "unread" ? "unread" : "all" } };
+}
+
 /**
  * A marketing campaign (create_marketing_campaign). The external id is the ad platform's own campaign id; the start
  * time, when given, is Cairo wall-clock time. The database refuses an empty name and an external id already recorded.
@@ -408,7 +438,726 @@ export function parseConversionForm(fields: Fields, now = Date.now()): Parsed<Co
   return { ok: true, value: { leadId, typeCode, campaignId, value: amount ? Number(amount) : null, conversionAt, since: replaySince(fields, now) } };
 }
 
+/**
+ * A new quotation (create_quotation) for a customer, optionally from one of their leads. The currency is not taken from
+ * the browser: the action reads the company's. The validity date, when given, ends at 23:59 Cairo time on that day; the
+ * number is left to the database.
+ */
+export type QuotationInput = { customerId: string; leadId: string | null; validUntil: string | null; since: string | null };
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function parseQuotationForm(fields: Fields, now = Date.now()): Parsed<QuotationInput> {
+  const customerId = uuid(fields, "customerId");
+  const leadId = uuid(fields, "leadId");
+  const day = text(fields, "validUntil");
+  const validUntil = DATE.test(day) ? zonedLocalToIso(`${day}T23:59`) : null;
+  if (!customerId || leadId === undefined || (day && !validUntil)) return { ok: false };
+  return { ok: true, value: { customerId, leadId, validUntil, since: replaySince(fields, now) } };
+}
+
+/** A quotation line (add_quotation_item): a service, a quantity above zero and a unit price of zero or more. */
+export type QuotationItemInput = { quotationId: string; serviceTypeCode: string; quantity: number; unitPrice: number; description: string | null; since: string | null };
+
+const QUANTITY = /^\d{1,6}(\.\d{1,2})?$/;
+
+export function parseQuotationItemForm(fields: Fields, now = Date.now()): Parsed<QuotationItemInput> {
+  const quotationId = uuid(fields, "quotationId");
+  const serviceTypeCode = code(fields, "serviceType");
+  const quantity = text(fields, "quantity") || "1";
+  const price = text(fields, "unitPrice");
+  const description = line(fields, "description", 500);
+  if (!quotationId || !serviceTypeCode || description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
+  return { ok: true, value: { quotationId, serviceTypeCode, quantity: Number(quantity), unitPrice: Number(price), description, since: replaySince(fields, now) } };
+}
+
+/** A quotation move (advance_quotation): `from` is the status the page showed. */
+export type QuotationMoveInput = { quotationId: string; from: string; to: string; reason: string | null };
+
+export function parseQuotationMoveForm(fields: Fields): Parsed<QuotationMoveInput> {
+  const quotationId = uuid(fields, "quotationId");
+  const from = code(fields, "from");
+  const to = code(fields, "to");
+  const why = reason(fields);
+  if (!quotationId || !from || !to || !why.ok || !QUOTATION_MOVES[from]?.includes(to)) return { ok: false };
+  return { ok: true, value: { quotationId, from, to, reason: why.value } };
+}
+
 /** The text fields a refused form shows again, so React's reset after an action never loses what was typed. */
+/** Two letters for a country, three for a currency: the database's catalogs decide whether the code exists. */
+const COUNTRY = /^[A-Z]{2}$/;
+const CURRENCY = /^[A-Z]{3}$/;
+const PASSPORT = /^[A-Z0-9]{5,20}$/;
+
+/** A day field: null when empty, undefined when it is not a calendar day. */
+function day(fields: Fields, name: string) {
+  const value = text(fields, name);
+  if (!value) return null;
+  if (!DATE.test(value)) return undefined;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : undefined;
+}
+
+/** A branch and department pair from a place select ("branch|department"). */
+function placement(fields: Fields) {
+  const [branchId = "", departmentId = "", ...rest] = text(fields, "placement").split("|");
+  if (rest.length || !isUuid(branchId) || !isUuid(departmentId)) return null;
+  return { branchId: branchId.toLowerCase(), departmentId: departmentId.toLowerCase() };
+}
+
+/**
+ * A new booking (create_booking): for a customer, from an accepted quotation, a ready lead or neither. The page always
+ * names the customer; the database checks it against the quotation's. Trip days are optional, and an end before the
+ * start is refused here as a typing slip.
+ */
+export type BookingInput = {
+  customerId: string;
+  quotationId: string | null;
+  leadId: string | null;
+  branchId: string;
+  departmentId: string;
+  title: string;
+  travelStart: string | null;
+  travelEnd: string | null;
+  countryCode: string | null;
+  city: string | null;
+  since: string | null;
+};
+
+export function parseBookingForm(fields: Fields, now = Date.now()): Parsed<BookingInput> {
+  const customerId = uuid(fields, "customerId");
+  const quotationId = uuid(fields, "quotationId");
+  const leadId = uuid(fields, "leadId");
+  const place = placement(fields);
+  const title = line(fields, "title", 200);
+  const travelStart = day(fields, "travelStart");
+  const travelEnd = day(fields, "travelEnd");
+  const country = text(fields, "country");
+  const city = line(fields, "city", 100);
+  if (!customerId || quotationId === undefined || leadId === undefined || !place || !title) return { ok: false };
+  if (travelStart === undefined || travelEnd === undefined || city === undefined || (country && !COUNTRY.test(country))) return { ok: false };
+  if (travelStart && travelEnd && travelEnd < travelStart) return { ok: false };
+  return {
+    ok: true,
+    value: { customerId, quotationId, leadId, ...place, title, travelStart, travelEnd, countryCode: country || null, city, since: replaySince(fields, now) },
+  };
+}
+
+/** A booking move (advance_booking): `from` is the status the page showed; a cancel's reason is the database's to demand. */
+export type BookingMoveInput = { bookingId: string; from: string; to: string; reason: string | null };
+
+export function parseBookingMoveForm(fields: Fields): Parsed<BookingMoveInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const from = code(fields, "from");
+  const to = code(fields, "to");
+  const why = reason(fields);
+  if (!bookingId || !from || !to || !why.ok || !BOOKING_MOVES[from]?.includes(to)) return { ok: false };
+  return { ok: true, value: { bookingId, from, to, reason: why.value } };
+}
+
+/** A booking item (create_booking_item): a service, its cost and selling amounts in one currency, an optional supplier. */
+export type BookingItemInput = {
+  bookingId: string;
+  serviceTypeCode: string;
+  currencyCode: string;
+  costAmount: number;
+  sellingAmount: number;
+  supplierId: string | null;
+  financeApproval: boolean;
+  since: string | null;
+};
+
+export function parseBookingItemForm(fields: Fields, now = Date.now()): Parsed<BookingItemInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const serviceTypeCode = code(fields, "serviceType");
+  const currencyCode = text(fields, "currency");
+  const cost = text(fields, "costAmount") || "0";
+  const selling = text(fields, "sellingAmount") || "0";
+  const supplierId = uuid(fields, "supplier");
+  if (!bookingId || !serviceTypeCode || !CURRENCY.test(currencyCode) || !AMOUNT.test(cost) || !AMOUNT.test(selling) || supplierId === undefined) return { ok: false };
+  return {
+    ok: true,
+    value: {
+      bookingId,
+      serviceTypeCode,
+      currencyCode,
+      costAmount: Number(cost),
+      sellingAmount: Number(selling),
+      supplierId,
+      financeApproval: flag(fields, "financeApproval"),
+      since: replaySince(fields, now),
+    },
+  };
+}
+
+/** An item move (advance_booking_item): a cancel carries the database's cancellation reason code. */
+export type BookingItemMoveInput = { bookingId: string; itemId: string; from: string; to: string; reason: string | null; cancellationCode: string | null };
+
+export function parseBookingItemMoveForm(fields: Fields): Parsed<BookingItemMoveInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const from = code(fields, "from");
+  const to = code(fields, "to");
+  const why = reason(fields);
+  const cancellationCode = code(fields, "cancellationReason");
+  if (!bookingId || !itemId || !from || !to || !why.ok || cancellationCode === undefined || !BOOKING_ITEM_MOVES[from]?.includes(to)) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, from, to, reason: why.value, cancellationCode: to === "cancelled" ? cancellationCode : null } };
+}
+
+/**
+ * A traveller on a booking item: one of the customer's passengers already on file, or a new one (create_passenger)
+ * named here; either way linked to the item (link_passenger_to_booking_item).
+ */
+export type PassengerInput = {
+  bookingId: string;
+  itemId: string;
+  customerId: string;
+  passengerId: string | null;
+  firstName: string | null;
+  familyName: string | null;
+  typeCode: string | null;
+  birthDate: string | null;
+  nationality: string | null;
+  passportNumber: string | null;
+  passportExpiry: string | null;
+  since: string | null;
+};
+
+export function parsePassengerForm(fields: Fields, now = Date.now()): Parsed<PassengerInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const customerId = uuid(fields, "customerId");
+  const passengerId = uuid(fields, "passengerId");
+  const firstName = line(fields, "firstName", 100);
+  const familyName = line(fields, "familyName", 100);
+  const typeCode = code(fields, "passengerType");
+  const birthDate = day(fields, "birthDate");
+  const nationality = text(fields, "nationality");
+  const passport = text(fields, "passportNumber").toUpperCase().replace(/\s+/g, "");
+  const passportExpiry = day(fields, "passportExpiry");
+  if (!bookingId || !itemId || !customerId || passengerId === undefined || firstName === undefined || familyName === undefined || typeCode === undefined) return { ok: false };
+  if (birthDate === undefined || passportExpiry === undefined || (nationality && !COUNTRY.test(nationality)) || (passport && !PASSPORT.test(passport))) return { ok: false };
+  // A new traveller needs both names; one on file needs nothing more.
+  if (!passengerId && (!firstName || !familyName)) return { ok: false };
+  return {
+    ok: true,
+    value: {
+      bookingId,
+      itemId,
+      customerId,
+      passengerId,
+      firstName,
+      familyName,
+      typeCode,
+      birthDate,
+      nationality: nationality || null,
+      passportNumber: passport || null,
+      passportExpiry,
+      since: replaySince(fields, now),
+    },
+  };
+}
+
+/**
+ * A new supplier (create_supplier). The credit limit is optional and in the company currency, which the action reads
+ * itself rather than from the browser; the database refuses a name another active supplier holds (case-insensitive).
+ */
+export type SupplierInput = { name: string; typeCode: string; phone: string | null; email: string | null; paymentTermCode: string | null; creditLimit: number | null; since: string | null };
+
+export function parseSupplierForm(fields: Fields, now = Date.now()): Parsed<SupplierInput> {
+  const name = line(fields, "supplierName", 200);
+  const typeCode = code(fields, "supplierType");
+  const phone = line(fields, "phone", 40);
+  const email = line(fields, "email", 254);
+  const paymentTermCode = code(fields, "paymentTerm");
+  const amount = text(fields, "creditLimit");
+  if (!name || !typeCode || phone === undefined || email === undefined || paymentTermCode === undefined || (amount && !AMOUNT.test(amount))) return { ok: false };
+  return { ok: true, value: { name, typeCode, phone, email, paymentTermCode, creditLimit: amount ? Number(amount) : null, since: replaySince(fields, now) } };
+}
+
+/**
+ * A document upload (upload_document). The target and its type pairing are checked against TYPES_BY_TARGET; the
+ * expiry is a calendar day kept as the end of that day in UTC. The file itself is checked by documentFile.
+ */
+export type DocumentInput = {
+  targetType: DocumentTarget;
+  targetId: string;
+  typeCode: string;
+  title: string;
+  expiresAt: string | null;
+  isConfidential: boolean;
+  since: string | null;
+};
+
+export function parseDocumentForm(fields: Fields, now = Date.now()): Parsed<DocumentInput> {
+  const targetType = documentTarget(text(fields, "targetType"));
+  const targetId = uuid(fields, "targetId");
+  const typeCode = code(fields, "documentType");
+  const title = line(fields, "title", 200);
+  const expires = day(fields, "expiresOn");
+  if (!targetType || !targetId || !typeCode || !TYPES_BY_TARGET[targetType].includes(typeCode) || !title || expires === undefined) return { ok: false };
+  return {
+    ok: true,
+    value: { targetType, targetId, typeCode, title, expiresAt: expires ? `${expires}T23:59:59Z` : null, isConfidential: flag(fields, "confidential"), since: replaySince(fields, now) },
+  };
+}
+
+/** The documents bucket's own limits: 10 MiB and these file kinds, each with the one media type it may carry. */
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+const DOCUMENT_MEDIA: Readonly<Record<string, string>> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+export const DOCUMENT_ACCEPT = Object.keys(DOCUMENT_MEDIA).map((ext) => `.${ext}`).join(",");
+
+export type DocumentFile = { file: File; fileName: string; fileTypeCode: string; size: number; contentType: string };
+
+/** The uploaded file: non-empty, at most 10 MiB, a known extension and the media type that extension implies. */
+export function documentFile(value: FormDataEntryValue | null): DocumentFile | null {
+  if (!value || typeof value === "string") return null;
+  const fileName = value.name.trim();
+  const ext = fileName.includes(".") ? fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase() : "";
+  const contentType = DOCUMENT_MEDIA[ext];
+  if (!contentType || value.type !== contentType || value.size <= 0 || value.size > DOCUMENT_MAX_BYTES) return null;
+  if (fileName.length > 200 || CONTROL.test(fileName) || LINE_BREAK.test(fileName) || /[/\\]/.test(fileName)) return null;
+  return { file: value, fileName, fileTypeCode: ext, size: value.size, contentType };
+}
+
+/** A reason the database requires: present, at most 500 characters, no control characters. */
+function required(fields: Fields) {
+  const why = reason(fields);
+  return why.ok && why.value ? why.value : null;
+}
+
+/** A new version of a document (add_document_version); the file is checked by documentFile. */
+export type VersionInput = { documentId: string; since: string | null };
+
+export function parseVersionForm(fields: Fields, now = Date.now()): Parsed<VersionInput> {
+  const documentId = uuid(fields, "documentId");
+  if (!documentId) return { ok: false };
+  return { ok: true, value: { documentId, since: replaySince(fields, now) } };
+}
+
+/** Archiving a document (archive_document), which always needs its reason. */
+export type ArchiveInput = { documentId: string; reason: string };
+
+export function parseArchiveForm(fields: Fields): Parsed<ArchiveInput> {
+  const documentId = uuid(fields, "documentId");
+  const why = required(fields);
+  if (!documentId || !why) return { ok: false };
+  return { ok: true, value: { documentId, reason: why } };
+}
+
+/** Placing or releasing a document's legal hold (set_document_legal_hold): the wanted state and its reason. */
+export type HoldInput = { documentId: string; active: boolean; reason: string };
+
+export function parseHoldForm(fields: Fields): Parsed<HoldInput> {
+  const documentId = uuid(fields, "documentId");
+  const active = text(fields, "active");
+  const why = required(fields);
+  if (!documentId || (active !== "true" && active !== "false") || !why) return { ok: false };
+  return { ok: true, value: { documentId, active: active === "true", reason: why } };
+}
+
+/** Reassigning a booked service (reassign_booking_item): at least one new owner and a reason; an empty owner keeps the current one. */
+export type ReassignInput = { bookingId: string; itemId: string; ownerId: string | null; salesOwnerId: string | null; operationalOwnerId: string | null; reason: string };
+
+export function parseReassignForm(fields: Fields): Parsed<ReassignInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const ownerId = uuid(fields, "owner");
+  const salesOwnerId = uuid(fields, "salesOwner");
+  const operationalOwnerId = uuid(fields, "operationalOwner");
+  const why = required(fields);
+  if (!bookingId || !itemId || ownerId === undefined || salesOwnerId === undefined || operationalOwnerId === undefined || !why) return { ok: false };
+  if (!ownerId && !salesOwnerId && !operationalOwnerId) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, ownerId, salesOwnerId, operationalOwnerId, reason: why } };
+}
+
+/** Correcting a manifest entry (correct_passenger_manifest): the entry, the passenger it should name and a reason. */
+export type ManifestInput = { bookingId: string; itemId: string; linkId: string; passengerId: string; reason: string };
+
+export function parseManifestForm(fields: Fields): Parsed<ManifestInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const linkId = uuid(fields, "linkId");
+  const passengerId = uuid(fields, "passengerId");
+  const why = required(fields);
+  if (!bookingId || !itemId || !linkId || !passengerId || !why) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, linkId, passengerId, reason: why } };
+}
+
+/** Linking an internal provider unit to a booked service (link_internal_supplier); the reason is optional. */
+export type InternalLinkInput = { bookingId: string; itemId: string; branchId: string; departmentId: string; reason: string | null; since: string | null };
+
+export function parseInternalLinkForm(fields: Fields, now = Date.now()): Parsed<InternalLinkInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const place = placement(fields);
+  const why = reason(fields);
+  if (!bookingId || !itemId || !place || !why.ok) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, ...place, reason: why.value, since: replaySince(fields, now) } };
+}
+
+/** Asking finance to approve a booked service (request_finance_approval); the reason is optional. */
+export type FinanceRequestInput = { bookingId: string; itemId: string; reason: string | null };
+
+export function parseFinanceRequestForm(fields: Fields): Parsed<FinanceRequestInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const why = reason(fields);
+  if (!bookingId || !itemId || !why.ok) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, reason: why.value } };
+}
+
+/** The decisions review_finance_approval takes on a pending request. */
+const FINANCE_DECISIONS = ["approved", "rejected", "cancelled"] as const;
+type FinanceDecision = (typeof FINANCE_DECISIONS)[number];
+
+export type FinanceReviewInput = { bookingId: string; approvalId: string; decision: FinanceDecision; reason: string | null };
+
+export function parseFinanceReviewForm(fields: Fields): Parsed<FinanceReviewInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const approvalId = uuid(fields, "approvalId");
+  const decision = FINANCE_DECISIONS.find((d) => d === text(fields, "decision"));
+  const why = reason(fields);
+  if (!bookingId || !approvalId || !decision || !why.ok) return { ok: false };
+  return { ok: true, value: { bookingId, approvalId, decision, reason: why.value } };
+}
+
+/** Withdrawing a finance approval requirement (withdraw_finance_approval), which always needs its reason. */
+export type FinanceWithdrawInput = { bookingId: string; itemId: string; reason: string };
+
+export function parseFinanceWithdrawForm(fields: Fields): Parsed<FinanceWithdrawInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const why = required(fields);
+  if (!bookingId || !itemId || !why) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, reason: why } };
+}
+
+/** A multi-line text: null when empty, undefined when it breaks a bound. */
+function block(fields: Fields, name: string, max: number) {
+  const value = text(fields, name);
+  if (!value) return null;
+  return value.length <= max && !CONTROL.test(value) ? value : undefined;
+}
+
+/**
+ * A service request (create_service_request) or a complaint (create_complaint): a customer, a title, its type or
+ * category, an optional severity (the database defaults it to normal), a description and the booking it is about. The
+ * branch it is filed under is the caller's own, which the database reads; whether the codes exist is its to decide too.
+ */
+export type CaseInput = {
+  customerId: string;
+  title: string;
+  kindCode: string;
+  severityCode: string | null;
+  description: string | null;
+  bookingId: string | null;
+  since: string | null;
+};
+
+function parseCase(fields: Fields, now: number): Parsed<CaseInput> {
+  const customerId = uuid(fields, "customerId");
+  const title = line(fields, "title", 200);
+  const kindCode = code(fields, "kind");
+  const severityCode = code(fields, "severity");
+  const description = block(fields, "description", 4000);
+  const bookingId = uuid(fields, "bookingId");
+  if (!customerId || !title || !kindCode || severityCode === undefined || description === undefined || bookingId === undefined) return { ok: false };
+  return { ok: true, value: { customerId, title, kindCode, severityCode, description, bookingId, since: replaySince(fields, now) } };
+}
+
+export const parseServiceRequestForm = (fields: Fields, now = Date.now()) => parseCase(fields, now);
+export const parseComplaintForm = (fields: Fields, now = Date.now()) => parseCase(fields, now);
+
+/** A conversation (start_conversation) on a channel, with a customer when the caller knows who is writing. */
+export type ConversationInput = { channelCode: string; customerId: string | null; since: string | null };
+
+export function parseConversationForm(fields: Fields, now = Date.now()): Parsed<ConversationInput> {
+  const channelCode = code(fields, "channel");
+  const customerId = uuid(fields, "customerId");
+  if (!channelCode || customerId === undefined) return { ok: false };
+  return { ok: true, value: { channelCode, customerId, since: replaySince(fields, now) } };
+}
+
+/**
+ * A message on a conversation (send_conversation_message). The sender's kind follows the direction: what came in came
+ * from the customer, what goes out or stays internal is the signed-in user's, whom the database records as the sender.
+ */
+export type MessageInput = { conversationId: string; direction: (typeof MESSAGE_DIRECTIONS)[number]; senderType: "customer" | "user"; body: string; since: string | null };
+
+export const MESSAGE_MAX = 4000;
+
+export function parseMessageForm(fields: Fields, now = Date.now()): Parsed<MessageInput> {
+  const conversationId = uuid(fields, "conversationId");
+  const direction = MESSAGE_DIRECTIONS.find((d) => d === text(fields, "direction"));
+  const body = block(fields, "body", MESSAGE_MAX);
+  if (!conversationId || !direction || !body) return { ok: false };
+  return { ok: true, value: { conversationId, direction, senderType: direction === "inbound" ? "customer" : "user", body, since: replaySince(fields, now) } };
+}
+
+/** A service desk move (advance_service_request, advance_complaint, advance_conversation): `from` is the status shown. */
+export type DeskMoveInput = { id: string; from: string; to: string; reason: string | null };
+
+function parseDeskMove(fields: Fields, moves: Readonly<Record<string, readonly string[]>>): Parsed<DeskMoveInput> {
+  const id = uuid(fields, "id");
+  const from = code(fields, "from");
+  const to = code(fields, "to");
+  const why = reason(fields);
+  if (!id || !from || !to || !why.ok || !moves[from]?.includes(to)) return { ok: false };
+  return { ok: true, value: { id, from, to, reason: why.value } };
+}
+
+export const parseServiceRequestMoveForm = (fields: Fields) => parseDeskMove(fields, SERVICE_REQUEST_MOVES);
+export const parseComplaintMoveForm = (fields: Fields) => parseDeskMove(fields, COMPLAINT_MOVES);
+export const parseConversationMoveForm = (fields: Fields) => parseDeskMove(fields, CONVERSATION_MOVES);
+
+/**
+ * A money amount the finance functions take: above zero, two decimals at most. The currency is never the browser's: the
+ * action reads the company's (as quotations do), and a payment on an invoice is in the invoice's currency.
+ */
+function money(fields: Fields, name: string) {
+  const value = text(fields, name);
+  return AMOUNT.test(value) && Number(value) > 0 ? Number(value) : undefined;
+}
+
+/** A payment time from a datetime-local input, read as Cairo wall-clock time; never in the future. */
+function paidAt(fields: Fields, now: number) {
+  const value = text(fields, "paidAt");
+  if (!value) return null;
+  const at = zonedLocalToIso(value);
+  return at && Date.parse(at) <= now + 5 * 60 * 1000 ? at : undefined;
+}
+
+/**
+ * A new invoice (create_invoice) for a customer, optionally for one of their bookings. The number and the draft status
+ * are the database's; the due day, when given, is not before the invoice day.
+ */
+export type InvoiceInput = { customerId: string; bookingId: string | null; totalAmount: number; invoiceDate: string | null; dueDate: string | null; since: string | null };
+
+export function parseInvoiceForm(fields: Fields, now = Date.now()): Parsed<InvoiceInput> {
+  const customerId = uuid(fields, "customerId");
+  const bookingId = uuid(fields, "bookingId");
+  const totalAmount = money(fields, "totalAmount");
+  const invoiceDate = day(fields, "invoiceDate");
+  const dueDate = day(fields, "dueDate");
+  if (!customerId || bookingId === undefined || totalAmount === undefined || invoiceDate === undefined || dueDate === undefined) return { ok: false };
+  if (invoiceDate && dueDate && dueDate < invoiceDate) return { ok: false };
+  return { ok: true, value: { customerId, bookingId, totalAmount, invoiceDate, dueDate, since: replaySince(fields, now) } };
+}
+
+/** Issuing a draft invoice (issue_invoice) or voiding one (void_invoice); a void always carries its reason. */
+export type InvoiceMoveInput = { invoiceId: string; from: string; to: "issued" | "voided"; reason: string | null };
+
+export function parseInvoiceMoveForm(fields: Fields): Parsed<InvoiceMoveInput> {
+  const invoiceId = uuid(fields, "invoiceId");
+  const from = code(fields, "from");
+  const to = text(fields, "to");
+  const why = reason(fields);
+  if (!invoiceId || !from || !why.ok || (to !== "issued" && to !== "voided")) return { ok: false };
+  if (to === "issued" ? from !== "draft" : from === "voided" || !why.value) return { ok: false };
+  return { ok: true, value: { invoiceId, from, to, reason: why.value } };
+}
+
+/** A customer payment on an invoice (record_payment); the database checks it against what is still owed. */
+export type PaymentInput = { invoiceId: string; amount: number; methodCode: string; paidAt: string | null; reference: string | null; since: string | null };
+
+export function parsePaymentForm(fields: Fields, now = Date.now()): Parsed<PaymentInput> {
+  const invoiceId = uuid(fields, "invoiceId");
+  const amount = money(fields, "amount");
+  const methodCode = code(fields, "method");
+  const at = paidAt(fields, now);
+  const reference = line(fields, "reference", 100);
+  if (!invoiceId || amount === undefined || !methodCode || at === undefined || reference === undefined) return { ok: false };
+  return { ok: true, value: { invoiceId, amount, methodCode, paidAt: at, reference, since: replaySince(fields, now) } };
+}
+
+/** A receipt for a payment (issue_receipt): one per payment, numbered by the database. */
+export function parseReceiptForm(fields: Fields): Parsed<{ paymentId: string; invoiceId: string | null }> {
+  const paymentId = uuid(fields, "paymentId");
+  const invoiceId = uuid(fields, "invoiceId");
+  if (!paymentId || invoiceId === undefined) return { ok: false };
+  return { ok: true, value: { paymentId, invoiceId } };
+}
+
+/** A refund to a customer (record_refund), optionally against a booking or the payment it returns. */
+export type RefundInput = { customerId: string; amount: number; reasonCode: string; bookingId: string | null; originalPaymentId: string | null; since: string | null };
+
+export function parseRefundForm(fields: Fields, now = Date.now()): Parsed<RefundInput> {
+  const customerId = uuid(fields, "customerId");
+  const amount = money(fields, "amount");
+  const reasonCode = code(fields, "refundReason");
+  const bookingId = uuid(fields, "bookingId");
+  const originalPaymentId = uuid(fields, "originalPaymentId");
+  if (!customerId || amount === undefined || !reasonCode || bookingId === undefined || originalPaymentId === undefined) return { ok: false };
+  return { ok: true, value: { customerId, amount, reasonCode, bookingId, originalPaymentId, since: replaySince(fields, now) } };
+}
+
+export const parseRefundMoveForm = (fields: Fields) => parseDeskMove(fields, REFUND_MOVES);
+
+/** A payment to a supplier (record_supplier_payment), optionally for one booking. */
+export type SupplierPaymentInput = { supplierId: string; amount: number; methodCode: string; bookingId: string | null; paidAt: string | null; reference: string | null; since: string | null };
+
+export function parseSupplierPaymentForm(fields: Fields, now = Date.now()): Parsed<SupplierPaymentInput> {
+  const supplierId = uuid(fields, "supplierId");
+  const amount = money(fields, "amount");
+  const methodCode = code(fields, "method");
+  const bookingId = uuid(fields, "bookingId");
+  const at = paidAt(fields, now);
+  const reference = line(fields, "reference", 100);
+  if (!supplierId || amount === undefined || !methodCode || bookingId === undefined || at === undefined || reference === undefined) return { ok: false };
+  return { ok: true, value: { supplierId, amount, methodCode, bookingId, paidAt: at, reference, since: replaySince(fields, now) } };
+}
+
+/**
+ * FE-9 company admin. A new staff member (create_tenant_user) is an invitation: no sign-in is linked, and the person
+ * claims it after signing up with this email and verifying it (activate_membership). Auth keeps emails in lower case and
+ * the claim binds the two, so the address is kept in lower case too.
+ */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const TRANSFER_TYPES = ["temporary", "permanent"] as const;
+
+export type UserInput = { fullName: string; email: string; phone: string | null; since: string | null };
+
+export function parseUserForm(fields: Fields, now = Date.now()): Parsed<UserInput> {
+  const fullName = line(fields, "fullName", 200);
+  const email = line(fields, "email", 254)?.toLowerCase();
+  const phone = line(fields, "phone", 40);
+  if (!fullName || !email || !EMAIL.test(email) || phone === undefined) return { ok: false };
+  return { ok: true, value: { fullName, email, phone, since: replaySince(fields, now) } };
+}
+
+/**
+ * Where a role holds (assign_user_role): the whole company, one branch or one department, sent as one select value
+ * ("tenant", "branch:<id>", "department:<id>"). Platform scope belongs to the platform operator, never to a company.
+ */
+type RoleScope = { type: "tenant" } | { type: "branch"; branchId: string } | { type: "department"; departmentId: string };
+
+function roleScope(value: string): RoleScope | null {
+  if (value === "tenant") return { type: "tenant" };
+  const [type, id = "", ...rest] = value.split(":");
+  const lower = id.toLowerCase();
+  if (rest.length > 0 || !isUuid(lower)) return null;
+  if (type === "branch") return { type, branchId: lower };
+  if (type === "department") return { type, departmentId: lower };
+  return null;
+}
+
+export type RoleAssignInput = { userId: string; roleCode: string; scope: RoleScope; since: string | null };
+
+export function parseRoleAssignForm(fields: Fields, now = Date.now()): Parsed<RoleAssignInput> {
+  const userId = uuid(fields, "userId");
+  const roleCode = code(fields, "role");
+  const scope = roleScope(text(fields, "scope"));
+  if (!userId || !roleCode || !scope) return { ok: false };
+  return { ok: true, value: { userId, roleCode, scope, since: replaySince(fields, now) } };
+}
+
+/** Ending one role assignment (revoke_user_role): it stays on record, inactive, with its end time. */
+export type RoleRevokeInput = { userId: string; assignmentId: string };
+
+export function parseRoleRevokeForm(fields: Fields): Parsed<RoleRevokeInput> {
+  const userId = uuid(fields, "userId");
+  const assignmentId = uuid(fields, "assignmentId");
+  if (!userId || !assignmentId) return { ok: false };
+  return { ok: true, value: { userId, assignmentId } };
+}
+
+/**
+ * One member's permission ticks (SPEC-356 G20): the keys the page offered as changeable and the ones left ticked. A key
+ * is SCREAMING_SNAKE as permissions.key holds it; repeats collapse; a ticked key the page did not offer is refused.
+ */
+export type PermissionsInput = { userId: string; offered: string[]; ticked: string[] };
+const PERMISSION_KEY = /^[A-Z][A-Z0-9_]{1,63}$/;
+export const PERMISSIONS_MAX = 200;
+
+export function parsePermissionsForm(fields: Fields & ListFields): Parsed<PermissionsInput> {
+  const userId = uuid(fields, "userId");
+  const list = (name: string) => [...new Set(fields.getAll(name).map((v) => (typeof v === "string" ? v.trim() : "")))];
+  const offered = list("offered");
+  const ticked = list("perm");
+  if (!userId || offered.length === 0 || offered.length > PERMISSIONS_MAX) return { ok: false };
+  if (![...offered, ...ticked].every((k) => PERMISSION_KEY.test(k))) return { ok: false };
+  if (!ticked.every((k) => offered.includes(k))) return { ok: false };
+  return { ok: true, value: { userId, offered, ticked } };
+}
+
+/** What a key holds now, as effective_permissions and the live overrides report it. */
+export type PermissionState = { key: string; effective: boolean; fromRole: boolean };
+export type PermissionChange = { op: "revoke"; grantId: string } | { op: "grant"; key: string; effect: "grant" | "deny" };
+
+/**
+ * The override writes that turn the current state into the ticked one, only for keys the caller may change (re-read on
+ * the server, never trusted from the form) and only where the tick differs from what the member holds. Ticking lifts a
+ * live deny, then adds a grant unless a role already carries the key; unticking ends a live grant, then denies a key a
+ * role still carries. The writes are idempotent, so a retry after a partial failure converges on the same state.
+ */
+export function planPermissionChanges(
+  state: readonly PermissionState[],
+  changeable: ReadonlySet<string>,
+  offered: readonly string[],
+  ticked: readonly string[],
+  grantIds: ReadonlyMap<string, string>,
+  denyIds: ReadonlyMap<string, string>,
+): PermissionChange[] {
+  const wanted = new Set(ticked);
+  const changes: PermissionChange[] = [];
+  for (const p of state) {
+    if (!changeable.has(p.key) || !offered.includes(p.key)) continue;
+    const want = wanted.has(p.key);
+    if (want === p.effective) continue;
+    const denyId = denyIds.get(p.key);
+    const grantId = grantIds.get(p.key);
+    if (want) {
+      if (denyId) changes.push({ op: "revoke", grantId: denyId });
+      if (!p.fromRole && !grantId) changes.push({ op: "grant", key: p.key, effect: "grant" });
+    } else {
+      if (grantId) changes.push({ op: "revoke", grantId });
+      if (p.fromRole && !denyId) changes.push({ op: "grant", key: p.key, effect: "deny" });
+    }
+  }
+  return changes;
+}
+
+/**
+ * A placement in a branch (assign_user_branch), optionally in one of its departments: one select value, "<branch id>"
+ * or "<branch id>|<department id>" as in the lead form, so a department is always offered under its own branch. The
+ * database refuses a department of another branch and a second open primary placement.
+ */
+export type BranchAssignInput = { userId: string; branchId: string; departmentId: string | null; isPrimary: boolean; transferTypeCode: string | null; since: string | null };
+
+export function parseBranchAssignForm(fields: Fields, now = Date.now()): Parsed<BranchAssignInput> {
+  const userId = uuid(fields, "userId");
+  const [branch = "", department, ...rest] = text(fields, "place").toLowerCase().split("|");
+  const transfer = text(fields, "transferType");
+  const transferTypeCode = transfer ? (TRANSFER_TYPES.find((t) => t === transfer) ?? undefined) : null;
+  if (!userId || rest.length > 0 || !isUuid(branch) || (department !== undefined && !isUuid(department)) || transferTypeCode === undefined) return { ok: false };
+  return { ok: true, value: { userId, branchId: branch, departmentId: department ?? null, isPrimary: flag(fields, "primary"), transferTypeCode, since: replaySince(fields, now) } };
+}
+
+/** A new branch (create_branch); the slug is unique in the company and names the branch in links and reports. */
+export type BranchInput = { name: string; slug: string; phone: string | null; address: string | null; since: string | null };
+
+export function parseBranchForm(fields: Fields, now = Date.now()): Parsed<BranchInput> {
+  const name = line(fields, "branchName", 200);
+  const slug = text(fields, "slug").toLowerCase();
+  const phone = line(fields, "phone", 40);
+  const address = line(fields, "address", 500);
+  if (!name || slug.length > 60 || !SLUG.test(slug) || phone === undefined || address === undefined) return { ok: false };
+  return { ok: true, value: { name, slug, phone, address, since: replaySince(fields, now) } };
+}
+
+/** A new department in a branch (create_department); its type is a catalog code the database checks. */
+export type DepartmentInput = { branchId: string; typeCode: string; name: string; since: string | null };
+
+export function parseDepartmentForm(fields: Fields, now = Date.now()): Parsed<DepartmentInput> {
+  const branchId = uuid(fields, "branchId");
+  const typeCode = code(fields, "departmentType");
+  const name = line(fields, "departmentName", 200);
+  if (!branchId || !typeCode || !name) return { ok: false };
+  return { ok: true, value: { branchId, typeCode, name, since: replaySince(fields, now) } };
+}
+
 export function echo(fields: Fields, names: readonly string[]) {
   return Object.fromEntries(names.map((name) => [name, text(fields, name).slice(0, 2000)]));
 }
@@ -437,6 +1186,42 @@ const INVALID_VALUE = [
   "conversion_value must be non-negative",
   "currency_code is required",
   "must differ",
+  "items can only be added to a draft",
+  "needs at least one item",
+  "must be >= 0",
+  "only an accepted quotation can produce a booking",
+  "lead is not booking-ready",
+  "a customer is required to create a booking",
+  "customer does not match the quotation customer",
+  "branch and department are required",
+  "a booking title is required",
+  "cancellation requires",
+  "cannot add items to a",
+  "does not support a sub_status",
+  "cost and selling amounts must be non-negative",
+  "execution blocked",
+  "first_name and family_name are required",
+  "passport issue date must be before expiry date",
+  "cannot add a passenger to a",
+  "amount overrides must be non-negative",
+  "name is required",
+  "credit_limit_amount must be non-negative",
+  "requires a reason",
+  "requires its own reason",
+  "already names this passenger",
+  "name at least one new owner",
+  "cannot link a supplier",
+  "file type",
+  "decision must be",
+  "cannot request finance approval",
+  "cannot approve finance",
+  "a ticketed identity keeps its name",
+  "legal hold state is required",
+  "invalid complaint transition",
+  "invalid service request transition",
+  "invalid conversation transition",
+  "must be greater than zero",
+  "exceeds invoice outstanding",
 ];
 
 /**
@@ -449,12 +1234,35 @@ export function writeError(error: { code?: string | null; message?: string | nul
   const code = error?.code ?? "";
   const message = error?.message ?? "";
   if (code === "22023" && message.includes("idempotency key reused")) return "conflict";
-  if (code === "42501" || message.includes("row-level security") || message.includes("not in your tenant") || message.includes("not found in your tenant") || message.includes("no active tenant")) {
+  if (code === "42501" || message.includes("row-level security") || message.includes("not in your tenant") || message.includes("not found in your tenant") || message.includes("no active tenant") || message.includes("no primary branch assignment")) {
     return "denied";
   }
   // A customer merged into another since the page loaded (record_customer_consent, merge_customer_identity): the page is
   // out of date.
-  if (message.includes("was merged into") || message.includes("already merged into") || message.includes("already archived")) return "stale";
+  if (message.includes("was merged into") || message.includes("already merged into") || message.includes("already archived") || message.includes("booking item is archived")) return "stale";
+  // The document or finance request moved since the page loaded: a hold already in that state, an archived document, a
+  // request already pending or no longer pending, an approval already granted, a locked cost.
+  if (
+    [
+      "legal hold is already",
+      "already pending",
+      "cannot add a version to an archived",
+      "already granted",
+      "cost is locked",
+      "only a pending finance approval",
+      "carries no finance approval requirement",
+      "conversation is closed",
+      "invoice is archived",
+      "is already voided",
+      "only a draft invoice can be issued",
+      "only an issued/partially_paid/overdue invoice can be paid",
+      "a receipt already exists",
+      "closed to new service details",
+      "a removed service detail does not change",
+    ].some((m) => message.includes(m))
+  ) {
+    return "stale";
+  }
   // assign_lead_round_robin found no active handler in the lead's branch and department.
   if (message.includes("no eligible employee")) return "noHandler";
   if (code === "23505") return "duplicate";
@@ -462,4 +1270,83 @@ export function writeError(error: { code?: string | null; message?: string | nul
     return "invalid";
   }
   return "failed";
+}
+
+export type ServiceDetailInput = {
+  bookingId: string;
+  itemId: string;
+  kind: DetailKind;
+  values: Record<string, string | number | null>;
+  since: string | null;
+};
+
+const WHOLE = /^\d{1,6}$/;
+
+/**
+ * One typed service detail (G7) for a booking item: each field reduced by its spec in service-details.ts, which mirrors
+ * the column bounds. Whether the item takes this detail, the passenger is on the item and the caller may write are
+ * decided by app.guard_service_detail_change and RLS, never here.
+ */
+export function parseServiceDetailForm(fields: Fields, now = Date.now()): Parsed<ServiceDetailInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const kind = text(fields, "kind");
+  if (!bookingId || !itemId || !isDetailKind(kind)) return { ok: false };
+  const spec = SERVICE_DETAILS[kind];
+  const values: Record<string, string | number | null> = {};
+  for (const field of spec.fields) {
+    let value: string | number | null | undefined;
+    switch (field.type) {
+      case "text": {
+        const raw = line(fields, field.name, field.max);
+        value = raw && field.upper ? raw.toUpperCase() : raw;
+        if (typeof value === "string" && field.pattern && !field.pattern.test(value)) value = undefined;
+        break;
+      }
+      case "int": {
+        const raw = text(fields, field.name);
+        value = !raw ? null : WHOLE.test(raw) && Number(raw) >= 1 && Number(raw) <= field.max ? Number(raw) : undefined;
+        break;
+      }
+      case "date":
+        value = day(fields, field.name);
+        break;
+      case "datetime": {
+        const raw = text(fields, field.name);
+        value = raw ? (zonedLocalToIso(raw) ?? undefined) : null;
+        break;
+      }
+      case "country": {
+        const raw = text(fields, field.name).toUpperCase();
+        value = !raw ? null : COUNTRY.test(raw) ? raw : undefined;
+        break;
+      }
+      case "code":
+        value = code(fields, field.name);
+        break;
+      case "passenger":
+        value = uuid(fields, field.name);
+        break;
+    }
+    if (value === undefined || (field.required && value === null)) return { ok: false };
+    values[field.name] = value;
+  }
+  for (const { from, to, strict } of spec.order ?? []) {
+    const a = values[from];
+    const b = values[to];
+    if (typeof a === "string" && typeof b === "string" && (strict ? b <= a : b < a)) return { ok: false };
+  }
+  if (spec.differ && values[spec.differ[0]] !== null && values[spec.differ[0]] === values[spec.differ[1]]) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, kind, values, since: replaySince(fields, now) } };
+}
+
+export type ServiceDetailRemoval = { bookingId: string; itemId: string; kind: DetailKind; detailId: string };
+
+export function parseServiceDetailRemoval(fields: Fields): Parsed<ServiceDetailRemoval> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const detailId = uuid(fields, "detailId");
+  const kind = text(fields, "kind");
+  if (!bookingId || !itemId || !detailId || !isDetailKind(kind)) return { ok: false };
+  return { ok: true, value: { bookingId, itemId, kind, detailId } };
 }

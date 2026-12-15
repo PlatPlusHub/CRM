@@ -7,7 +7,7 @@ import { readSession, signIn } from "./support";
 
 // The staff write tests' shared helpers. The writers are Sinai Trips staff, so nothing they write changes what the read
 // tests count.
-type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger";
+type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger" | "keeper" | "steward" | "cashier" | "admin";
 const email = (who: Who) => accountEmail(test.info().project.name, who);
 export const SINAI = { branch: place("c", "b1"), sales: place("c", "d1") };
 
@@ -73,5 +73,7 @@ export async function capture(page: Page, send: () => Promise<void>) {
   await page.unroute("**/*");
   const { url, headers, body } = captured!;
   const keep = Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(":") && k !== "cookie" && k !== "content-length"));
-  return (request: APIRequestContext) => request.post(url, { headers: keep, data: body ?? undefined, maxRedirects: 0 });
+  // Each send on its own connection: Playwright pools keep-alive sockets and the server closes an idle one after 5 s, so
+  // a send landing on that close is reset (ECONNRESET) before it reaches the action. A replay test proves the write, not reuse.
+  return (request: APIRequestContext) => request.post(url, { headers: { ...keep, connection: "close" }, data: body ?? undefined, maxRedirects: 0 });
 }

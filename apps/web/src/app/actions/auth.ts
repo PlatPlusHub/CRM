@@ -2,13 +2,23 @@
 
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
-import { getMfaState, getSession } from "@/lib/dal";
+import { getMfaState, getRecovery, getSession } from "@/lib/dal";
+import { passwordFits } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = { error?: "invalid" | "code" | "failed" } | undefined;
 export type EnrollState = { factorId: string; qrCode: string; secret: string } | { error: "failed" } | undefined;
 
+export type PasswordState = { error?: "invalid" | "mismatch" | "weak" | "same" | "expired" | "failed" } | undefined;
+
 const TOTP_CODE = /^\d{6}$/;
+/** Supabase Auth's email token hash: hex, with a flow prefix in some flows; anything else is not worth a request. */
+const TOKEN_HASH = /^[\w-]{20,200}$/;
+
+/** Where a passed TOTP step continues: the set-password step when a recovery link began it, else the app. */
+function afterMfa(formData: FormData) {
+  return formData.get("next") === "set-password" ? "/set-password" : "/app";
+}
 
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim();
@@ -60,7 +70,7 @@ async function verify(factorId: string, code: string): Promise<FormState> {
 export async function confirmEnrollment(_prev: FormState, formData: FormData): Promise<FormState> {
   const result = await verify(String(formData.get("factorId") ?? ""), String(formData.get("code") ?? "").trim());
   if (result) return result;
-  return redirect({ href: "/app", locale: localeOf(formData) });
+  return redirect({ href: afterMfa(formData), locale: localeOf(formData) });
 }
 
 export async function verifyChallenge(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -71,5 +81,45 @@ export async function verifyChallenge(_prev: FormState, formData: FormData): Pro
   if (!factor) return { error: "failed" };
   const result = await verify(factor.id, String(formData.get("code") ?? "").trim());
   if (result) return result;
-  return redirect({ href: "/app", locale: localeOf(formData) });
+  return redirect({ href: afterMfa(formData), locale: localeOf(formData) });
+}
+
+/**
+ * Opens the session a password-reset email links to. The link lands on a page with a button rather than verifying on
+ * GET, so a mail scanner that follows links cannot spend the one-time token (Supabase's guidance on email prefetching).
+ */
+export async function confirmRecovery(formData: FormData) {
+  const locale = localeOf(formData);
+  const tokenHash = String(formData.get("tokenHash") ?? "");
+  const expired = { pathname: "/sign-in", query: { link: "expired" } };
+  if (!TOKEN_HASH.test(tokenHash)) return redirect({ href: expired, locale });
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+  if (error) return redirect({ href: expired, locale });
+  return redirect({ href: "/set-password", locale });
+}
+
+/**
+ * Sets a new password from a recovery session, then ends every session of the account so the new password is the only
+ * way back in. The gate is asked again here, not only by the page: an action is a public endpoint.
+ */
+export async function setPassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const locale = localeOf(formData);
+  const recovery = await getRecovery();
+  if (!recovery) return { error: "expired" };
+  const { step } = await getMfaState();
+  if (step !== "ok") return redirect({ href: { pathname: "/mfa", query: { next: "set-password" } }, locale });
+  const password = String(formData.get("password") ?? "");
+  if (!passwordFits(password, recovery.minLength)) return { error: "invalid" };
+  if (password !== String(formData.get("confirm") ?? "")) return { error: "mismatch" };
+  const { supabase } = recovery.session;
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "weak_password") return { error: "weak" };
+    if (error.code === "same_password") return { error: "same" };
+    if (error.code === "insufficient_aal") return redirect({ href: { pathname: "/mfa", query: { next: "set-password" } }, locale });
+    return { error: "failed" };
+  }
+  await supabase.auth.signOut({ scope: "global" });
+  return redirect({ href: { pathname: "/sign-in", query: { password: "changed" } }, locale });
 }

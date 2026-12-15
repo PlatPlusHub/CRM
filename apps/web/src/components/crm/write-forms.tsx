@@ -1,20 +1,29 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useActionState, useMemo } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   addContactMethod,
   addCustomerNote,
+  addBookingItem,
+  addPassenger,
+  addQuotationItem,
+  advanceBooking,
+  advanceBookingItem,
   advanceCampaign,
+  advanceQuotation,
   advanceTask,
   assignLead,
   assignTask,
   claimMembership,
   convertLead,
+  createBooking,
   createCampaign,
   createCustomer,
   createLead,
+  createQuotation,
+  createSupplier,
   createTask,
   distributeLeads,
   mergeCustomer,
@@ -22,7 +31,21 @@ import {
   recordConsent,
   recordConversion,
   recordInteraction,
+  uploadDocument,
+  addDocumentVersion,
+  archiveDocument,
+  setDocumentHold,
+  reassignBookingItem,
+  correctManifest,
+  linkInternalSupplier,
+  markNotificationsRead,
+  requestFinanceApproval,
+  reviewFinanceApproval,
+  withdrawFinanceApproval,
+  addServiceDetail,
+  removeServiceDetail,
 } from "@/app/actions/crm";
+import { Disclosure, GroupTitle } from "@/components/app/disclosure";
 import { codeLabel } from "@/components/crm/display";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,7 +54,9 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
-import { CAMPAIGN_MOVES, TASK_MOVES } from "@/lib/crm-params";
+import { DOCUMENT_ACCEPT } from "@/lib/crm-forms";
+import { DETAIL_CATALOGS, type DetailCatalog, type DetailField, type DetailKind, detailKindsFor, SERVICE_DETAILS, type ServiceDetail } from "@/lib/service-details";
+import { BOOKING_ITEM_MOVES, CAMPAIGN_MOVES, QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, TASK_MOVES, type DocumentTarget } from "@/lib/crm-params";
 
 /**
  * The FE-3 forms. Each carries the idempotency key its server page generated; the page renders again with a new key
@@ -43,7 +68,7 @@ type Place = { value: string; branch: string; department: string };
 export type LeadFormOptions = { leadSources: string[]; serviceTypes: string[]; priorities: string[]; places: Place[]; defaultPlace: string | null };
 
 /** A refusal in the person's words; `message` replaces the general wording where a form knows better (a duplicate campaign). */
-function WriteAlert({ error, message }: { error: string | undefined; message?: string }) {
+export function WriteAlert({ error, message }: { error: string | undefined; message?: string }) {
   const t = useTranslations("Crm.write");
   if (!error) return null;
   return (
@@ -73,26 +98,27 @@ export function LeadForm({ idempotencyKey, options, customer, call }: { idempote
       {call ? <input type="hidden" name="call" value="on" /> : null}
       <FieldGroup>
         <WriteAlert error={state?.error} />
+        <GroupTitle title={t("write.mainDetails")} need="mandatory" />
         {customer ? <p className="text-sm">{t("write.forCustomer", { name: customer.full_name })}</p> : null}
         {call ? <p className="text-sm text-muted-foreground">{m("callHint")}</p> : null}
         <Field>
           <FieldLabel htmlFor="title">{t("write.title")}</FieldLabel>
           <Input id="title" name="title" maxLength={200} required defaultValue={v?.title} />
         </Field>
-        <Field>
-          <FieldLabel htmlFor="placement">{t("department")}</FieldLabel>
-          <NativeSelect id="placement" name="placement" required defaultValue={v?.placement ?? options.defaultPlace ?? ""} className="w-full">
-            <NativeSelectOption value="" disabled>
-              {t("write.choose")}
-            </NativeSelectOption>
-            {options.places.map((p) => (
-              <NativeSelectOption key={p.value} value={p.value}>
-                {`${p.branch} · ${p.department}`}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="placement">{t("department")}</FieldLabel>
+            <NativeSelect id="placement" name="placement" required defaultValue={v?.placement ?? options.defaultPlace ?? ""} className="w-full">
+              <NativeSelectOption value="" disabled>
+                {t("write.choose")}
               </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-3">
+              {options.places.map((p) => (
+                <NativeSelectOption key={p.value} value={p.value}>
+                  {`${p.branch} · ${p.department}`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
           <Field>
             <FieldLabel htmlFor="leadSource">{t("source")}</FieldLabel>
             <NativeSelect id="leadSource" name="leadSource" required defaultValue={v?.leadSource ?? firstSource} className="w-full">
@@ -102,28 +128,6 @@ export function LeadForm({ idempotencyKey, options, customer, call }: { idempote
               {options.leadSources.map((c) => (
                 <NativeSelectOption key={c} value={c}>
                   {codeLabel(t, "leadSource", c)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="serviceType">{t("service")}</FieldLabel>
-            <NativeSelect id="serviceType" name="serviceType" defaultValue={v?.serviceType ?? ""} className="w-full">
-              <NativeSelectOption value="">{t("write.notSpecified")}</NativeSelectOption>
-              {options.serviceTypes.map((c) => (
-                <NativeSelectOption key={c} value={c}>
-                  {codeLabel(t, "serviceType", c)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="priority">{t("priority")}</FieldLabel>
-            <NativeSelect id="priority" name="priority" defaultValue={v?.priority ?? (options.priorities.includes("normal") ? "normal" : "")} className="w-full">
-              <NativeSelectOption value="">{t("write.notSpecified")}</NativeSelectOption>
-              {options.priorities.map((c) => (
-                <NativeSelectOption key={c} value={c}>
-                  {codeLabel(t, "priorityCode", c)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -141,10 +145,36 @@ export function LeadForm({ idempotencyKey, options, customer, call }: { idempote
             </Field>
           </div>
         )}
-        <Field>
-          <FieldLabel htmlFor="expectedValue">{t("expectedValue")}</FieldLabel>
-          <Input id="expectedValue" name="expectedValue" inputMode="decimal" pattern="\d{1,12}(\.\d{1,2})?" dir="ltr" defaultValue={v?.expectedValue} />
-        </Field>
+        <Disclosure title={t("write.moreDetails")} need="optional" remember="lead-more" open={!!state?.error && !!(v?.serviceType || v?.expectedValue)} className="shadow-none">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="serviceType">{t("service")}</FieldLabel>
+              <NativeSelect id="serviceType" name="serviceType" defaultValue={v?.serviceType ?? ""} className="w-full">
+                <NativeSelectOption value="">{t("write.notSpecified")}</NativeSelectOption>
+                {options.serviceTypes.map((c) => (
+                  <NativeSelectOption key={c} value={c}>
+                    {codeLabel(t, "serviceType", c)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="priority">{t("priority")}</FieldLabel>
+              <NativeSelect id="priority" name="priority" defaultValue={v?.priority ?? (options.priorities.includes("normal") ? "normal" : "")} className="w-full">
+                <NativeSelectOption value="">{t("write.notSpecified")}</NativeSelectOption>
+                {options.priorities.map((c) => (
+                  <NativeSelectOption key={c} value={c}>
+                    {codeLabel(t, "priorityCode", c)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="expectedValue">{t("expectedValue")}</FieldLabel>
+              <Input id="expectedValue" name="expectedValue" inputMode="decimal" pattern="\d{1,12}(\.\d{1,2})?" dir="ltr" defaultValue={v?.expectedValue} />
+            </Field>
+          </div>
+        </Disclosure>
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.createLead")}
         </Button>
@@ -343,9 +373,8 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
   const [state, action, pending] = useActionState(distributeLeads, undefined);
   const hydrated = useHydrated();
   return (
-    <details className="rounded-lg border bg-muted/30 p-3" open={!!state?.error}>
-      <summary className="cursor-pointer text-sm font-medium">{t("routing.title", { count: leads.length })}</summary>
-      <form action={action} aria-label={t("routing.title", { count: leads.length })} className="mt-3 flex flex-col gap-3">
+    <Disclosure title={t("routing.title", { count: leads.length })} open={!!state?.error}>
+      <form action={action} aria-label={t("routing.title", { count: leads.length })} className="flex flex-col gap-3">
         <input type="hidden" name="locale" value={locale} />
         <WriteAlert error={state?.error} />
         <fieldset className="flex flex-col gap-2">
@@ -361,7 +390,7 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
           {pending ? t("write.pending") : t("routing.send")}
         </Button>
       </form>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -411,7 +440,7 @@ export function MergeForm({ sourceId, name, candidates }: { sourceId: string; na
 }
 
 /** A yes/no field: the browser's own checkbox, sent as "on" when ticked, which is what the parsers read. */
-function Check({ id, label, hint, defaultChecked }: { id: string; label: string; hint?: string; defaultChecked?: boolean }) {
+export function Check({ id, label, hint, defaultChecked }: { id: string; label: string; hint?: string; defaultChecked?: boolean }) {
   return (
     <Field orientation="horizontal">
       <input id={id} name={id} type="checkbox" defaultChecked={defaultChecked} className="size-4 shrink-0 accent-primary" aria-describedby={hint ? `${id}-hint` : undefined} />
@@ -423,7 +452,7 @@ function Check({ id, label, hint, defaultChecked }: { id: string; label: string;
   );
 }
 
-function CodeSelect({ id, label, group, codes, value, required, empty }: { id: string; label: string; group: string; codes: string[]; value?: string; required?: boolean; empty?: string }) {
+export function CodeSelect({ id, label, group, codes, value, required, empty }: { id: string; label: string; group: string; codes: string[]; value?: string; required?: boolean; empty?: string }) {
   const t = useTranslations("Crm");
   return (
     <Field>
@@ -482,6 +511,7 @@ export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: stri
             <Check id="allowDuplicate" label={t("write.createAnyway")} hint={t("write.createAnywayHint")} />
           </section>
         ) : null}
+        <GroupTitle title={t("write.mainDetails")} need="mandatory" />
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-2">
             <Field>
@@ -498,29 +528,35 @@ export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: stri
             value={v?.customerType ?? (options.customerTypes.includes("person") ? "person" : "")}
           />
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="primaryPhone">{t("phone")}</FieldLabel>
             <Input id="primaryPhone" name="primaryPhone" type="tel" maxLength={40} dir="ltr" autoComplete="off" defaultValue={v?.primaryPhone} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="whatsapp">{t("contactType.whatsapp")}</FieldLabel>
-            <Input id="whatsapp" name="whatsapp" type="tel" maxLength={40} dir="ltr" autoComplete="off" defaultValue={v?.whatsapp} />
           </Field>
           <Field>
             <FieldLabel htmlFor="primaryEmail">{t("email")}</FieldLabel>
             <Input id="primaryEmail" name="primaryEmail" type="email" maxLength={254} dir="ltr" autoComplete="off" defaultValue={v?.primaryEmail} />
           </Field>
         </div>
-        <CodeSelect
-          id="preferredContact"
-          label={t("preferredContact")}
-          group="preferredContactCode"
-          codes={options.preferredContacts}
-          value={v?.preferredContact}
-          empty={t("write.notSpecified")}
-        />
-        <Check id="marketingOptIn" label={t("marketingOptIn")} defaultChecked={v?.marketingOptIn === "on"} />
+        <Disclosure title={t("write.moreDetails")} need="optional" remember="customer-more" open={!!state?.error && !!(v?.whatsapp || v?.preferredContact || v?.marketingOptIn)} className="shadow-none">
+          <FieldGroup>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="whatsapp">{t("contactType.whatsapp")}</FieldLabel>
+                <Input id="whatsapp" name="whatsapp" type="tel" maxLength={40} dir="ltr" autoComplete="off" defaultValue={v?.whatsapp} />
+              </Field>
+              <CodeSelect
+                id="preferredContact"
+                label={t("preferredContact")}
+                group="preferredContactCode"
+                codes={options.preferredContacts}
+                value={v?.preferredContact}
+                empty={t("write.notSpecified")}
+              />
+            </div>
+            <Check id="marketingOptIn" label={t("marketingOptIn")} defaultChecked={v?.marketingOptIn === "on"} />
+          </FieldGroup>
+        </Disclosure>
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("write.createCustomer")}
         </Button>
@@ -665,6 +701,7 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
       ) : null}
       <FieldGroup>
         <WriteAlert error={state?.error} />
+        <GroupTitle title={t("write.mainDetails")} need="mandatory" />
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-2">
             <Field>
@@ -674,22 +711,11 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
           </div>
           <CodeSelect id="taskType" label={t("tasks.type")} group="taskType" codes={options.types} required value={v?.taskType ?? (options.types.includes("follow_up") ? "follow_up" : "")} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="dueAt">{t("tasks.due")}</FieldLabel>
             <Input id="dueAt" name="dueAt" type="datetime-local" dir="ltr" aria-describedby="dueAt-hint" defaultValue={v?.dueAt} />
             <FieldDescription id="dueAt-hint">{t("tasks.dueHint")}</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="taskPriority">{t("priority")}</FieldLabel>
-            <NativeSelect id="taskPriority" name="priority" defaultValue={v?.priority ?? (options.priorities.includes("normal") ? "normal" : "")} className="w-full">
-              <NativeSelectOption value="">{t("write.notSpecified")}</NativeSelectOption>
-              {options.priorities.map((c) => (
-                <NativeSelectOption key={c} value={c}>
-                  {codeLabel(t, "priorityCode", c)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
           </Field>
           {options.mayAssign ? (
             <Field>
@@ -707,10 +733,27 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
             </Field>
           ) : null}
         </div>
-        <Field>
-          <FieldLabel htmlFor="taskDescription">{t("tasks.details")}</FieldLabel>
-          <Textarea id="taskDescription" name="description" maxLength={2000} rows={2} defaultValue={v?.description} />
-        </Field>
+        <Disclosure title={t("write.moreDetails")} need="optional" remember="task-more" open={!!state?.error && !!v?.description} className="shadow-none">
+          <FieldGroup>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field>
+                <FieldLabel htmlFor="taskPriority">{t("priority")}</FieldLabel>
+                <NativeSelect id="taskPriority" name="priority" defaultValue={v?.priority ?? (options.priorities.includes("normal") ? "normal" : "")} className="w-full">
+                  <NativeSelectOption value="">{t("write.notSpecified")}</NativeSelectOption>
+                  {options.priorities.map((c) => (
+                    <NativeSelectOption key={c} value={c}>
+                      {codeLabel(t, "priorityCode", c)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="taskDescription">{t("tasks.details")}</FieldLabel>
+              <Textarea id="taskDescription" name="description" maxLength={2000} rows={2} defaultValue={v?.description} />
+            </Field>
+          </FieldGroup>
+        </Disclosure>
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? t("write.pending") : t("tasks.add")}
         </Button>
@@ -950,5 +993,1125 @@ export function ConversionForm({ leadId, since, options, clickLinked }: { leadId
         </Button>
       </FieldGroup>
     </form>
+  );
+}
+
+/**
+ * A new draft quotation for one customer, from one of their leads when the page came from it. The currency is the
+ * company's and the number the database's; the browser sends only the customer, the lead and the validity date. It
+ * carries `since`, so a resend finds the quotation this user already made for them and opens it.
+ */
+export function QuotationForm({ since, customer, lead, currency }: { since: string; customer: { id: string; full_name: string }; lead: { id: string; title: string } | null; currency: string | null }) {
+  const t = useTranslations("Quotations");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(createQuotation, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("new")} className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="customerId" value={customer.id} />
+      {lead ? <input type="hidden" name="leadId" value={lead.id} /> : null}
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t("customer")}</dt>
+            <dd className="font-medium">{customer.full_name}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t("lead")}</dt>
+            <dd className="font-medium">{lead?.title ?? t("noLead")}</dd>
+          </div>
+        </dl>
+        <Field>
+          <FieldLabel htmlFor="validUntil">{t("validUntil")}</FieldLabel>
+          <Input id="validUntil" name="validUntil" type="date" dir="ltr" className="w-fit" aria-describedby="validUntil-hint" defaultValue={v?.validUntil} />
+          <FieldDescription id="validUntil-hint">{currency ? t("validHint", { currency }) : t("validHintNoCurrency")}</FieldDescription>
+        </Field>
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("create")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/** A line on a draft quotation: a service, how many and the unit price in the quotation's currency; the database totals it. */
+export function QuotationItemForm({ quotationId, since, services, currency }: { quotationId: string; since: string; services: string[]; currency: string }) {
+  const t = useTranslations("Quotations");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addQuotationItem, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("addItem")} className="rounded-xl border bg-background p-4 shadow-xs">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="quotationId" value={quotationId} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div className="sm:col-span-2">
+            <CodeSelect id="serviceType" label={t("service")} group="serviceType" codes={services} required value={v?.serviceType} />
+          </div>
+          <Field>
+            <FieldLabel htmlFor="quantity">{t("quantity")}</FieldLabel>
+            <Input id="quantity" name="quantity" type="number" inputMode="numeric" min={1} max={10000} step={1} dir="ltr" required defaultValue={v?.quantity ?? "1"} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="unitPrice">{t("unitPrice", { currency })}</FieldLabel>
+            <Input id="unitPrice" name="unitPrice" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required defaultValue={v?.unitPrice} />
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="description">{t("description")}</FieldLabel>
+          <Textarea id="description" name="description" maxLength={500} rows={2} defaultValue={v?.description} />
+        </Field>
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("addItem")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/**
+ * A quotation's moves (advance_quotation), only those the caller's permissions allow: send, accept or reject, expire,
+ * cancel, or reopen a rejected or expired one as a draft. A rejection may carry its reason. It carries the status the
+ * page showed, so a move on a quotation that changed meanwhile is refused as stale.
+ */
+export function QuotationMoves({ quotationId, from, keys, hasItems }: { quotationId: string; from: string; keys: readonly string[]; hasItems: boolean }) {
+  const t = useTranslations("Quotations");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(advanceQuotation, undefined);
+  const hydrated = useHydrated();
+  const allowed = (QUOTATION_MOVES[from] ?? []).filter((to) => keys.includes(QUOTATION_MOVE_PERMISSION[`${from}>${to}`] ?? ""));
+  // The database sends no quotation without an item (advance_quotation); the page says so instead of offering a refused move.
+  const needsItem = !hasItems && allowed.includes("sent");
+  const moves = needsItem ? allowed.filter((to) => to !== "sent") : allowed;
+  if (!moves.length && !needsItem) return null;
+  const tone = (to: string) => (to === "sent" || to === "accepted" ? "default" : to === "rejected" || to === "cancelled" ? "destructive" : "outline");
+  return (
+    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="quotationId" value={quotationId} />
+      <input type="hidden" name="from" value={from} />
+      <WriteAlert error={state?.error} />
+      {needsItem ? <p className="text-sm text-muted-foreground">{t("sendNeedsItem")}</p> : null}
+      {moves.includes("rejected") ? (
+        <Field>
+          <FieldLabel htmlFor="reason">{t("reason")}</FieldLabel>
+          <Input id="reason" name="reason" maxLength={500} autoComplete="off" defaultValue={state?.values?.reason} />
+        </Field>
+      ) : null}
+      {moves.length ? (
+        <div className="flex flex-wrap gap-2">
+          {moves.map((to) => (
+            <Button key={to} type="submit" name="to" value={to} size="sm" variant={tone(to)} disabled={!hydrated || pending}>
+              {t(`move.${to}`)}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
+/** Country codes in the person's language, sorted by the name they read; the code is what the form sends. */
+function useCountries(codes: readonly string[]) {
+  const locale = useLocale();
+  return useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: "region" });
+    return codes.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, locale));
+  }, [codes, locale]);
+}
+
+/** A country select; `id` is unique on the page, `name` is the field the parser reads. */
+function CountrySelect({ id, name, label, codes, value }: { id: string; name: string; label: string; codes: readonly string[]; value?: string }) {
+  const t = useTranslations("Crm.write");
+  const countries = useCountries(codes);
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <NativeSelect id={id} name={name} defaultValue={value ?? ""} className="w-full">
+        <NativeSelectOption value="">{t("notSpecified")}</NativeSelectOption>
+        {countries.map((c) => (
+          <NativeSelectOption key={c.code} value={c.code}>
+            {c.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </Field>
+  );
+}
+
+export type BookingFormOptions = { places: Place[]; defaultPlace: string | null; countries: string[] };
+
+/**
+ * A new draft booking for one customer: direct, from their accepted quotation or from their lead. The reference is the
+ * database's and the caller its owner; the browser sends the parties, the place, the title and the trip. It carries
+ * `since`, so a resend finds the booking this user already made for them and opens it.
+ */
+export function BookingForm({
+  since,
+  customer,
+  quotation,
+  lead,
+  options,
+}: {
+  since: string;
+  customer: { id: string; full_name: string };
+  quotation: { id: string; quotation_number: string } | null;
+  lead: { id: string; title: string } | null;
+  options: BookingFormOptions;
+}) {
+  const t = useTranslations("Bookings");
+  const crm = useTranslations("Crm");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(createBooking, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("new")} className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="customerId" value={customer.id} />
+      {quotation ? <input type="hidden" name="quotationId" value={quotation.id} /> : null}
+      {lead ? <input type="hidden" name="leadId" value={lead.id} /> : null}
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t("customer")}</dt>
+            <dd className="font-medium">{customer.full_name}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t("quotation")}</dt>
+            <dd className="font-medium" dir={quotation ? "ltr" : undefined}>
+              {quotation?.quotation_number ?? t("noQuotation")}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t("lead")}</dt>
+            <dd className="font-medium">{lead?.title ?? t("noLead")}</dd>
+          </div>
+        </dl>
+        <Field>
+          <FieldLabel htmlFor="title">{t("bookingTitle")}</FieldLabel>
+          <Input id="title" name="title" required maxLength={200} autoComplete="off" defaultValue={v?.title ?? lead?.title} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="placement">{crm("department")}</FieldLabel>
+          <NativeSelect id="placement" name="placement" required defaultValue={v?.placement ?? options.defaultPlace ?? ""} className="w-full">
+            <NativeSelectOption value="" disabled>
+              {c("choose")}
+            </NativeSelectOption>
+            {options.places.map((p) => (
+              <NativeSelectOption key={p.value} value={p.value}>{`${p.branch} · ${p.department}`}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="travelStart">{t("travelStart")}</FieldLabel>
+            <Input id="travelStart" name="travelStart" type="date" dir="ltr" defaultValue={v?.travelStart} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="travelEnd">{t("travelEnd")}</FieldLabel>
+            <Input id="travelEnd" name="travelEnd" type="date" dir="ltr" defaultValue={v?.travelEnd} />
+          </Field>
+          <CountrySelect id="country" name="country" label={t("country")} codes={options.countries} value={v?.country} />
+          <Field>
+            <FieldLabel htmlFor="city">{t("city")}</FieldLabel>
+            <Input id="city" name="city" maxLength={100} autoComplete="off" defaultValue={v?.city} />
+          </Field>
+        </div>
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("create")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/**
+ * A booking's moves (advance_booking): the server page passes only those the caller's permissions allow. Every cancel
+ * needs a reason, which the database demands; the field shows whenever a cancel is offered. It carries the status the
+ * page showed, so a move on a booking that changed meanwhile is refused as stale.
+ */
+export function BookingMoves({ bookingId, from, moves }: { bookingId: string; from: string; moves: readonly string[] }) {
+  const t = useTranslations("Bookings");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(advanceBooking, undefined);
+  const hydrated = useHydrated();
+  if (!moves.length) return null;
+  const tone = (to: string) => (to === "cancelled" || to === "void" || to === "refunded" ? "destructive" : to === "reissue" ? "outline" : "default");
+  return (
+    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <input type="hidden" name="from" value={from} />
+      <WriteAlert error={state?.error} />
+      {moves.includes("cancelled") ? (
+        <Field>
+          <FieldLabel htmlFor="reason">{t("reason")}</FieldLabel>
+          <Input id="reason" name="reason" maxLength={500} autoComplete="off" aria-describedby="reason-hint" defaultValue={state?.values?.reason} />
+          <FieldDescription id="reason-hint">{t("reasonHint")}</FieldDescription>
+        </Field>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {moves.map((to) => (
+          <Button key={to} type="submit" name="to" value={to} size="sm" variant={tone(to)} disabled={!hydrated || pending}>
+            {t(`move.${to}`)}
+          </Button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
+/**
+ * A service on a booking: what it is, what it costs and sells for in the company's currency, who supplies it and
+ * whether finance must approve it before work starts. The database refuses a completed or cancelled booking.
+ */
+export function BookingItemForm({ bookingId, since, services, currency, suppliers }: { bookingId: string; since: string; services: string[]; currency: string; suppliers: { id: string; name: string }[] }) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addBookingItem, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("addItem")} className="rounded-xl border bg-background p-4 shadow-xs">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <input type="hidden" name="currency" value={currency} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div className="sm:col-span-2">
+            <CodeSelect id="serviceType" label={t("service")} group="serviceType" codes={services} required value={v?.serviceType} />
+          </div>
+          <Field>
+            <FieldLabel htmlFor="costAmount">{t("cost", { currency })}</FieldLabel>
+            <Input id="costAmount" name="costAmount" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required defaultValue={v?.costAmount} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="sellingAmount">{t("selling", { currency })}</FieldLabel>
+            <Input id="sellingAmount" name="sellingAmount" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required defaultValue={v?.sellingAmount} />
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="supplier">{t("supplier")}</FieldLabel>
+          <NativeSelect id="supplier" name="supplier" defaultValue={v?.supplier ?? ""} className="w-full">
+            <NativeSelectOption value="">{t("noSupplier")}</NativeSelectOption>
+            {suppliers.map((s) => (
+              <NativeSelectOption key={s.id} value={s.id}>
+                {s.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Check id="financeApproval" label={t("financeApproval")} hint={t("financeHint")} defaultChecked={v?.financeApproval === "on"} />
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("addItem")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/**
+ * One service's moves (advance_booking_item, UPDATE_BOOKING_ITEM_STATUS): a cancel carries its reason code, which the
+ * database demands. A service waiting for finance cannot start; the form says so and leaves the refusal to the database.
+ * Ids carry the item, so several services' forms share a page.
+ */
+export function BookingItemMoves({ bookingId, itemId, from, reasons, waitsForFinance }: { bookingId: string; itemId: string; from: string; reasons: string[]; waitsForFinance: boolean }) {
+  const t = useTranslations("Bookings");
+  const crm = useTranslations("Crm");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(advanceBookingItem, undefined);
+  const hydrated = useHydrated();
+  const moves = BOOKING_ITEM_MOVES[from] ?? [];
+  if (!moves.length) return null;
+  const tone = (to: string) => (to === "cancelled" || to === "no_show" ? "destructive" : to === "pending" ? "outline" : "default");
+  const id = (name: string) => `${itemId}-${name}`;
+  return (
+    <form action={action} aria-label={t("itemMoves")} className="flex flex-col gap-3">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <input type="hidden" name="itemId" value={itemId} />
+      <input type="hidden" name="from" value={from} />
+      <WriteAlert error={state?.error} />
+      {waitsForFinance && moves.includes("in_progress") ? <p className="text-sm text-muted-foreground">{t("financeBlocked")}</p> : null}
+      {moves.includes("cancelled") ? (
+        <Field>
+          <FieldLabel htmlFor={id("cancellationReason")}>{t("cancellationReason")}</FieldLabel>
+          <NativeSelect id={id("cancellationReason")} name="cancellationReason" defaultValue={state?.values?.cancellationReason ?? ""} className="w-full sm:w-80" aria-describedby={id("cancellationReason-hint")}>
+            <NativeSelectOption value="">{c("choose")}</NativeSelectOption>
+            {reasons.map((code) => (
+              <NativeSelectOption key={code} value={code}>
+                {codeLabel(crm, "cancellationReason", code)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldDescription id={id("cancellationReason-hint")}>{t("cancellationHint")}</FieldDescription>
+        </Field>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {moves.map((to) => (
+          <Button key={to} type="submit" name="to" value={to} size="sm" variant={tone(to)} disabled={!hydrated || pending}>
+            {t(`itemMove.${to}`)}
+          </Button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
+export type PassengerFormOptions = { passengers: { id: string; full_name: string }[]; types: string[]; countries: string[] };
+
+/**
+ * A traveller on one service: someone already on the customer's file, or a new person named here with an optional
+ * passport. Folded under its title, open again after a refusal. Ids carry the item, so several services share a page.
+ */
+export function PassengerForm({ bookingId, itemId, customerId, since, options }: { bookingId: string; itemId: string; customerId: string; since: string; options: PassengerFormOptions }) {
+  const t = useTranslations("Bookings");
+  const crm = useTranslations("Crm");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addPassenger, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = (name: string) => `${itemId}-${name}`;
+  return (
+    <Disclosure title={t("addTraveller")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("addTraveller")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="since" value={since} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <input type="hidden" name="customerId" value={customerId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          {options.passengers.length ? (
+            <Field>
+              <FieldLabel htmlFor={id("passengerId")}>{t("onFile")}</FieldLabel>
+              <NativeSelect id={id("passengerId")} name="passengerId" defaultValue={v?.passengerId ?? ""} className="w-full" aria-describedby={id("passengerId-hint")}>
+                <NativeSelectOption value="">{t("newTraveller")}</NativeSelectOption>
+                {options.passengers.map((p) => (
+                  <NativeSelectOption key={p.id} value={p.id}>
+                    {p.full_name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <FieldDescription id={id("passengerId-hint")}>{t("onFileHint")}</FieldDescription>
+            </Field>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor={id("firstName")}>{t("firstName")}</FieldLabel>
+              <Input id={id("firstName")} name="firstName" maxLength={100} autoComplete="off" defaultValue={v?.firstName} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={id("familyName")}>{t("familyName")}</FieldLabel>
+              <Input id={id("familyName")} name="familyName" maxLength={100} autoComplete="off" defaultValue={v?.familyName} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={id("passengerType")}>{t("passengerType")}</FieldLabel>
+              <NativeSelect id={id("passengerType")} name="passengerType" defaultValue={v?.passengerType ?? ""} className="w-full">
+                <NativeSelectOption value="">{c("notSpecified")}</NativeSelectOption>
+                {options.types.map((code) => (
+                  <NativeSelectOption key={code} value={code}>
+                    {codeLabel(crm, "passengerType", code)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={id("birthDate")}>{t("birthDate")}</FieldLabel>
+              <Input id={id("birthDate")} name="birthDate" type="date" dir="ltr" defaultValue={v?.birthDate} />
+            </Field>
+            <CountrySelect id={id("nationality")} name="nationality" label={t("nationality")} codes={options.countries} value={v?.nationality} />
+            <Field>
+              <FieldLabel htmlFor={id("passportNumber")}>{t("passport")}</FieldLabel>
+              <Input id={id("passportNumber")} name="passportNumber" maxLength={20} autoComplete="off" dir="ltr" defaultValue={v?.passportNumber} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={id("passportExpiry")}>{t("passportExpiry")}</FieldLabel>
+              <Input id={id("passportExpiry")} name="passportExpiry" type="date" dir="ltr" defaultValue={v?.passportExpiry} />
+            </Field>
+          </div>
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("addTraveller")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+export type SupplierFormOptions = { types: string[]; terms: string[]; currency: string | null; mayManageCredit: boolean };
+
+/**
+ * A new supplier (create_supplier). The credit limit field shows only to holders of MANAGE_SUPPLIER_CREDIT, and is in
+ * the company currency, which the server reads; a resent form that already went through returns to the list.
+ */
+export function SupplierForm({ since, options }: { since: string; options: SupplierFormOptions }) {
+  const t = useTranslations("Suppliers");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(createSupplier, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("new")} className="rounded-lg border bg-background p-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="since" value={since} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} message={state?.error === "duplicate" ? t("duplicate") : undefined} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="supplierName">{t("name")}</FieldLabel>
+            <Input id="supplierName" name="supplierName" maxLength={200} required autoComplete="off" defaultValue={v?.supplierName} />
+          </Field>
+          <CodeSelect id="supplierType" label={t("type")} group="supplierType" codes={options.types} required value={v?.supplierType} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="phone">{t("phone")}</FieldLabel>
+            <Input id="phone" name="phone" type="tel" maxLength={40} dir="ltr" autoComplete="off" defaultValue={v?.phone} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="email">{t("email")}</FieldLabel>
+            <Input id="email" name="email" type="email" maxLength={254} dir="ltr" autoComplete="off" spellCheck={false} defaultValue={v?.email} />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CodeSelect id="paymentTerm" label={t("paymentTerm")} group="supplierPaymentTerm" codes={options.terms} value={v?.paymentTerm} empty={t("noTerm")} />
+          {options.mayManageCredit && options.currency ? (
+            <Field>
+              <FieldLabel htmlFor="creditLimit">{t("creditLimit", { currency: options.currency })}</FieldLabel>
+              <Input id="creditLimit" name="creditLimit" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" aria-describedby="creditLimit-hint" defaultValue={v?.creditLimit} />
+              <FieldDescription id="creditLimit-hint">{t("creditHint")}</FieldDescription>
+            </Field>
+          ) : null}
+        </div>
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("create")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+export type DocumentFormOptions = { target: DocumentTarget; types: readonly string[]; choices: { id: string; label: string; service: string | null }[]; selected: string | null };
+
+/**
+ * A new document (upload_document, then its file to private storage). The record kind is the page's (its chips), so the
+ * type list is only the types placed on that kind; the database refuses any other. A file the browser sends again after
+ * the document went through is matched to that document and only its file is retried.
+ */
+export function DocumentForm({ since, options }: { since: string; options: DocumentFormOptions }) {
+  const t = useTranslations("Documents");
+  const crm = useTranslations("Crm");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(uploadDocument, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("new")} className="rounded-lg border bg-background p-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="targetType" value={options.target} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <Field>
+          <FieldLabel htmlFor="file">{t("file")}</FieldLabel>
+          <Input id="file" name="file" type="file" required accept={DOCUMENT_ACCEPT} aria-describedby="file-hint" className="cursor-pointer" />
+          <FieldDescription id="file-hint">{t("fileHint")}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="targetId">{t(`attach.${options.target}`)}</FieldLabel>
+          <NativeSelect id="targetId" name="targetId" required defaultValue={v?.targetId ?? options.selected ?? ""} className="w-full">
+            <NativeSelectOption value="" disabled>
+              {c("choose")}
+            </NativeSelectOption>
+            {options.choices.map((r) => (
+              <NativeSelectOption key={r.id} value={r.id}>
+                {r.service ? `${r.label} · ${codeLabel(crm, "serviceType", r.service)}` : r.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CodeSelect id="documentType" label={t("type")} group="documentType" codes={[...options.types]} required value={v?.documentType} />
+          <Field>
+            <FieldLabel htmlFor="expiresOn">{t("expiresOn")}</FieldLabel>
+            <Input id="expiresOn" name="expiresOn" type="date" dir="ltr" aria-describedby="expiresOn-hint" defaultValue={v?.expiresOn} />
+            <FieldDescription id="expiresOn-hint">{t("expiresHint")}</FieldDescription>
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="title">{t("name")}</FieldLabel>
+          <Input id="title" name="title" maxLength={200} required autoComplete="off" defaultValue={v?.title} />
+        </Field>
+        <Check id="confidential" label={t("confidential")} hint={t("confidentialHint")} defaultChecked={v?.confidential === "on"} />
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("upload")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/** The reason a change carries, as the database keeps it: one short text, at most 500 characters. */
+export function ReasonField({ id, label, hint, required, value }: { id: string; label: string; hint?: string; required?: boolean; value?: string }) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Textarea id={id} name="reason" rows={2} maxLength={500} required={required} defaultValue={value} aria-describedby={hint ? `${id}-hint` : undefined} />
+      {hint ? <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription> : null}
+    </Field>
+  );
+}
+
+/** A new version of a document's file (add_document_version); the page keys it on its start, so one form is one version. */
+export function DocumentVersionForm({ documentId, since }: { documentId: string; since: string }) {
+  const t = useTranslations("Documents");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addDocumentVersion, undefined);
+  const hydrated = useHydrated();
+  return (
+    <Disclosure title={t("addVersion")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("addVersion")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="since" value={since} />
+        <input type="hidden" name="documentId" value={documentId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <Field>
+            <FieldLabel htmlFor="version-file">{t("file")}</FieldLabel>
+            <Input id="version-file" name="file" type="file" required accept={DOCUMENT_ACCEPT} aria-describedby="version-file-hint" className="cursor-pointer" />
+            <FieldDescription id="version-file-hint">{t("versionHint")}</FieldDescription>
+          </Field>
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("addVersion")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** Archive a document with its reason (archive_document): it stays readable, takes no new version, and leaves the lists. */
+export function ArchiveDocumentForm({ documentId }: { documentId: string }) {
+  const t = useTranslations("Documents");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(archiveDocument, undefined);
+  const hydrated = useHydrated();
+  return (
+    <Disclosure title={t("archive")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("archive")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="documentId" value={documentId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <ReasonField id="archive-reason" label={t("archiveReason")} hint={t("archiveHint")} required value={state?.values.reason} />
+          <Button type="submit" size="sm" variant="destructive" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("archive")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** Place or release a legal hold with its reason (set_document_legal_hold); `active` is the hold as the page read it. */
+export function DocumentHoldForm({ documentId, active }: { documentId: string; active: boolean }) {
+  const t = useTranslations("Documents");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(setDocumentHold, undefined);
+  const hydrated = useHydrated();
+  const label = active ? t("releaseHold") : t("placeHold");
+  return (
+    <Disclosure title={label} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={label}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="documentId" value={documentId} />
+        <input type="hidden" name="active" value={String(!active)} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <ReasonField id="hold-reason" label={t("holdReason")} required value={state?.values.reason} />
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : label}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+type Owners = { owner: string | null; salesOwner: string | null; operationalOwner: string | null };
+
+/** Hand a booked service to new owners (reassign_booking_item): an owner left on "keep" stays; the reason is required. */
+export function ReassignItemForm({ bookingId, itemId, staff, current }: { bookingId: string; itemId: string; staff: Assignee[]; current: Owners }) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(reassignBookingItem, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = (name: string) => `${itemId}-reassign-${name}`;
+  const roles = [
+    ["owner", t("owner")],
+    ["salesOwner", t("salesOwner")],
+    ["operationalOwner", t("operationalOwner")],
+  ] as const;
+  return (
+    <Disclosure title={t("reassign")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("reassign")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            {roles.map(([name, label]) => (
+              <Field key={name}>
+                <FieldLabel htmlFor={id(name)}>{label}</FieldLabel>
+                <NativeSelect id={id(name)} name={name} defaultValue={v?.[name] ?? ""} className="w-full">
+                  <NativeSelectOption value="">{t("keepOwner")}</NativeSelectOption>
+                  {staff
+                    .filter((a) => a.id !== current[name])
+                    .map((a) => (
+                      <NativeSelectOption key={a.id} value={a.id}>
+                        {a.email ? `${a.full_name} · ${a.email}` : a.full_name}
+                      </NativeSelectOption>
+                    ))}
+                </NativeSelect>
+              </Field>
+            ))}
+          </div>
+          <ReasonField id={id("reason")} label={t("changeReason")} hint={t("changeReasonHint")} required value={v?.reason} />
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("reassign")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** Point one manifest entry at the right person on the customer's file (correct_passenger_manifest), with a reason. */
+export function ManifestForm({
+  bookingId,
+  itemId,
+  entries,
+  passengers,
+}: {
+  bookingId: string;
+  itemId: string;
+  entries: { id: string; name: string }[];
+  passengers: { id: string; full_name: string }[];
+}) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(correctManifest, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = (name: string) => `${itemId}-manifest-${name}`;
+  return (
+    <Disclosure title={t("manifest")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("manifest")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor={id("linkId")}>{t("manifestEntry")}</FieldLabel>
+              <NativeSelect id={id("linkId")} name="linkId" required defaultValue={v?.linkId ?? (entries.length === 1 ? entries[0].id : "")} className="w-full">
+                <NativeSelectOption value="" disabled>
+                  {c("choose")}
+                </NativeSelectOption>
+                {entries.map((e) => (
+                  <NativeSelectOption key={e.id} value={e.id}>
+                    {e.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={id("passengerId")}>{t("manifestPassenger")}</FieldLabel>
+              <NativeSelect id={id("passengerId")} name="passengerId" required defaultValue={v?.passengerId ?? ""} className="w-full">
+                <NativeSelectOption value="" disabled>
+                  {c("choose")}
+                </NativeSelectOption>
+                {passengers.map((p) => (
+                  <NativeSelectOption key={p.id} value={p.id}>
+                    {p.full_name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          </div>
+          <ReasonField id={id("reason")} label={t("changeReason")} required value={v?.reason} />
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("manifest")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** Name the branch and department that fulfil a booked service (link_internal_supplier); each link is kept as history. */
+export function InternalLinkForm({ bookingId, itemId, since, places, defaultPlace }: { bookingId: string; itemId: string; since: string; places: Place[]; defaultPlace: string | null }) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(linkInternalSupplier, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = (name: string) => `${itemId}-link-${name}`;
+  return (
+    <Disclosure title={t("internalLink")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("internalLink")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="since" value={since} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <Field>
+            <FieldLabel htmlFor={id("placement")}>{t("providerUnit")}</FieldLabel>
+            <NativeSelect id={id("placement")} name="placement" required defaultValue={v?.placement ?? defaultPlace ?? ""} className="w-full">
+              <NativeSelectOption value="" disabled>
+                {c("choose")}
+              </NativeSelectOption>
+              {places.map((p) => (
+                <NativeSelectOption key={p.value} value={p.value}>
+                  {`${p.branch} · ${p.department}`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <ReasonField id={id("reason")} label={t("optionalReason")} value={v?.reason} />
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("internalLink")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** Ask finance to approve a booked service (request_finance_approval); the service waits for the answer to confirm. */
+export function FinanceRequestForm({ bookingId, itemId }: { bookingId: string; itemId: string }) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(requestFinanceApproval, undefined);
+  const hydrated = useHydrated();
+  const id = (name: string) => `${itemId}-finance-${name}`;
+  return (
+    <Disclosure title={t("financeRequest")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("financeRequest")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <ReasonField id={id("reason")} label={t("optionalReason")} value={state?.values.reason} />
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("financeRequest")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/**
+ * Decide a pending finance request (review_finance_approval). Approve and reject show to holders of APPROVE_FINANCE,
+ * cancel to those who may request; the database still checks who asked. The pressed button carries the decision.
+ */
+export function FinanceReviewForm({ bookingId, approvalId, mayDecide, mayCancel }: { bookingId: string; approvalId: string; mayDecide: boolean; mayCancel: boolean }) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(reviewFinanceApproval, undefined);
+  const hydrated = useHydrated();
+  const id = `${approvalId}-review-reason`;
+  const busy = !hydrated || pending;
+  return (
+    <Disclosure title={t("financeReview")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("financeReview")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="approvalId" value={approvalId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <ReasonField id={id} label={t("optionalReason")} value={state?.values.reason} />
+          <div className="flex flex-wrap gap-2">
+            {mayDecide ? (
+              <>
+                <Button type="submit" size="sm" name="decision" value="approved" disabled={busy}>
+                  {pending ? c("pending") : t("approve")}
+                </Button>
+                <Button type="submit" size="sm" variant="destructive" name="decision" value="rejected" disabled={busy}>
+                  {t("reject")}
+                </Button>
+              </>
+            ) : null}
+            {mayCancel ? (
+              <Button type="submit" size="sm" variant="outline" name="decision" value="cancelled" disabled={busy}>
+                {t("cancelRequest")}
+              </Button>
+            ) : null}
+          </div>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** Drop a booked service's finance approval requirement with a reason (withdraw_finance_approval). */
+export function FinanceWithdrawForm({ bookingId, itemId }: { bookingId: string; itemId: string }) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(withdrawFinanceApproval, undefined);
+  const hydrated = useHydrated();
+  const id = (name: string) => `${itemId}-withdraw-${name}`;
+  return (
+    <Disclosure title={t("financeWithdraw")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("financeWithdraw")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <ReasonField id={id("reason")} label={t("changeReason")} hint={t("financeWithdrawHint")} required value={state?.values.reason} />
+          <Button type="submit" size="sm" variant="destructive" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("financeWithdraw")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/**
+ * One notification marked read (`id`), or every unread one of the caller's (no `id`). `about` names the notification for
+ * a screen reader, so each row's button says which one it marks.
+ */
+export function NotificationRead({ id, view, about }: { id?: string; view: "all" | "unread"; about?: string }) {
+  const t = useTranslations("Notifications");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(markNotificationsRead, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="view" value={view} />
+      {id && <input type="hidden" name="id" value={id} />}
+      <WriteAlert error={state?.error} />
+      <Button type="submit" size="sm" variant={id ? "ghost" : "outline"} disabled={!hydrated || pending}>
+        {id ? t("markRead") : t("markAllRead")}
+        {about && <span className="sr-only">: {about}</span>}
+      </Button>
+    </form>
+  );
+}
+
+export type ServiceDetailOptions = { countries: string[]; catalogs: Record<DetailCatalog, string[]>; travellers: { id: string; full_name: string }[] };
+
+/**
+ * The typed details of one booked service (G7): the live ones listed with their labelled values, and while the service
+ * is open and the user may add to it, a folded form for each kind its service type carries and a remove button on each
+ * detail. The database guard decides every write; the page only offers what fits.
+ */
+export function ServiceDetails({
+  bookingId,
+  itemId,
+  serviceType,
+  since,
+  details,
+  options,
+  mayEdit,
+}: {
+  bookingId: string;
+  itemId: string;
+  serviceType: string;
+  since: string;
+  details: ServiceDetail[];
+  options: ServiceDetailOptions;
+  mayEdit: boolean;
+}) {
+  const t = useTranslations("Bookings");
+  const kinds = detailKindsFor(serviceType);
+  if (!kinds.length && !details.length) return null;
+  return (
+    <div className="flex flex-col gap-3" data-service-details={itemId}>
+      <div className="text-sm font-medium">{t("serviceDetails.title")}</div>
+      {details.length ? (
+        <ul className="flex flex-col gap-2">
+          {details.map((detail) => (
+            <ServiceDetailRow key={detail.id} bookingId={bookingId} detail={detail} options={options} mayEdit={mayEdit} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("serviceDetails.none")}</p>
+      )}
+      {mayEdit && kinds.map((kind) => <ServiceDetailForm key={kind} bookingId={bookingId} itemId={itemId} kind={kind} since={since} options={options} />)}
+    </div>
+  );
+}
+
+/** One live detail: its kind, its filled values in the person's words, and a remove button when the user may change it. */
+function ServiceDetailRow({ bookingId, detail, options, mayEdit }: { bookingId: string; detail: ServiceDetail; options: ServiceDetailOptions; mayEdit: boolean }) {
+  const t = useTranslations("Bookings");
+  const crm = useTranslations("Crm");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const format = useFormatter();
+  const [state, action, pending] = useActionState(removeServiceDetail, undefined);
+  const hydrated = useHydrated();
+  const regions = useMemo(() => new Intl.DisplayNames([locale], { type: "region" }), [locale]);
+  const kindName = t(`serviceDetails.kinds.${detail.kind}`);
+  const shown = (field: DetailField, value: string | number): React.ReactNode => {
+    switch (field.type) {
+      case "datetime":
+        return <time dateTime={String(value)}>{format.dateTime(new Date(String(value)), { dateStyle: "medium", timeStyle: "short" })}</time>;
+      case "date":
+        return <time dateTime={String(value)}>{format.dateTime(new Date(`${value}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" })}</time>;
+      case "country":
+        return regions.of(String(value)) ?? String(value);
+      case "code":
+        return codeLabel(crm, DETAIL_CATALOGS[field.catalog], String(value));
+      case "passenger":
+        return options.travellers.find((p) => p.id === value)?.full_name ?? t("serviceDetails.formerTraveller");
+      case "int":
+        return format.number(Number(value));
+      default:
+        return <span dir={field.pattern ? "ltr" : undefined}>{String(value)}</span>;
+    }
+  };
+  const filled = SERVICE_DETAILS[detail.kind].fields.filter((f) => detail.values[f.name] != null && detail.values[f.name] !== "");
+  return (
+    <li className="flex flex-col gap-2 rounded-md border p-3" data-detail-kind={detail.kind}>
+      <div className="text-sm font-medium">{kindName}</div>
+      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+        {filled.map((field) => (
+          <div key={field.name} className="flex min-w-0 gap-2">
+            <dt className="text-muted-foreground">{t(`serviceDetails.fields.${field.name}`)}</dt>
+            <dd className="min-w-0 break-words">{shown(field, detail.values[field.name] as string | number)}</dd>
+          </div>
+        ))}
+      </dl>
+      {mayEdit && (
+        <form action={action} className="flex flex-col gap-2">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="bookingId" value={bookingId} />
+          <input type="hidden" name="itemId" value={detail.itemId} />
+          <input type="hidden" name="kind" value={detail.kind} />
+          <input type="hidden" name="detailId" value={detail.id} />
+          <WriteAlert error={state?.error} />
+          <Button type="submit" size="sm" variant="outline" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("serviceDetails.remove")}
+            <span className="sr-only">: {kindName}</span>
+          </Button>
+        </form>
+      )}
+    </li>
+  );
+}
+
+/** One kind's add form, built from its field list; folded under its title and open again after a refusal. */
+function ServiceDetailForm({ bookingId, itemId, kind, since, options }: { bookingId: string; itemId: string; kind: DetailKind; since: string; options: ServiceDetailOptions }) {
+  const t = useTranslations("Bookings");
+  const crm = useTranslations("Crm");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addServiceDetail, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = (name: string) => `${itemId}-${kind}-${name}`;
+  const title = t(`serviceDetails.add.${kind}`);
+  const field = (f: DetailField) => {
+    const label = t(`serviceDetails.fields.${f.name}`);
+    const value = v?.[f.name];
+    switch (f.type) {
+      case "country":
+        return <CountrySelect key={f.name} id={id(f.name)} name={f.name} label={label} codes={options.countries} value={value} />;
+      case "code":
+      case "passenger": {
+        const choices = f.type === "code" ? options.catalogs[f.catalog].map((code) => ({ value: code, label: codeLabel(crm, DETAIL_CATALOGS[f.catalog], code) })) : options.travellers.map((p) => ({ value: p.id, label: p.full_name }));
+        return (
+          <Field key={f.name}>
+            <FieldLabel htmlFor={id(f.name)}>{label}</FieldLabel>
+            <NativeSelect id={id(f.name)} name={f.name} required={f.required} defaultValue={value ?? ""} className="w-full">
+              <NativeSelectOption value="">{c("notSpecified")}</NativeSelectOption>
+              {choices.map((o) => (
+                <NativeSelectOption key={o.value} value={o.value}>
+                  {o.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        );
+      }
+      default: {
+        const typed =
+          f.type === "int"
+            ? { type: "number", min: 1, max: f.max, inputMode: "numeric" as const }
+            : f.type === "date"
+              ? { type: "date", dir: "ltr" }
+              : f.type === "datetime"
+                ? { type: "datetime-local", dir: "ltr" }
+                : f.type === "text"
+                  ? { maxLength: f.max, dir: f.pattern ? "ltr" : undefined, className: f.upper ? "uppercase" : undefined }
+                  : {};
+        return (
+          <Field key={f.name}>
+            <FieldLabel htmlFor={id(f.name)}>{label}</FieldLabel>
+            <Input id={id(f.name)} name={f.name} required={f.required} autoComplete="off" defaultValue={value} {...typed} />
+          </Field>
+        );
+      }
+    }
+  };
+  return (
+    <Disclosure title={title} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={title}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="since" value={since} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <input type="hidden" name="kind" value={kind} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          <div className="grid gap-4 sm:grid-cols-2">{SERVICE_DETAILS[kind].fields.map(field)}</div>
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : title}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
   );
 }

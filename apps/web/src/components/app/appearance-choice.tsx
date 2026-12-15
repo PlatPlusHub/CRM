@@ -1,21 +1,16 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { THEMES } from "./themes";
 
-const THEMES = [
-  { value: "light", icon: Sun },
-  { value: "dark", icon: Moon },
-  { value: "system", icon: Monitor },
-] as const;
 
 const subscribe = () => () => {};
 
 /**
- * Light, dark or the device's own choice, stored by next-themes in this browser. The stored choice is unknown on the
+ * Light, dark, dim, high contrast or the device's own choice, stored by next-themes in this browser. The stored choice is unknown on the
  * server, so no button is marked pressed until the page has hydrated.
  */
 export function AppearanceChoice() {

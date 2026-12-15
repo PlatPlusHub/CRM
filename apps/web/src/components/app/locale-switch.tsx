@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { cn } from "cn";
 
 /** Each language named in itself, so a reader of the other language still finds the way back. */
-const NAMES: Record<string, string> = { ar: "العربية", en: "English" };
+export const NAMES: Record<string, string> = { ar: "العربية", en: "English" };
 
 /**
  * One click to the other language on the same page, keeping the path and the query. The visible name is the
@@ -41,6 +41,8 @@ function LiveSwitch({ target, className }: { target: string; className?: string 
       href={query ? `${pathname}?${query}` : pathname}
       locale={target}
       hrefLang={target}
+      // Not prefetched: the switch is a rare, deliberate act, and its navigation must reach the proxy that remembers it.
+      prefetch={false}
       data-testid="locale-switch"
       className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
     >

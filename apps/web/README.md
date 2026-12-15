@@ -88,7 +88,8 @@ Search and filters are plain GET forms, so every view is a link that can be shar
 - `npm run lint`, `npm run typecheck`, `npm test` (Vitest) and `npm run knip` check the code.
 - `npm run build` builds it.
 - `npx playwright install chromium`, then `npm run test:e2e`, runs the end-to-end tests. They need the local stack
-  running. They cover sign-in, the TOTP enrol and challenge flow, roles and tenancy, the CRM read journeys, the CRM writes, tasks, marketing, lead routing and the customer merge, and hostile
+  running; when the stack runs on 55320-55329, set the same `SUPABASE_*_PORT` variables `start-local.ps1` sets, or
+  `supabase status` reports the default ports and the seed cannot reach the stack. They cover sign-in, the TOTP enrol and challenge flow, roles and tenancy, the CRM read journeys, the CRM writes, tasks, marketing, lead routing and the customer merge, and hostile
   input, forged cookies, a revoked session and a foreign-origin server action, in both locales, at 390 px and on
   desktop, with axe WCAG 2.2 A/AA.
   - Playwright's global setup seeds its own accounts with a fresh random password on every run.

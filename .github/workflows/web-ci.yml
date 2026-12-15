@@ -36,13 +36,14 @@ jobs:
       - name: Unused files, exports and dependencies
         run: npm run knip
       # Sign-in, TOTP and data reads are tested against the local Supabase stack only, started with the
-      # lockfile's CLI exactly as Migration CI does. Services the web app never calls are left out.
+      # lockfile's CLI exactly as Migration CI does. Services no test reaches are left out; storage-api runs
+      # because the documents tests store and open a real file.
       - name: Install the pinned Supabase CLI
         working-directory: .
         run: npm ci --no-audit --no-fund
       - name: Start the local Supabase stack
         working-directory: .
-        run: node_modules/.bin/supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,mailpit
+        run: node_modules/.bin/supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit
       - name: Point the app at the local stack
         run: npm run env:local
       - name: Build

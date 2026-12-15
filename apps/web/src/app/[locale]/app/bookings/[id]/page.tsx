@@ -1,0 +1,322 @@
+import { BedDouble, Bus, ChevronDown, Landmark, type LucideIcon, Map as MapIcon, Package, Plane, ShieldCheck, Stamp, UserRound } from "lucide-react";
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
+import { BackLink, Page, PageHeader, Surface } from "@/components/app/page";
+import { PrintButton } from "@/components/app/print-button";
+import { destination, tripDays } from "@/components/crm/booking-list";
+import { Busy } from "@/components/crm/busy";
+import { Badge } from "@/components/ui/badge";
+import { BookingItemStatusBadge, BookingStatusBadge, codeLabel, Facts, money, Section, When } from "@/components/crm/display";
+import {
+  BookingItemForm,
+  BookingItemMoves,
+  BookingMoves,
+  FinanceRequestForm,
+  FinanceReviewForm,
+  FinanceWithdrawForm,
+  InternalLinkForm,
+  ManifestForm,
+  PassengerForm,
+  ReassignItemForm,
+  ServiceDetails,
+} from "@/components/crm/write-forms";
+import { Timeline } from "@/components/crm/timeline";
+import { Link } from "@/i18n/navigation";
+import { bookingMoves, getBooking, getBookingOptions, getBookingTimeline, getCustomerPassengers, getServiceDetails } from "@/lib/crm";
+import { BOOKING_MOVES } from "@/lib/crm-params";
+import { requireStaff } from "@/lib/dal";
+
+/** Booking and item states that take no new lines or travellers, as create_booking_item and link_passenger_to_booking_item refuse them. */
+const CLOSED_BOOKING = new Set(["completed", "cancelled"]);
+const CLOSED_ITEM = new Set(["cancelled", "no_show"]);
+
+/** The booking's services, grouped by type in the order a travel desk works them: flights, hotels, visas, transport, then the rest. */
+const SERVICE_ORDER = ["flight_ticket", "hotel", "visa", "transport", "umrah", "hajj", "tour_package", "insurance", "custom_service"];
+const SERVICE_ICON: Record<string, LucideIcon> = {
+  flight_ticket: Plane,
+  hotel: BedDouble,
+  visa: Stamp,
+  transport: Bus,
+  umrah: Landmark,
+  hajj: Landmark,
+  tour_package: MapIcon,
+  insurance: ShieldCheck,
+};
+function byService<T extends { service_type_code: string }>(items: readonly T[]) {
+  const groups = new Map<string, T[]>();
+  for (const item of items) groups.set(item.service_type_code, [...(groups.get(item.service_type_code) ?? []), item]);
+  const rank = (code: string) => (SERVICE_ORDER.includes(code) ? SERVICE_ORDER.indexOf(code) : SERVICE_ORDER.length);
+  return [...groups].sort(([x], [y]) => rank(x) - rank(y) || x.localeCompare(y));
+}
+
+/** One booking: who and where it is for, its service lines with their travellers, and the moves this caller may make. */
+export default function BookingPage({ params }: PageProps<"/[locale]/app/bookings/[id]">) {
+  return (
+    <Page accent="bookings">
+      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+        <Booking params={params} />
+      </Suspense>
+    </Page>
+  );
+}
+
+async function Booking({ params }: { params: Promise<{ locale: string; id: string }> }) {
+  const { locale, id } = await params;
+  setRequestLocale(locale);
+  await requireStaff(locale);
+  const [data, options, b, crm, format] = await Promise.all([
+    getBooking(id),
+    getBookingOptions(),
+    getTranslations({ locale, namespace: "Bookings" }),
+    getTranslations({ locale, namespace: "Crm" }),
+    getFormatter({ locale }),
+  ]);
+  if (!data) notFound();
+  const { booking, items } = data;
+  const open = !CLOSED_BOOKING.has(booking.booking_status_code);
+  const [passengers, { timeline, actors }, serviceDetails] = await Promise.all([
+    (options.mayAddItem || options.mayCorrectManifest) && open && booking.customer ? getCustomerPassengers(booking.customer.id) : Promise.resolve([]),
+    getBookingTimeline(booking.id, items.map((i) => i.id)),
+    getServiceDetails(items.map((i) => i.id)),
+  ]);
+  // After the dynamic reads, so each render (including the one after a write) gives the forms a new start.
+  const since = new Date().toISOString();
+  const status = booking.booking_status_code;
+  const place = destination(locale, booking.destination_city, booking.destination_country_code);
+  const unit = [booking.branch?.name, booking.department?.name].filter(Boolean).join(" · ");
+  const link = (href: string, text: string) => (
+    <Link href={href} className="font-medium underline-offset-4 hover:text-mod hover:underline">
+      {text}
+    </Link>
+  );
+  const optional = (when: unknown, label: string, node: React.ReactNode) => (when ? [[label, node] as [string, React.ReactNode]] : []);
+  return (
+    <>
+      <PageHeader icon={Plane} title={booking.booking_reference} description={<BookingStatusBadge t={crm} code={status} />} actions={<PrintButton label={b("print")} />}>
+        <BackLink href="/app/bookings">{b("title")}</BackLink>
+      </PageHeader>
+
+      <BookingMoves key={status} bookingId={booking.id} from={status} moves={bookingMoves(options.keys, status, BOOKING_MOVES)} />
+
+      <Section id="details" title={b("details")}>
+        <Facts
+          items={[
+            [b("bookingTitle"), booking.title],
+            [b("customer"), booking.customer ? link(`/app/customers/${booking.customer.id}`, booking.customer.full_name) : "—"],
+            [b("quotation"), booking.quotation ? link(`/app/quotations/${booking.quotation.id}`, booking.quotation.quotation_number) : b("noQuotation")],
+            [b("lead"), booking.lead ? link(`/app/leads/${booking.lead.id}`, booking.lead.title) : b("noLead")],
+            [b("trip"), tripDays(format, booking.travel_start_date, booking.travel_end_date, b("noDates"))],
+            [b("destination"), place ?? "—"],
+            ...optional(unit, crm("department"), unit),
+            [b("owner"), booking.owner?.full_name ?? "—"],
+            [b("created"), <When key="created" value={booking.created_at} format={format} />],
+            ...optional(booking.completed_at, b("completedAt"), <When key="completed" value={booking.completed_at} format={format} />),
+            ...optional(booking.cancelled_at, b("cancelledAt"), <When key="cancelled" value={booking.cancelled_at} format={format} />),
+            [b("updatedAt"), <When key="updated" value={booking.updated_at} format={format} />],
+          ]}
+        />
+      </Section>
+
+      <Section id="items" title={b("items")}>
+        {items.length ? (
+          <div className="flex flex-col gap-4">
+            {byService(items).map(([service, group]) => {
+              const Icon = SERVICE_ICON[service] ?? Package;
+              return (
+                <details key={service} open data-testid="service-group" data-service={service} className="group/service">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1 font-medium outline-none select-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-4" />
+                    </span>
+                    {codeLabel(crm, "serviceType", service)}
+                    <Badge variant="secondary" className="tabular-nums">
+                      {format.number(group.length)}
+                    </Badge>
+                    <ChevronDown aria-hidden className="ms-auto size-4 text-muted-foreground transition-transform group-open/service:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <ul className="mt-3 flex flex-col gap-3">
+                    {group.map((item) => {
+                      const itemOpen = open && !CLOSED_ITEM.has(item.base_status_code);
+                      const travellers = item.travellers.flatMap((t) => (t.passenger ? [t.passenger] : []));
+                      const linked = new Set(travellers.map((p) => p.id));
+                      const pendingApproval = item.approvals.find((a) => a.approval_status_code === "pending");
+                      return (
+                        <li key={item.id} data-testid="booking-item">
+                          <Surface className="flex flex-col gap-4 p-4 md:p-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h3 className="font-medium">{codeLabel(crm, "serviceType", item.service_type_code)}</h3>
+                              <BookingItemStatusBadge t={crm} code={item.base_status_code} />
+                            </div>
+                            <Facts
+                              items={[
+                                ...optional(item.cost_amount !== null, b("costLabel"), <span key="cost" data-print="hide" className="tabular-nums">{money(format, item.cost_amount, item.currency_code)}</span>),
+                                [b("sellingLabel"), <span key="selling" className="font-semibold tabular-nums">{money(format, item.selling_amount, item.currency_code)}</span>],
+                                ...optional(item.profit !== null, b("profitLabel"), <span key="profit" data-print="hide" className="tabular-nums">{money(format, item.profit, item.currency_code)}</span>),
+                                [b("supplier"), item.supplier?.name ?? b("noSupplier")],
+                                ...optional(item.finance_approval_required, b("financeLabel"), <span key="finance" data-print="hide">{codeLabel(crm, "approvalStatus", item.finance_approval_status_code ?? "pending")}</span>),
+                                ...optional(item.cancellation_reason_code, b("cancellationReason"), codeLabel(crm, "cancellationReason", item.cancellation_reason_code ?? "")),
+                                ...optional(item.owner, b("owner"), item.owner?.full_name),
+                                ...optional(item.sales_owner, b("salesOwner"), item.sales_owner?.full_name),
+                                ...optional(item.operational_owner, b("operationalOwner"), item.operational_owner?.full_name),
+                              ]}
+                            />
+                            <div className="flex flex-col gap-2">
+                              <h4 className="text-sm font-medium text-muted-foreground">{b("travellers")}</h4>
+                              {travellers.length ? (
+                                <ul className="flex flex-wrap gap-2" aria-label={b("travellers")}>
+                                  {travellers.map((p) => (
+                                    <li key={p.id} data-testid="traveller" className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-1 text-sm">
+                                      <UserRound aria-hidden className="size-3.5 text-muted-foreground" />
+                                      {p.full_name}
+                                      {p.passenger_type_code ? <span className="text-xs text-muted-foreground">· {codeLabel(crm, "passengerType", p.passenger_type_code)}</span> : null}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-sm text-muted-foreground">{b("noTravellers")}</p>
+                              )}
+                            </div>
+                            {options.mayMoveItem ? (
+                              <BookingItemMoves
+                                key={item.base_status_code}
+                                bookingId={booking.id}
+                                itemId={item.id}
+                                from={item.base_status_code}
+                                reasons={options.cancellationReasons}
+                                waitsForFinance={item.finance_approval_required && item.finance_approval_status_code !== "approved"}
+                              />
+                            ) : null}
+                            {options.mayAddItem && itemOpen && booking.customer ? (
+                              <PassengerForm
+                                key={since}
+                                bookingId={booking.id}
+                                itemId={item.id}
+                                customerId={booking.customer.id}
+                                since={since}
+                                options={{ passengers: passengers.filter((p) => !linked.has(p.id)), types: options.passengerTypes, countries: options.countries }}
+                              />
+                            ) : null}
+                            <ServiceDetails
+                              key={`details-${since}`}
+                              bookingId={booking.id}
+                              itemId={item.id}
+                              serviceType={item.service_type_code}
+                              since={since}
+                              details={serviceDetails.get(item.id) ?? []}
+                              options={{ countries: options.countries, catalogs: options.detailCatalogs, travellers }}
+                              mayEdit={options.mayAddItem && itemOpen}
+                            />
+                            {item.links.length || item.approvals.length ? <ItemHistory item={item} b={b} crm={crm} format={format} /> : null}
+                            <div className="flex flex-col gap-2">
+                              {options.mayReassign && options.staff.length ? (
+                                <ReassignItemForm
+                                  key={`reassign-${since}`}
+                                  bookingId={booking.id}
+                                  itemId={item.id}
+                                  staff={options.staff}
+                                  current={{ owner: item.owner?.id ?? null, salesOwner: item.sales_owner?.id ?? null, operationalOwner: item.operational_owner?.id ?? null }}
+                                />
+                              ) : null}
+                              {options.mayCorrectManifest && itemOpen && item.travellers.length && passengers.length ? (
+                                <ManifestForm
+                                  key={`manifest-${since}`}
+                                  bookingId={booking.id}
+                                  itemId={item.id}
+                                  entries={item.travellers.flatMap((t) => (t.passenger ? [{ id: t.id, name: t.passenger.full_name }] : []))}
+                                  passengers={passengers}
+                                />
+                              ) : null}
+                              {options.mayLinkInternal && itemOpen && options.places.length ? (
+                                <InternalLinkForm key={`link-${since}`} bookingId={booking.id} itemId={item.id} since={since} places={options.places} defaultPlace={options.defaultPlace} />
+                              ) : null}
+                              {options.mayRequestFinance && itemOpen && !pendingApproval && item.finance_approval_status_code !== "approved" ? (
+                                <FinanceRequestForm key={`finance-${since}`} bookingId={booking.id} itemId={item.id} />
+                              ) : null}
+                              {pendingApproval && (options.mayApproveFinance || options.mayRequestFinance) ? (
+                                <FinanceReviewForm
+                                  key={`review-${since}`}
+                                  bookingId={booking.id}
+                                  approvalId={pendingApproval.id}
+                                  mayDecide={options.mayApproveFinance}
+                                  mayCancel={options.mayRequestFinance}
+                                />
+                              ) : null}
+                              {options.mayWithdrawFinance && item.finance_approval_required && item.finance_approval_status_code !== "approved" && !item.cost_locked_at ? (
+                                <FinanceWithdrawForm key={`withdraw-${since}`} bookingId={booking.id} itemId={item.id} />
+                              ) : null}
+                            </div>
+                          </Surface>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{b("noItems")}</p>
+        )}
+        {!open ? (
+          <p className="text-sm text-muted-foreground">{b("itemsClosed")}</p>
+        ) : !options.mayAddItem ? null : options.currency ? (
+          <BookingItemForm key={since} bookingId={booking.id} since={since} services={options.services} currency={options.currency} suppliers={options.suppliers} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{b("noCurrency")}</p>
+        )}
+      </Section>
+
+      <Section id="timeline" title={crm("timeline")}>
+        <Timeline t={crm} format={format} events={timeline} actors={actors} />
+      </Section>
+    </>
+  );
+}
+
+type Item = NonNullable<Awaited<ReturnType<typeof getBooking>>>["items"][number];
+type T = Awaited<ReturnType<typeof getTranslations>>;
+type F = Awaited<ReturnType<typeof getFormatter>>;
+
+/** What happened to one service beyond its status: the units named to fulfil it and its finance requests, newest first. */
+function ItemHistory({ item, b, crm, format }: { item: Item; b: T; crm: T; format: F }) {
+  const links = [...item.links].sort((x, y) => y.created_at.localeCompare(x.created_at));
+  const approvals = [...item.approvals].sort((x, y) => y.requested_at.localeCompare(x.requested_at));
+  const head = "text-sm font-medium text-muted-foreground";
+  const row = "flex flex-wrap items-center gap-x-3 gap-y-1 text-sm";
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {links.length ? (
+        <div className="flex flex-col gap-2">
+          <h4 className={head}>{b("internalLinks")}</h4>
+          <ul className="flex flex-col gap-1.5" data-testid="internal-links">
+            {links.map((l) => (
+              <li key={l.id} className={row}>
+                <span>{[l.branch?.name, l.department?.name].filter(Boolean).join(" · ")}</span>
+                <span className="text-xs text-muted-foreground">
+                  <When value={l.created_at} format={format} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {approvals.length ? (
+        <div className="flex flex-col gap-2">
+          <h4 className={head}>{b("approvals")}</h4>
+          <ul className="flex flex-col gap-1.5" data-testid="approvals">
+            {approvals.map((a) => (
+              <li key={a.id} className={row} data-status={a.approval_status_code}>
+                <span className="rounded-full border px-2 py-0.5 text-xs">{codeLabel(crm, "approvalStatus", a.approval_status_code)}</span>
+                <span className="text-xs text-muted-foreground">
+                  <When value={a.reviewed_at ?? a.requested_at} format={format} />
+                </span>
+                {a.rejection_reason || a.reason ? <span className="basis-full text-muted-foreground">{a.rejection_reason ?? a.reason}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}

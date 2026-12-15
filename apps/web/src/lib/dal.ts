@@ -2,7 +2,7 @@ import "server-only";
 import { isAuthApiError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
-import { type AssuranceLevel, isHighRisk, type MfaStep, mfaStep } from "@/lib/mfa";
+import { type AssuranceLevel, isFreshRecovery, isHighRisk, type MfaStep, mfaStep, minPasswordLength } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -68,6 +68,18 @@ export const getMfaState = cache(async (): Promise<{ step: MfaStep; highRisk: bo
   const nextLevel: AssuranceLevel = verifiedTotp ? "aal2" : currentLevel;
   return { step: mfaStep({ highRisk, currentLevel, nextLevel }), highRisk };
 });
+
+/**
+ * The session a password-recovery link opened, with the shortest password it may set; null for any other session. The
+ * set-password page and its action both ask this, so neither an ordinary session nor a stale link can change a
+ * password without the old one.
+ */
+export async function getRecovery() {
+  const session = await getSession();
+  if (!session || !isFreshRecovery(session.claims.amr, Math.floor(Date.now() / 1000))) return null;
+  const verifiedTotp = (session.user.factors ?? []).some((f) => f.factor_type === "totp" && f.status === "verified");
+  return { session, minLength: minPasswordLength(verifiedTotp) };
+}
 
 /** A signed-in user who has passed the TOTP step their role requires. */
 export async function requireStaff(locale: string) {

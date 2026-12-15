@@ -64,6 +64,13 @@ test("an employee's Customer 360 hides credit and the confidential note", async 
   await expect(page.getByText("mona.work@example.com")).toBeVisible();
   await expect(page.getByTestId("lead-row")).toHaveCount(1);
   await expect(page.getByTestId("timeline-event").first()).toBeVisible();
+  // G17: the earlier events open from their fold, and the fold stays open on this device after a reload.
+  const earlier = page.getByRole("region", { name: en.Crm.timeline }).getByTestId("timeline-event").nth(1);
+  await expect(earlier).toBeHidden();
+  await page.getByRole("region", { name: en.Crm.timeline }).locator("summary").click();
+  await expect(earlier).toBeVisible();
+  await page.reload();
+  await expect(earlier).toBeVisible();
   await expectAccessible(page);
   await expectNoOverflow(page);
 
@@ -95,10 +102,22 @@ test("an employee sees only their department's leads and can filter them", async
   await expect(page.locator('[data-status="lost"]').first()).toBeVisible();
   await expect(page.getByText(en.Crm.closureReason.price_rejected)).toBeVisible();
 
+  // The stage chips start at "Any stage"; a stage narrows the open view, and "Any stage" brings the whole group back.
   await page.goto("/en/app/leads");
-  await page.locator("#status").selectOption("all");
-  await page.locator("#priority").selectOption("urgent");
-  await page.getByRole("button", { name: en.Crm.apply }).click();
+  const stage = page.getByRole("group", { name: en.Crm.stageFilter });
+  await expect(stage.getByRole("link", { name: en.Crm.anyStage, exact: true })).toHaveAttribute("aria-current", "true");
+  await stage.getByRole("link", { name: en.Crm.leadStatus.contacted, exact: true }).click();
+  await expect(page).toHaveURL(/status=contacted/);
+  await expect(page.getByTestId("lead-row")).toHaveCount(1);
+  await expect(stage.getByRole("link", { name: en.Crm.anyStage, exact: true })).not.toHaveAttribute("aria-current");
+  await stage.getByRole("link", { name: en.Crm.anyStage, exact: true }).click();
+  await expect(page.getByTestId("lead-row")).toHaveCount(4);
+
+  await page.goto("/en/app/leads");
+  // The filters are links: each choice is a shareable address, marked aria-current, and keeps the other filter.
+  await page.getByRole("group", { name: en.Crm.statusFilter }).getByRole("link", { name: en.Crm.view.all, exact: true }).click();
+  await expect(page.getByRole("group", { name: en.Crm.statusFilter }).getByRole("link", { name: en.Crm.view.all, exact: true })).toHaveAttribute("aria-current", "true");
+  await page.getByRole("group", { name: en.Crm.priorityFilter }).getByRole("link", { name: en.Crm.priorityCode.urgent, exact: true }).click();
   await expect(page).toHaveURL(/status=all/);
   await expect(page).toHaveURL(/priority=urgent/);
   await expect(page.getByTestId("lead-row")).toHaveCount(1);

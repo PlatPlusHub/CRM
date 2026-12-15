@@ -1,9 +1,12 @@
-import { ChevronLeft } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
+import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
-import { codeLabel, Empty, Facts, Ltr, money, PageTitle, PriorityBadge, Section, StatusBadge, When } from "@/components/crm/display";
+import { codeLabel, Empty, Facts, Ltr, money, PriorityBadge, Section, StatusBadge, When } from "@/components/crm/display";
+import { RecordBookings } from "@/components/crm/booking-list";
+import { RecordQuotations } from "@/components/crm/quotation-list";
 import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
 import { AssignForm, CloseForm, ConversionForm, ConvertForm, InteractionForm, MoveForm } from "@/components/crm/write-forms";
@@ -13,13 +16,16 @@ import { isFinished, LEAD_MOVES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
 /** One lead: its facts, its work (readiness, origin and the moves this user may make), the interactions logged on it and its timeline, all as RLS returns them. */
+/** Lead states app.lead_booking_readiness refuses to book from (an archived lead has no page). */
+const UNBOOKABLE_LEAD = new Set(["lost", "spam", "duplicate"]);
+
 export default function LeadPage({ params }: PageProps<"/[locale]/app/leads/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
-      <Suspense fallback={<Busy className="h-64 rounded-lg border bg-background" />}>
+    <Page accent="leads">
+      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
         <Lead params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -49,9 +55,10 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
   const phone = lead.customer?.primary_phone ?? lead.customer_phone_snapshot;
   return (
     <>
-      <PageTitle
+      <PageHeader
+        icon={Inbox}
         title={lead.title}
-        meta={
+        description={
           <>
             <StatusBadge t={t} code={lead.lead_status_code} />
             <PriorityBadge t={t} code={lead.priority_code} />
@@ -59,11 +66,8 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
           </>
         }
       >
-        <Link href="/app/leads" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          {t("leads")}
-        </Link>
-      </PageTitle>
+        <BackLink href="/app/leads">{t("leads")}</BackLink>
+      </PageHeader>
 
       <Section id="details" title={t("details")}>
         <Facts
@@ -71,7 +75,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
             [
               t("customer"),
               lead.customer ? (
-                <Link key="customer" href={`/app/customers/${lead.customer.id}`} className="text-primary underline-offset-4 hover:underline">
+                <Link key="customer" href={`/app/customers/${lead.customer.id}`} className="font-medium underline-offset-4 hover:text-mod hover:underline">
                   {lead.customer.full_name}
                 </Link>
               ) : (
@@ -106,7 +110,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
         {interactions.length === 0 ? (
           <Empty>{t("noInteractions")}</Empty>
         ) : (
-          <ul className="flex flex-col rounded-lg border bg-background">
+          <ul className="flex flex-col rounded-xl border bg-background shadow-xs">
             {interactions.map((i) => (
               <li key={i.id} data-testid="interaction" className="flex flex-col gap-0.5 border-b px-4 py-3 text-sm last:border-b-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -131,7 +135,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
           {conversions.length === 0 ? (
             <Empty>{m("conversionsEmpty")}</Empty>
           ) : (
-            <ul aria-label={m("recorded")} className="flex flex-col rounded-lg border bg-background">
+            <ul aria-label={m("recorded")} className="flex flex-col rounded-xl border bg-background shadow-xs">
               {conversions.map((c) => (
                 <li key={c.id} data-testid="conversion" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b px-4 py-3 text-sm last:border-b-0">
                   <span className="font-medium">{codeLabel(m, "conversionType", c.conversion_event_type_code)}</span>
@@ -147,6 +151,14 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
         </Section>
       ) : null}
 
+      <RecordQuotations locale={locale} format={format} type="lead" id={lead.id} customerId={lead.customer?.id ?? null} />
+      <RecordBookings
+        locale={locale}
+        format={format}
+        type="lead"
+        id={lead.id}
+        newQuery={lead.customer && !UNBOOKABLE_LEAD.has(lead.lead_status_code) ? { customer: lead.customer.id, lead: lead.id } : null}
+      />
       <RecordTasks t={t} format={format} type="lead" id={lead.id} />
 
       <Section id="timeline" title={t("timeline")}>
@@ -220,7 +232,7 @@ function AssignmentHistory({ history, t, format }: { history: History; t: T; for
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-medium">{t("work.history")}</h3>
-      <ul aria-label={t("work.history")} className="flex flex-col rounded-lg border bg-background">
+      <ul aria-label={t("work.history")} className="flex flex-col rounded-xl border bg-background shadow-xs">
         {history.map((a) => (
           <li key={a.id} data-testid="assignment" data-current={a.is_current} className="flex flex-col gap-0.5 border-b px-4 py-3 text-sm last:border-b-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">

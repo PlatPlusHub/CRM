@@ -2,24 +2,72 @@ import { describe, expect, it } from "vitest";
 import {
   backPath,
   DISTRIBUTE_MAX,
+  DOCUMENT_MAX_BYTES,
+  documentFile,
   echo,
+  MESSAGE_MAX,
+  parseArchiveForm,
   parseAssignForm,
+  parseBookingForm,
+  parseBranchAssignForm,
+  parseBranchForm,
+  parseBookingItemForm,
+  parseBookingItemMoveForm,
+  parseBookingMoveForm,
   parseCampaignForm,
   parseCampaignMoveForm,
+  parseComplaintForm,
+  parseComplaintMoveForm,
   parseConsentForm,
   parseContactForm,
+  parseConversationForm,
+  parseConversationMoveForm,
   parseConversionForm,
   parseConvertForm,
   parseCustomerForm,
+  parseDepartmentForm,
+  parseDocumentForm,
   parseDistributeForm,
+  parseFinanceRequestForm,
+  parseFinanceReviewForm,
+  parseFinanceWithdrawForm,
+  parseHoldForm,
+  parseInternalLinkForm,
+  parseInvoiceForm,
+  parseInvoiceMoveForm,
+  parsePaymentForm,
+  parseReceiptForm,
+  parseRefundForm,
+  parseRefundMoveForm,
+  parseSupplierPaymentForm,
+  parseManifestForm,
+  parseMessageForm,
+  parseReassignForm,
+  parseVersionForm,
   parseInteractionForm,
   parseLeadForm,
   parseMergeForm,
   parseMoveForm,
   parseNoteForm,
+  parseNotificationReadForm,
+  parsePassengerForm,
+  parseQuotationForm,
+  parseQuotationItemForm,
+  parseQuotationMoveForm,
+  parseServiceRequestForm,
+  parseServiceRequestMoveForm,
+  parseRoleAssignForm,
+  parseRoleRevokeForm,
+  parsePermissionsForm,
+  planPermissionChanges,
+  PERMISSIONS_MAX,
+  parseServiceDetailForm,
+  parseServiceDetailRemoval,
+  parseSupplierForm,
   parseTaskAssignForm,
   parseTaskForm,
   parseTaskMoveForm,
+  parseUserForm,
   replaySince,
   writeError,
 } from "./crm-forms";
@@ -145,11 +193,15 @@ describe("writeError", () => {
   it("sorts the database answers", () => {
     expect(writeError({ code: "22023", message: "idempotency key reused with a different request" })).toBe("conflict");
     expect(writeError({ code: "42501", message: "permission denied: CREATE_LEAD" })).toBe("denied");
+    expect(writeError({ code: "23514", message: "the booking item is closed to new service details" })).toBe("stale");
+    expect(writeError({ code: "23514", message: "a removed service detail does not change" })).toBe("stale");
     expect(writeError({ code: "42501", message: 'new row violates row-level security policy for table "leads"' })).toBe("denied");
     expect(writeError({ code: "P0001", message: "lead is not in your tenant" })).toBe("denied");
     expect(writeError({ code: "P0001", message: "no active tenant for caller" })).toBe("denied");
     expect(writeError({ code: "P0001", message: "unknown lead_source_code: x" })).toBe("invalid");
     expect(writeError({ code: "P0001", message: "department does not belong to branch" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "name is required" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "credit_limit_amount must be non-negative" })).toBe("invalid");
     expect(writeError({ code: "22P02", message: "invalid input syntax for type uuid" })).toBe("invalid");
     expect(writeError({ code: "P0001", message: "transition not allowed: contacted -> won" })).toBe("invalid");
     expect(writeError({ code: "P0001", message: "closure requires a closure_reason_code" })).toBe("invalid");
@@ -423,6 +475,15 @@ describe("parseTaskAssignForm", () => {
   });
 });
 
+describe("parseNotificationReadForm", () => {
+  it("marks one notification or all, and returns to the view shown", () => {
+    expect(parseNotificationReadForm(form({ id: KEY, view: "unread" }))).toEqual({ ok: true, value: { id: KEY, view: "unread" } });
+    expect(parseNotificationReadForm(form({}))).toEqual({ ok: true, value: { id: null, view: "all" } });
+    expect(parseNotificationReadForm(form({ view: "other" }))).toEqual({ ok: true, value: { id: null, view: "all" } });
+    expect(parseNotificationReadForm(form({ id: "not-a-uuid" }))).toEqual({ ok: false });
+  });
+});
+
 describe("writeError for tasks", () => {
   it("sorts the task functions' refusals", () => {
     expect(writeError({ message: "task not found in your tenant" })).toBe("denied");
@@ -464,6 +525,34 @@ describe("parseCampaignForm", () => {
       { startedAt: "2026-02-30T09:30" },
     ]) {
       expect(parseCampaignForm(campaign(over), NOW)).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseSupplierForm", () => {
+  const supplier = (over: Record<string, string> = {}) => form({ supplierName: " Nile Air ", supplierType: "airline", ...over });
+  it("reads a minimal supplier and every optional field", () => {
+    expect(parseSupplierForm(supplier())).toEqual({ ok: true, value: { name: "Nile Air", typeCode: "airline", phone: null, email: null, paymentTermCode: null, creditLimit: null, since: null } });
+    expect(parseSupplierForm(supplier({ phone: " +20 100 000 0000 ", email: "ops@nile.example", paymentTerm: "net_30", creditLimit: "50000.25" }))).toMatchObject({
+      ok: true,
+      value: { phone: "+20 100 000 0000", email: "ops@nile.example", paymentTermCode: "net_30", creditLimit: 50000.25 },
+    });
+    expect(parseSupplierForm(supplier({ creditLimit: "0" }))).toMatchObject({ ok: true, value: { creditLimit: 0 } });
+  });
+  it("refuses a missing name or type, a forged code, an oversize field and a bad limit", () => {
+    for (const over of <Record<string, string>[]>[
+      { supplierName: "" },
+      { supplierName: "a".repeat(201) },
+      { supplierType: "" },
+      { supplierType: "Airline" },
+      { paymentTerm: "net 30" },
+      { phone: "1".repeat(41) },
+      { email: "e".repeat(255) },
+      { creditLimit: "-1" },
+      { creditLimit: "1e5" },
+      { creditLimit: "abc" },
+    ]) {
+      expect(parseSupplierForm(supplier(over))).toEqual({ ok: false });
     }
   });
 });
@@ -518,5 +607,626 @@ describe("writeError for marketing", () => {
     expect(writeError({ code: "P0001", message: "campaign_name is required" })).toBe("invalid");
     expect(writeError({ code: "P0001", message: "invalid marketing campaign transition draft -> paused" })).toBe("invalid");
     expect(writeError({ code: "23505", message: 'duplicate key value violates unique constraint "marketing_campaigns_external_uq"' })).toBe("duplicate");
+  });
+});
+
+describe("parseQuotationForm", () => {
+  const NOW = Date.parse("2026-12-02T10:00:00Z");
+  const quotation = (over: Record<string, string> = {}) => form({ customerId: KEY, ...over });
+  it("reads a customer alone, and a lead and a validity day ending 23:59 Cairo time", () => {
+    expect(parseQuotationForm(quotation(), NOW)).toEqual({ ok: true, value: { customerId: KEY, leadId: null, validUntil: null, since: null } });
+    expect(parseQuotationForm(quotation({ leadId: LEAD, validUntil: "2026-12-11", since: "2026-12-02T09:59:00.000Z" }), NOW)).toEqual({
+      ok: true,
+      value: { customerId: KEY, leadId: LEAD, validUntil: "2026-12-11T21:59:00.000Z", since: "2026-12-02T09:59:00.000Z" },
+    });
+  });
+  it("refuses a missing or forged customer, a forged lead and an impossible day", () => {
+    for (const over of <Record<string, string>[]>[{ customerId: "" }, { customerId: "x" }, { leadId: "1; drop" }, { validUntil: "2026-02-30" }, { validUntil: "31/12/2026" }]) {
+      expect(parseQuotationForm(quotation(over), NOW)).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseQuotationItemForm", () => {
+  const item = (over: Record<string, string> = {}) => form({ quotationId: KEY, serviceType: "hotel", unitPrice: "1500.50", ...over });
+  it("reads a line with one unit by default, and a quantity and description", () => {
+    expect(parseQuotationItemForm(item())).toEqual({ ok: true, value: { quotationId: KEY, serviceTypeCode: "hotel", quantity: 1, unitPrice: 1500.5, description: null, since: null } });
+    expect(parseQuotationItemForm(item({ quantity: "2.5", unitPrice: "0", description: " غرفة مزدوجة " }))).toMatchObject({ ok: true, value: { quantity: 2.5, unitPrice: 0, description: "غرفة مزدوجة" } });
+  });
+  it("refuses a zero or forged quantity, a negative or missing price, a bad service and a long description", () => {
+    for (const over of <Record<string, string>[]>[
+      { quantity: "0" },
+      { quantity: "-1" },
+      { quantity: "1e3" },
+      { unitPrice: "-5" },
+      { unitPrice: "" },
+      { serviceType: "Hotel" },
+      { serviceType: "" },
+      { quotationId: "x" },
+      { description: "a".repeat(501) },
+      { description: "two\nlines" },
+    ]) {
+      expect(parseQuotationItemForm(item(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseQuotationMoveForm", () => {
+  const move = (over: Record<string, string> = {}) => form({ quotationId: KEY, from: "draft", to: "sent", ...over });
+  it("reads a listed move", () => {
+    expect(parseQuotationMoveForm(move())).toEqual({ ok: true, value: { quotationId: KEY, from: "draft", to: "sent", reason: null } });
+    expect(parseQuotationMoveForm(move({ from: "rejected", to: "draft" })).ok).toBe(true);
+  });
+  it("refuses a move the quotation table does not list", () => {
+    for (const over of <Record<string, string>[]>[{ from: "accepted", to: "draft" }, { from: "draft", to: "accepted" }, { from: "cancelled", to: "draft" }, { quotationId: "x" }, { to: "" }]) {
+      expect(parseQuotationMoveForm(move(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseBookingForm", () => {
+  const NOW = Date.parse("2026-12-02T10:00:00Z");
+  const booking = (over: Record<string, string> = {}) => form({ customerId: KEY, placement: `${BRANCH}|${DEPARTMENT}`, title: " Dahab week ", ...over });
+  it("reads a direct booking, and a quotation's with trip days and a destination", () => {
+    expect(parseBookingForm(booking(), NOW)).toEqual({
+      ok: true,
+      value: { customerId: KEY, quotationId: null, leadId: null, branchId: BRANCH, departmentId: DEPARTMENT, title: "Dahab week", travelStart: null, travelEnd: null, countryCode: null, city: null, since: null },
+    });
+    expect(parseBookingForm(booking({ quotationId: LEAD, travelStart: "2026-12-10", travelEnd: "2026-12-10", country: "EG", city: "Dahab" }), NOW)).toMatchObject({
+      ok: true,
+      value: { quotationId: LEAD, travelStart: "2026-12-10", travelEnd: "2026-12-10", countryCode: "EG", city: "Dahab" },
+    });
+  });
+  it("refuses a missing customer, place or title, a forged id, an impossible day, an end before the start and a bad country", () => {
+    for (const over of <Record<string, string>[]>[
+      { customerId: "" },
+      { placement: "" },
+      { placement: BRANCH },
+      { placement: `${BRANCH}|${DEPARTMENT}|x` },
+      { title: "" },
+      { title: "a".repeat(201) },
+      { quotationId: "x" },
+      { leadId: "1; drop" },
+      { travelStart: "2027-02-30" },
+      { travelStart: "2026-12-10", travelEnd: "2026-12-09" },
+      { country: "egy" },
+      { city: "two\nlines" },
+    ]) {
+      expect(parseBookingForm(booking(over), NOW)).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseBookingMoveForm", () => {
+  const move = (over: Record<string, string> = {}) => form({ bookingId: KEY, from: "draft", to: "pending_approval", ...over });
+  it("reads a listed move with an optional reason", () => {
+    expect(parseBookingMoveForm(move())).toEqual({ ok: true, value: { bookingId: KEY, from: "draft", to: "pending_approval", reason: null } });
+    expect(parseBookingMoveForm(move({ from: "confirmed", to: "cancelled", reason: "Visa refused" }))).toMatchObject({ ok: true, value: { reason: "Visa refused" } });
+  });
+  it("refuses a move the booking table does not list", () => {
+    for (const over of <Record<string, string>[]>[{ from: "draft", to: "issued" }, { from: "cancelled", to: "draft" }, { from: "completed", to: "issued" }, { bookingId: "x" }, { reason: "a".repeat(501) }]) {
+      expect(parseBookingMoveForm(move(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseBookingItemForm", () => {
+  const item = (over: Record<string, string> = {}) => form({ bookingId: KEY, serviceType: "flight_ticket", currency: "EGP", costAmount: "9000", sellingAmount: "10500.50", ...over });
+  it("reads a line, with zero amounts by default and an optional supplier", () => {
+    expect(parseBookingItemForm(item())).toEqual({
+      ok: true,
+      value: { bookingId: KEY, serviceTypeCode: "flight_ticket", currencyCode: "EGP", costAmount: 9000, sellingAmount: 10500.5, supplierId: null, financeApproval: false, since: null },
+    });
+    expect(parseBookingItemForm(item({ costAmount: "", sellingAmount: "", supplier: LEAD, financeApproval: "on" }))).toMatchObject({
+      ok: true,
+      value: { costAmount: 0, sellingAmount: 0, supplierId: LEAD, financeApproval: true },
+    });
+  });
+  it("refuses a negative or forged amount, a bad currency, service or supplier", () => {
+    for (const over of <Record<string, string>[]>[{ costAmount: "-1" }, { sellingAmount: "1e3" }, { currency: "egp" }, { currency: "" }, { serviceType: "Hotel" }, { supplier: "x" }, { bookingId: "" }]) {
+      expect(parseBookingItemForm(item(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseBookingItemMoveForm", () => {
+  const move = (over: Record<string, string> = {}) => form({ bookingId: KEY, itemId: LEAD, from: "pending", to: "confirmed", ...over });
+  it("reads a listed move, keeping a cancellation code only for a cancel", () => {
+    expect(parseBookingItemMoveForm(move({ cancellationReason: "other" }))).toEqual({
+      ok: true,
+      value: { bookingId: KEY, itemId: LEAD, from: "pending", to: "confirmed", reason: null, cancellationCode: null },
+    });
+    expect(parseBookingItemMoveForm(move({ to: "cancelled", cancellationReason: "price_changed" }))).toMatchObject({ ok: true, value: { cancellationCode: "price_changed" } });
+  });
+  it("refuses a move the item table does not list and a forged code", () => {
+    for (const over of <Record<string, string>[]>[{ from: "completed", to: "pending" }, { from: "draft", to: "no_show" }, { cancellationReason: "Other!" }, { itemId: "x" }]) {
+      expect(parseBookingItemMoveForm(move(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parsePassengerForm", () => {
+  const traveller = (over: Record<string, string> = {}) => form({ bookingId: KEY, itemId: LEAD, customerId: BRANCH, firstName: "Hany", familyName: "Saad", ...over });
+  it("reads a new traveller with a passport, and one already on file", () => {
+    expect(parsePassengerForm(traveller({ passengerType: "adult", nationality: "EG", passportNumber: "a12 34567", passportExpiry: "2025-05-01", birthDate: "1990-01-31" }))).toEqual({
+      ok: true,
+      value: {
+        bookingId: KEY,
+        itemId: LEAD,
+        customerId: BRANCH,
+        passengerId: null,
+        firstName: "Hany",
+        familyName: "Saad",
+        typeCode: "adult",
+        birthDate: "1990-01-31",
+        nationality: "EG",
+        passportNumber: "A1234567",
+        passportExpiry: "2025-05-01",
+        since: null,
+      },
+    });
+    expect(parsePassengerForm(traveller({ passengerId: DEPARTMENT, firstName: "", familyName: "" }))).toMatchObject({ ok: true, value: { passengerId: DEPARTMENT, firstName: null } });
+  });
+  it("refuses a new traveller without both names, a forged passport or country, and an impossible day", () => {
+    for (const over of <Record<string, string>[]>[{ firstName: "" }, { familyName: "" }, { passportNumber: "A-1" }, { nationality: "Egypt" }, { birthDate: "1990-13-01" }, { passengerId: "x" }, { passengerType: "Adult" }]) {
+      expect(parsePassengerForm(traveller(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("writeError for bookings", () => {
+  it("sorts the booking functions' refusals", () => {
+    expect(writeError({ code: "P0001", message: "only an accepted quotation can produce a booking" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "cancellation requires a reason" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "booking item is archived" })).toBe("stale");
+  });
+});
+
+const upload = (over: Record<string, string> = {}) =>
+  form({ targetType: "passenger", targetId: KEY, documentType: "passport", title: " Passport scan ", expiresOn: "", ...over });
+
+describe("parseDocumentForm", () => {
+  it("reads an upload and keeps an expiry day as the end of that day in UTC", () => {
+    expect(parseDocumentForm(upload())).toEqual({
+      ok: true,
+      value: { targetType: "passenger", targetId: KEY, typeCode: "passport", title: "Passport scan", expiresAt: null, isConfidential: false, since: null },
+    });
+    expect(parseDocumentForm(upload({ expiresOn: "2025-02-28", confidential: "on" }))).toMatchObject({ ok: true, value: { expiresAt: "2025-02-28T23:59:59Z", isConfidential: true } });
+  });
+  it("refuses a pairing upload_document would refuse, an unknown target, no title and an impossible day", () => {
+    for (const over of <Record<string, string>[]>[
+      { targetType: "supplier" },
+      { targetType: "booking", documentType: "ticket" },
+      { targetType: "invoice", documentType: "invoice" },
+      { targetId: "x" },
+      { title: "  " },
+      { expiresOn: "2031-02-30" },
+      { documentType: "Passport" },
+    ]) {
+      expect(parseDocumentForm(upload(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("documentFile", () => {
+  const file = (name: string, type: string, size = 10) => new File([new Uint8Array(size)], name, { type });
+  it("takes a pdf or image whose media type matches its extension", () => {
+    expect(documentFile(file("Passport.PDF", "application/pdf"))).toMatchObject({ fileName: "Passport.PDF", fileTypeCode: "pdf", size: 10, contentType: "application/pdf" });
+    expect(documentFile(file("photo.jpg", "image/jpeg"))).toMatchObject({ fileTypeCode: "jpg" });
+  });
+  it("refuses text, an empty or oversize file, a mismatched type and a path in the name", () => {
+    expect(documentFile(null)).toBeNull();
+    expect(documentFile("a.pdf")).toBeNull();
+    expect(documentFile(file("a.pdf", "application/pdf", 0))).toBeNull();
+    expect(documentFile(file("a.pdf", "application/pdf", DOCUMENT_MAX_BYTES + 1))).toBeNull();
+    expect(documentFile(file("a.pdf", "image/png"))).toBeNull();
+    expect(documentFile(file("a.exe", "application/octet-stream"))).toBeNull();
+    expect(documentFile(file("noext", "application/pdf"))).toBeNull();
+    expect(documentFile(file("dir\\a.pdf", "application/pdf"))).toBeNull();
+    expect(documentFile(file("dir/a.pdf", "application/pdf"))).toBeNull();
+    expect(documentFile(file(`${"a".repeat(201)}.pdf`, "application/pdf"))).toBeNull();
+  });
+});
+
+describe("document record forms", () => {
+  it("reads a new version, an archive and a hold, each reason required where the database requires it", () => {
+    expect(parseVersionForm(form({ documentId: KEY }))).toEqual({ ok: true, value: { documentId: KEY, since: null } });
+    expect(parseVersionForm(form({ documentId: "x" }))).toEqual({ ok: false });
+    expect(parseArchiveForm(form({ documentId: KEY, reason: " superseded " }))).toEqual({ ok: true, value: { documentId: KEY, reason: "superseded" } });
+    expect(parseArchiveForm(form({ documentId: KEY, reason: "  " }))).toEqual({ ok: false });
+    expect(parseHoldForm(form({ documentId: KEY, active: "true", reason: "audit" }))).toEqual({ ok: true, value: { documentId: KEY, active: true, reason: "audit" } });
+    expect(parseHoldForm(form({ documentId: KEY, active: "false", reason: "closed" }))).toMatchObject({ ok: true, value: { active: false } });
+    for (const over of <Record<string, string>[]>[{ active: "yes" }, { reason: "" }, { reason: "a".repeat(501) }, { reason: "a\u0007" }]) {
+      expect(parseHoldForm(form({ documentId: KEY, active: "true", reason: "audit", ...over }))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("booking item action forms", () => {
+  const item = { bookingId: KEY, itemId: BRANCH };
+  it("reads a reassignment naming at least one owner, keeping the others", () => {
+    expect(parseReassignForm(form({ ...item, salesOwner: DEPARTMENT, reason: "leave" }))).toEqual({
+      ok: true,
+      value: { ...item, ownerId: null, salesOwnerId: DEPARTMENT, operationalOwnerId: null, reason: "leave" },
+    });
+    for (const over of <Record<string, string>[]>[{ salesOwner: "" }, { reason: "" }, { owner: "x" }]) {
+      expect(parseReassignForm(form({ ...item, salesOwner: DEPARTMENT, reason: "leave", ...over }))).toEqual({ ok: false });
+    }
+  });
+  it("reads a manifest correction only with the entry, the passenger and a reason", () => {
+    const fix = { ...item, linkId: DEPARTMENT, passengerId: KEY, reason: "typo" };
+    expect(parseManifestForm(form(fix))).toEqual({ ok: true, value: fix });
+    for (const over of <Record<string, string>[]>[{ linkId: "" }, { passengerId: "x" }, { reason: " " }]) expect(parseManifestForm(form({ ...fix, ...over }))).toEqual({ ok: false });
+  });
+  it("reads an internal link to a branch and department, the reason optional", () => {
+    expect(parseInternalLinkForm(form({ ...item, placement: `${BRANCH}|${DEPARTMENT}` }))).toEqual({
+      ok: true,
+      value: { ...item, branchId: BRANCH, departmentId: DEPARTMENT, reason: null, since: null },
+    });
+    expect(parseInternalLinkForm(form({ ...item, placement: BRANCH }))).toEqual({ ok: false });
+  });
+  it("reads finance requests, reviews and withdrawals", () => {
+    expect(parseFinanceRequestForm(form(item))).toEqual({ ok: true, value: { ...item, reason: null } });
+    expect(parseFinanceReviewForm(form({ bookingId: KEY, approvalId: DEPARTMENT, decision: "approved" }))).toEqual({
+      ok: true,
+      value: { bookingId: KEY, approvalId: DEPARTMENT, decision: "approved", reason: null },
+    });
+    expect(parseFinanceReviewForm(form({ bookingId: KEY, approvalId: DEPARTMENT, decision: "pending" }))).toEqual({ ok: false });
+    expect(parseFinanceWithdrawForm(form({ ...item, reason: "waived" }))).toEqual({ ok: true, value: { ...item, reason: "waived" } });
+    expect(parseFinanceWithdrawForm(form(item))).toEqual({ ok: false });
+  });
+});
+
+describe("writeError for document and item actions", () => {
+  it("sorts their refusals", () => {
+    expect(writeError({ code: "P0001", message: "archiving a document requires a reason" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "file type exe is not allowed" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "document legal hold is already active" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "cannot add a version to an archived document" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "a finance approval request is already pending for this booking item" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "only a pending finance approval can be reviewed (is approved)" })).toBe("stale");
+    expect(writeError({ code: "42501", message: "a finance approval request is scoped to items assigned to you" })).toBe("denied");
+    expect(writeError({ code: "P0001", message: "manifest entry is not in your tenant" })).toBe("denied");
+  });
+});
+
+describe("service desk forms", () => {
+  const desk = { customerId: KEY, title: " Seat by the window ", kind: "seat_request", severity: "high", description: "Line one\nLine two", bookingId: DEPARTMENT, since: SINCE };
+  it("reads a service request or a complaint, trimmed, with optional severity, description and booking", () => {
+    const value = { customerId: KEY, title: "Seat by the window", kindCode: "seat_request", severityCode: "high", description: "Line one\nLine two", bookingId: DEPARTMENT, since: SINCE };
+    expect(parseServiceRequestForm(form(desk), NOW)).toEqual({ ok: true, value });
+    expect(parseComplaintForm(form({ ...desk, kind: "pricing" }), NOW)).toEqual({ ok: true, value: { ...value, kindCode: "pricing" } });
+    expect(parseComplaintForm(form({ customerId: KEY, title: "Late", kind: "other" }), NOW)).toEqual({
+      ok: true,
+      value: { customerId: KEY, title: "Late", kindCode: "other", severityCode: null, description: null, bookingId: null, since: null },
+    });
+    for (const over of <Record<string, string>[]>[
+      { customerId: "" },
+      { title: "  " },
+      { title: "two\nlines" },
+      { title: "x".repeat(201) },
+      { kind: "" },
+      { kind: "Seat Request" },
+      { severity: "HIGH" },
+      { description: "x".repeat(4001) },
+      { description: "bell\u0007" },
+      { bookingId: "x" },
+    ]) {
+      expect(parseServiceRequestForm(form({ ...desk, ...over }), NOW), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("reads a conversation on a channel, the customer optional", () => {
+    expect(parseConversationForm(form({ channel: "whatsapp", customerId: KEY, since: SINCE }), NOW)).toEqual({ ok: true, value: { channelCode: "whatsapp", customerId: KEY, since: SINCE } });
+    expect(parseConversationForm(form({ channel: "phone" }), NOW)).toEqual({ ok: true, value: { channelCode: "phone", customerId: null, since: null } });
+    expect(parseConversationForm(form({ channel: "" }), NOW)).toEqual({ ok: false });
+    expect(parseConversationForm(form({ channel: "phone", customerId: "x" }), NOW)).toEqual({ ok: false });
+  });
+  it("reads a message with the sender kind its direction implies", () => {
+    const sent = { conversationId: KEY, direction: "outbound", body: " Your seat is 12A.\nSafe travels. ", since: SINCE };
+    expect(parseMessageForm(form(sent), NOW)).toEqual({
+      ok: true,
+      value: { conversationId: KEY, direction: "outbound", senderType: "user", body: "Your seat is 12A.\nSafe travels.", since: SINCE },
+    });
+    expect(parseMessageForm(form({ ...sent, direction: "inbound" }), NOW)).toMatchObject({ ok: true, value: { senderType: "customer" } });
+    expect(parseMessageForm(form({ ...sent, direction: "internal" }), NOW)).toMatchObject({ ok: true, value: { senderType: "user" } });
+    expect(parseMessageForm(form({ ...sent, body: "x".repeat(MESSAGE_MAX) }), NOW).ok).toBe(true);
+    for (const over of <Record<string, string>[]>[{ direction: "sideways" }, { direction: "" }, { body: "   " }, { body: "x".repeat(MESSAGE_MAX + 1) }, { conversationId: "" }]) {
+      expect(parseMessageForm(form({ ...sent, ...over }), NOW), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("reads only the moves each desk lists", () => {
+    const move = (from: string, to: string, extra: Record<string, string> = {}) => form({ id: KEY, from, to, ...extra });
+    expect(parseServiceRequestMoveForm(move("requested", "in_progress"))).toEqual({ ok: true, value: { id: KEY, from: "requested", to: "in_progress", reason: null } });
+    expect(parseServiceRequestMoveForm(move("requested", "closed"))).toEqual({ ok: false });
+    expect(parseComplaintMoveForm(move("new", "acknowledged", { reason: "called back" }))).toEqual({ ok: true, value: { id: KEY, from: "new", to: "acknowledged", reason: "called back" } });
+    expect(parseComplaintMoveForm(move("new", "in_progress"))).toEqual({ ok: false });
+    expect(parseConversationMoveForm(move("closed", "open"))).toMatchObject({ ok: true });
+    expect(parseConversationMoveForm(move("open", "closed"))).toEqual({ ok: false });
+    expect(parseConversationMoveForm(move("assigned", "escalated", { reason: "x".repeat(501) }))).toEqual({ ok: false });
+    expect(parseConversationMoveForm(form({ id: "x", from: "open", to: "assigned" }))).toEqual({ ok: false });
+  });
+  it("sorts the desk functions' refusals", () => {
+    expect(writeError({ code: "P0001", message: "invalid complaint transition new -> closed" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "invalid service request transition requested -> closed" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "invalid conversation transition open -> closed" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "conversation is closed; reopen it before sending a message" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "conversation not found in your tenant" })).toBe("denied");
+    expect(writeError({ code: "P0001", message: "you have no primary branch assignment; a complaint must be filed under a branch" })).toBe("denied");
+    expect(writeError({ code: "42501", message: "permission denied: ESCALATE_CONVERSATION" })).toBe("denied");
+  });
+});
+
+describe("finance forms", () => {
+  const NOW_F = Date.parse("2026-12-05T10:00:00Z");
+  const SINCE_F = "2026-12-05T09:55:00.000Z";
+  const OTHER = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+  it("reads an invoice and refuses a zero, a bad amount or a due day before the invoice day", () => {
+    const invoice = { customerId: KEY, totalAmount: "1250.50", invoiceDate: "2026-12-05", dueDate: "2026-12-12", since: SINCE_F };
+    expect(parseInvoiceForm(form(invoice), NOW_F)).toEqual({ ok: true, value: { customerId: KEY, bookingId: null, totalAmount: 1250.5, invoiceDate: "2026-12-05", dueDate: "2026-12-12", since: SINCE_F } });
+    expect(parseInvoiceForm(form({ customerId: KEY, totalAmount: "10", bookingId: OTHER }), NOW_F)).toEqual({ ok: true, value: { customerId: KEY, bookingId: OTHER, totalAmount: 10, invoiceDate: null, dueDate: null, since: null } });
+    for (const over of <Record<string, string>[]>[{ totalAmount: "0" }, { totalAmount: "0.00" }, { totalAmount: "-5" }, { totalAmount: "1.234" }, { totalAmount: "" }, { dueDate: "2026-12-01" }, { invoiceDate: "2026-02-30" }, { customerId: "" }, { bookingId: "x" }]) {
+      expect(parseInvoiceForm(form({ ...invoice, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("issues only a draft and voids only with a reason", () => {
+    expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "draft", to: "issued" }))).toEqual({ ok: true, value: { invoiceId: KEY, from: "draft", to: "issued", reason: null } });
+    expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "issued", to: "issued" }))).toEqual({ ok: false });
+    expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "issued", to: "voided", reason: "wrong customer" }))).toEqual({ ok: true, value: { invoiceId: KEY, from: "issued", to: "voided", reason: "wrong customer" } });
+    expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "issued", to: "voided" }))).toEqual({ ok: false });
+    expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "voided", to: "voided", reason: "again" }))).toEqual({ ok: false });
+    expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "draft", to: "paid" }))).toEqual({ ok: false });
+  });
+  it("reads a payment, its time in Cairo and never in the future", () => {
+    const pay = { invoiceId: KEY, amount: "500", method: "bank_transfer", paidAt: "2026-12-05T11:30", reference: " TRX-77 ", since: SINCE_F };
+    expect(parsePaymentForm(form(pay), NOW_F)).toEqual({ ok: true, value: { invoiceId: KEY, amount: 500, methodCode: "bank_transfer", paidAt: "2026-12-05T09:30:00.000Z", reference: "TRX-77", since: SINCE_F } });
+    expect(parsePaymentForm(form({ invoiceId: KEY, amount: "1", method: "cash" }), NOW_F)).toMatchObject({ ok: true, value: { paidAt: null, reference: null } });
+    for (const over of <Record<string, string>[]>[{ amount: "0" }, { method: "" }, { method: "Cash!" }, { paidAt: "2026-12-06T12:00" }, { paidAt: "soon" }, { reference: "x".repeat(101) }]) {
+      expect(parsePaymentForm(form({ ...pay, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("reads a receipt, a refund, a refund move and a supplier payment", () => {
+    expect(parseReceiptForm(form({ paymentId: KEY, invoiceId: OTHER }))).toEqual({ ok: true, value: { paymentId: KEY, invoiceId: OTHER } });
+    expect(parseReceiptForm(form({ paymentId: "" }))).toEqual({ ok: false });
+    expect(parseRefundForm(form({ customerId: KEY, amount: "75", refundReason: "supplier_cancelled", originalPaymentId: OTHER, since: SINCE_F }), NOW_F)).toEqual({
+      ok: true,
+      value: { customerId: KEY, amount: 75, reasonCode: "supplier_cancelled", bookingId: null, originalPaymentId: OTHER, since: SINCE_F },
+    });
+    expect(parseRefundForm(form({ customerId: KEY, amount: "75", refundReason: "" }), NOW_F)).toEqual({ ok: false });
+    expect(parseRefundMoveForm(form({ id: KEY, from: "requested", to: "approved" }))).toMatchObject({ ok: true });
+    expect(parseRefundMoveForm(form({ id: KEY, from: "processing", to: "completed" }))).toMatchObject({ ok: true });
+    expect(parseRefundMoveForm(form({ id: KEY, from: "completed", to: "cancelled" }))).toEqual({ ok: false });
+    expect(parseRefundMoveForm(form({ id: KEY, from: "requested", to: "processing" }))).toEqual({ ok: false });
+    expect(parseSupplierPaymentForm(form({ supplierId: KEY, amount: "300.25", method: "cash", bookingId: OTHER }), NOW_F)).toEqual({
+      ok: true,
+      value: { supplierId: KEY, amount: 300.25, methodCode: "cash", bookingId: OTHER, paidAt: null, reference: null, since: null },
+    });
+    expect(parseSupplierPaymentForm(form({ supplierId: KEY, amount: "0", method: "cash" }), NOW_F)).toEqual({ ok: false });
+  });
+  it("sorts the finance functions' refusals", () => {
+    expect(writeError({ code: "P0001", message: "payment 900 exceeds invoice outstanding 500 (total 500, already allocated 0)" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "invoice total_amount must be greater than zero" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "unknown payment_method: crypto" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "invoice INV-2026-3 is already voided" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "only a draft invoice can be issued (is issued)" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "invoice is archived or voided" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "only an issued/partially_paid/overdue invoice can be paid (is draft)" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "a receipt already exists for this payment" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "refund transition not allowed: completed -> cancelled" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "invoice is not in your tenant" })).toBe("denied");
+    expect(writeError({ code: "42501", message: "permission denied: RECORD_PAYMENT" })).toBe("denied");
+  });
+});
+
+describe("parseUserForm", () => {
+  const user = (over: Record<string, string> = {}) => form({ fullName: " Mona Adel ", email: " Mona@Example.COM ", ...over });
+  it("reads an invitation with a lowercased email and an optional phone", () => {
+    expect(parseUserForm(user())).toEqual({ ok: true, value: { fullName: "Mona Adel", email: "mona@example.com", phone: null, since: null } });
+    expect(parseUserForm(user({ phone: " +201001234567 " }))).toMatchObject({ ok: true, value: { phone: "+201001234567" } });
+  });
+  it("refuses a missing name, a malformed email and an overlong value", () => {
+    for (const over of <Record<string, string>[]>[{ fullName: " " }, { email: "" }, { email: "mona" }, { email: "mona@example" }, { email: "a b@example.com" }, { fullName: "x".repeat(201) }, { phone: "1".repeat(41) }]) {
+      expect(parseUserForm(user(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseRoleAssignForm", () => {
+  const USER = "fe1c0000-0000-0000-0000-0000000000a1";
+  const role = (over: Record<string, string> = {}) => form({ userId: USER, role: "employee", scope: "tenant", ...over });
+  it("reads each scope as one select value", () => {
+    expect(parseRoleAssignForm(role())).toEqual({ ok: true, value: { userId: USER, roleCode: "employee", scope: { type: "tenant" }, since: null } });
+    expect(parseRoleAssignForm(role({ scope: `branch:${BRANCH.toUpperCase()}` }))).toMatchObject({ ok: true, value: { scope: { type: "branch", branchId: BRANCH } } });
+    expect(parseRoleAssignForm(role({ scope: `department:${DEPARTMENT}` }))).toMatchObject({ ok: true, value: { scope: { type: "department", departmentId: DEPARTMENT } } });
+  });
+  it("refuses a missing role, the platform scope and a malformed scope", () => {
+    for (const over of <Record<string, string>[]>[{ role: "" }, { role: "Owner!" }, { userId: "nope" }, { scope: "" }, { scope: "platform" }, { scope: "branch:" }, { scope: `branch:${BRANCH}:x` }, { scope: `team:${BRANCH}` }]) {
+      expect(parseRoleAssignForm(role(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseRoleRevokeForm", () => {
+  it("reads the user and the assignment and refuses either missing", () => {
+    expect(parseRoleRevokeForm(form({ userId: BRANCH, assignmentId: DEPARTMENT }))).toEqual({ ok: true, value: { userId: BRANCH, assignmentId: DEPARTMENT } });
+    expect(parseRoleRevokeForm(form({ userId: BRANCH }))).toEqual({ ok: false });
+    expect(parseRoleRevokeForm(form({ assignmentId: DEPARTMENT }))).toEqual({ ok: false });
+  });
+});
+
+describe("parsePermissionsForm", () => {
+  const perms = (offered: string[], ticked: string[], userId = BRANCH) => {
+    const data = new FormData();
+    data.set("userId", userId);
+    for (const k of offered) data.append("offered", k);
+    for (const k of ticked) data.append("perm", k);
+    return data;
+  };
+  it("reads the offered and ticked keys and collapses repeats", () => {
+    expect(parsePermissionsForm(perms(["VIEW_LEADS", "EDIT_LEADS", "VIEW_LEADS"], ["EDIT_LEADS"]))).toEqual({ ok: true, value: { userId: BRANCH, offered: ["VIEW_LEADS", "EDIT_LEADS"], ticked: ["EDIT_LEADS"] } });
+    expect(parsePermissionsForm(perms(["VIEW_LEADS"], []))).toEqual({ ok: true, value: { userId: BRANCH, offered: ["VIEW_LEADS"], ticked: [] } });
+  });
+  it("refuses a missing user, no offered key, a malformed key, a tick that was not offered and too many keys", () => {
+    expect(parsePermissionsForm(perms(["VIEW_LEADS"], [], ""))).toEqual({ ok: false });
+    expect(parsePermissionsForm(perms([], []))).toEqual({ ok: false });
+    expect(parsePermissionsForm(perms(["view_leads"], []))).toEqual({ ok: false });
+    expect(parsePermissionsForm(perms(["VIEW_LEADS"], ["MANAGE_PERMISSIONS"]))).toEqual({ ok: false });
+    expect(parsePermissionsForm(perms(Array.from({ length: PERMISSIONS_MAX + 1 }, (_, i) => `KEY_${i}`), []))).toEqual({ ok: false });
+  });
+});
+
+describe("planPermissionChanges", () => {
+  const s = (key: string, over: Partial<{ effective: boolean; fromRole: boolean }> = {}) => ({ key, effective: false, fromRole: false, ...over });
+  const all = new Set(["A_KEY", "B_KEY", "C_KEY", "D_KEY"]);
+  const keys = [...all];
+  it("grants a ticked key no role carries and denies an unticked key a role carries", () => {
+    expect(planPermissionChanges([s("A_KEY"), s("B_KEY", { effective: true, fromRole: true })], all, keys, ["A_KEY"], new Map(), new Map())).toEqual([
+      { op: "grant", key: "A_KEY", effect: "grant" },
+      { op: "grant", key: "B_KEY", effect: "deny" },
+    ]);
+  });
+  it("lifts a live deny instead of adding a grant when a role carries the key", () => {
+    expect(planPermissionChanges([s("A_KEY", { fromRole: true })], all, keys, ["A_KEY"], new Map(), new Map([["A_KEY", "d1"]]))).toEqual([{ op: "revoke", grantId: "d1" }]);
+  });
+  it("lifts a live deny and adds a grant when no role carries the key", () => {
+    expect(planPermissionChanges([s("A_KEY")], all, keys, ["A_KEY"], new Map(), new Map([["A_KEY", "d1"]]))).toEqual([
+      { op: "revoke", grantId: "d1" },
+      { op: "grant", key: "A_KEY", effect: "grant" },
+    ]);
+  });
+  it("ends a live grant, and also denies when a role still carries the key", () => {
+    const grants = new Map([["A_KEY", "g1"], ["B_KEY", "g2"]]);
+    expect(planPermissionChanges([s("A_KEY", { effective: true }), s("B_KEY", { effective: true, fromRole: true })], all, keys, [], grants, new Map())).toEqual([
+      { op: "revoke", grantId: "g1" },
+      { op: "revoke", grantId: "g2" },
+      { op: "grant", key: "B_KEY", effect: "deny" },
+    ]);
+  });
+  it("writes nothing where the tick matches, for keys the caller may not change, or keys the page did not offer", () => {
+    expect(planPermissionChanges([s("A_KEY", { effective: true, fromRole: true }), s("C_KEY")], all, keys, ["A_KEY"], new Map(), new Map())).toEqual([]);
+    expect(planPermissionChanges([s("D_KEY")], new Set(["A_KEY"]), keys, ["D_KEY"], new Map(), new Map())).toEqual([]);
+    expect(planPermissionChanges([s("D_KEY")], all, ["A_KEY"], ["D_KEY"], new Map(), new Map())).toEqual([]);
+  });
+});
+
+describe("parseBranchAssignForm", () => {
+  const USER = "fe1c0000-0000-0000-0000-0000000000a1";
+  const place = (over: Record<string, string> = {}) => form({ userId: USER, place: BRANCH, ...over });
+  it("reads a branch, a branch with a department, the primary flag and a transfer type", () => {
+    expect(parseBranchAssignForm(place())).toEqual({ ok: true, value: { userId: USER, branchId: BRANCH, departmentId: null, isPrimary: false, transferTypeCode: null, since: null } });
+    expect(parseBranchAssignForm(place({ place: `${BRANCH}|${DEPARTMENT}`, primary: "on", transferType: "permanent" }))).toMatchObject({
+      ok: true,
+      value: { branchId: BRANCH, departmentId: DEPARTMENT, isPrimary: true, transferTypeCode: "permanent" },
+    });
+  });
+  it("refuses a malformed place and an unknown transfer type", () => {
+    for (const over of <Record<string, string>[]>[{ place: "" }, { place: `${BRANCH}|` }, { place: `${BRANCH}|${DEPARTMENT}|${DEPARTMENT}` }, { place: "b1" }, { transferType: "forever" }, { userId: "" }]) {
+      expect(parseBranchAssignForm(place(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseBranchForm", () => {
+  const branch = (over: Record<string, string> = {}) => form({ branchName: " Giza Office ", slug: " Giza-Office ", ...over });
+  it("reads a branch with a lowercased slug and the optional phone and address", () => {
+    expect(parseBranchForm(branch())).toEqual({ ok: true, value: { name: "Giza Office", slug: "giza-office", phone: null, address: null, since: null } });
+    expect(parseBranchForm(branch({ phone: "0233334444", address: " 1 Pyramids St " }))).toMatchObject({ ok: true, value: { phone: "0233334444", address: "1 Pyramids St" } });
+  });
+  it("refuses a missing name and a malformed or overlong slug", () => {
+    for (const over of <Record<string, string>[]>[{ branchName: "" }, { slug: "" }, { slug: "giza office" }, { slug: "-giza" }, { slug: "giza--office" }, { slug: "a".repeat(61) }, { address: "x".repeat(501) }]) {
+      expect(parseBranchForm(branch(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseDepartmentForm", () => {
+  const department = (over: Record<string, string> = {}) => form({ branchId: BRANCH, departmentType: "sales", departmentName: " Sales Floor ", ...over });
+  it("reads a department of one branch", () => {
+    expect(parseDepartmentForm(department())).toEqual({ ok: true, value: { branchId: BRANCH, typeCode: "sales", name: "Sales Floor", since: null } });
+  });
+  it("refuses a missing branch, type or name", () => {
+    for (const over of <Record<string, string>[]>[{ branchId: "" }, { departmentType: "" }, { departmentName: " " }]) {
+      expect(parseDepartmentForm(department(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseServiceDetailForm", () => {
+  const B = "1b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  const I = "2b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  const P = "3b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  const flight = (over: Record<string, string> = {}) =>
+    form({ bookingId: B, itemId: I, kind: "flight", segment_number: "1", airline_code: "ms", flight_number: "777", origin_airport_code: "cai", destination_airport_code: "JED", departs_at: "2026-12-20T10:00", ...over });
+  const hotel = (over: Record<string, string> = {}) =>
+    form({ bookingId: B, itemId: I, kind: "hotel", hotel_name: "Nile View", check_in_on: "2026-12-10", check_out_on: "2026-12-13", room_count: "2", ...over });
+
+  it("reduces a flight segment to its typed values", () => {
+    const parsed = parseServiceDetailForm(flight({ cabin_class_code: "economy", passenger_id: P }), NOW);
+    expect(parsed).toEqual({
+      ok: true,
+      value: {
+        bookingId: B,
+        itemId: I,
+        kind: "flight",
+        since: null,
+        values: {
+          segment_number: 1,
+          airline_code: "MS",
+          flight_number: "777",
+          origin_airport_code: "CAI",
+          destination_airport_code: "JED",
+          departs_at: "2026-12-20T08:00:00.000Z",
+          arrives_at: null,
+          cabin_class_code: "economy",
+          passenger_id: P,
+          booking_reference: null,
+          ticket_number: null,
+        },
+      },
+    });
+  });
+
+  it("refuses a missing required value, a bad pattern, a bad number, an unknown kind and missing ids", () => {
+    for (const over of <Record<string, string>[]>[
+      { airline_code: "" },
+      { airline_code: "M" },
+      { flight_number: "77777" },
+      { segment_number: "0" },
+      { segment_number: "1.5" },
+      { departs_at: "" },
+      { ticket_number: "12345" },
+      { kind: "cruise" },
+      { itemId: "" },
+      { bookingId: "nope" },
+      { passenger_id: "nope" },
+    ]) {
+      expect(parseServiceDetailForm(flight(over), NOW), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+
+  it("holds the table's order and differ rules", () => {
+    expect(parseServiceDetailForm(flight({ destination_airport_code: "CAI" }), NOW)).toEqual({ ok: false });
+    expect(parseServiceDetailForm(flight({ arrives_at: "2026-12-20T09:00" }), NOW)).toEqual({ ok: false });
+    expect(parseServiceDetailForm(flight({ arrives_at: "2026-12-20T10:00" }), NOW).ok).toBe(true);
+    expect(parseServiceDetailForm(hotel(), NOW).ok).toBe(true);
+    expect(parseServiceDetailForm(hotel({ check_out_on: "2026-12-10" }), NOW)).toEqual({ ok: false });
+    expect(parseServiceDetailForm(hotel({ check_out_on: "2026-12-09" }), NOW)).toEqual({ ok: false });
+    expect(parseServiceDetailForm(hotel({ country_code: "eg" }), NOW)).toMatchObject({ ok: true, value: { values: { country_code: "EG" } } });
+    expect(parseServiceDetailForm(hotel({ country_code: "EGY" }), NOW)).toEqual({ ok: false });
+  });
+
+  it("keeps a fresh replay mark", () => {
+    expect(parseServiceDetailForm(hotel({ since: SINCE }), NOW)).toMatchObject({ ok: true, value: { since: SINCE } });
+  });
+});
+
+describe("parseServiceDetailRemoval", () => {
+  const B = "1b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  const I = "2b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  const D = "4b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  it("names one detail of one item", () => {
+    expect(parseServiceDetailRemoval(form({ bookingId: B, itemId: I, kind: "visa", detailId: D }))).toEqual({ ok: true, value: { bookingId: B, itemId: I, kind: "visa", detailId: D } });
+    for (const over of <Record<string, string>[]>[{ detailId: "" }, { kind: "cruise" }, { itemId: "x" }]) {
+      expect(parseServiceDetailRemoval(form({ bookingId: B, itemId: I, kind: "visa", detailId: D, ...over }))).toEqual({ ok: false });
+    }
   });
 });

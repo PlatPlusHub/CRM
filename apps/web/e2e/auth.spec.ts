@@ -110,5 +110,20 @@ test("an owner must enrol TOTP, is challenged on the next sign-in, and then sees
   await expect(page.getByTestId("credit")).toBeVisible();
   await expect(page.getByTestId("credit")).toContainText("50,000");
   await expectAccessible(page);
+
+  // A supplier with a credit line: MANAGE_SUPPLIER_CREDIT sets it, VIEW_FINANCIAL_DOCUMENTS reads it (supplier_credit).
+  const supplier = `Cairo Air ${test.info().project.name} ${Date.now()}`;
+  await page.goto("/en/app/suppliers/new");
+  const form = page.getByRole("form", { name: en.Suppliers.new });
+  await form.locator("#supplierName").fill(supplier);
+  await form.locator("#supplierType").selectOption("airline");
+  await form.locator("#paymentTerm").selectOption("credit_limit");
+  await form.locator("#creditLimit").fill("25000");
+  await form.getByRole("button", { name: en.Suppliers.create }).click();
+  await expect(page).toHaveURL(/\/en\/app\/suppliers$/);
+  await page.goto(`/en/app/suppliers?q=${encodeURIComponent(supplier)}`);
+  const credit = page.getByTestId("supplier-row").filter({ hasText: supplier }).getByTestId("supplier-credit");
+  await expect(credit).toContainText("25,000");
+  await expect(credit).toContainText(en.Suppliers.exposure);
 });
 

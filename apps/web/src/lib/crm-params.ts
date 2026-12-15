@@ -144,6 +144,89 @@ export function zonedLocalToIso(value: string, zone = BUSINESS_ZONE) {
   return zonedInstant(zone, year, month, day, hour, minute).toISOString();
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const MONTH = /^(\d{4})-(\d{2})$/;
+const inRange = (year: number, month: number) => year >= 2000 && year <= 2100 && month >= 1 && month <= 12;
+/** "YYYY-MM" of the month `shift` months after year-month, or null outside 2000 to 2100. */
+const monthKey = (year: number, month: number, shift = 0) => {
+  const at = new Date(Date.UTC(year, month - 1 + shift, 1));
+  return inRange(at.getUTCFullYear(), at.getUTCMonth() + 1) ? `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}` : null;
+};
+
+/** The week's first day in Egypt (CLDR weekInfo for EG): Saturday, as getUTCDay numbers it. */
+const WEEK_START = 6;
+
+/**
+ * The calendar's month from `?month=YYYY-MM`, or the current Cairo month when absent or not a month in 2000 to 2100:
+ * its instants (from inclusive, to exclusive) for timestamps, its first and last dates for date columns, its
+ * neighbours (null past the range) and the blank days before the 1st in a week that starts on Saturday.
+ */
+export function calendarMonth(value: Raw, now = new Date(), zone = BUSINESS_ZONE) {
+  const match = MONTH.exec(one(value));
+  const asked = match ? { year: Number(match[1]), month: Number(match[2]) } : null;
+  const { year, month } = asked && inRange(asked.year, asked.month) ? asked : zoneDate(now, zone);
+  const key = `${year}-${pad(month)}`;
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    key,
+    days,
+    from: zonedInstant(zone, year, month, 1).toISOString(),
+    to: zonedInstant(zone, year, month + 1, 1).toISOString(),
+    firstDate: `${key}-01`,
+    lastDate: `${key}-${pad(days)}`,
+    prev: monthKey(year, month, -1),
+    next: monthKey(year, month, 1),
+    lead: (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() - WEEK_START + 7) % 7,
+  };
+}
+
+/** The Cairo calendar date ("YYYY-MM-DD") an instant falls on; a plain date passes through unchanged. */
+export function zonedDay(at: string, zone = BUSINESS_ZONE) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(at)) return at;
+  const { year, month, day } = zoneDate(new Date(at), zone);
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** A plain "YYYY-MM-DD" date that exists, in 2000 to 2100, as its parts and its UTC day number; otherwise null. */
+function plainDate(value: Raw) {
+  const match = DATE.exec(one(value));
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const at = new Date(Date.UTC(year, month - 1, day));
+  if (year < 2000 || year > 2100 || at.getUTCMonth() !== month - 1 || at.getUTCDate() !== day) return null;
+  return { year, month, day, text: match[0], index: at.getTime() / 86_400_000 };
+}
+
+/** The longest custom period a sales page reads: one year, a leap year's 366 days included. */
+export const MAX_PERIOD_DAYS = 366;
+
+/**
+ * The sales period from `?from=YYYY-MM-DD&to=YYYY-MM-DD` (both Cairo dates, `to` included, at most MAX_PERIOD_DAYS
+ * days) or else from `?month=YYYY-MM` as calendarMonth reads it. `from` and `to` are the instants (to exclusive) for
+ * timestamp columns; `refused` says a custom period was asked for but was not valid, so the page can say why it shows
+ * the month instead.
+ */
+export function salesPeriod(query: { month?: Raw; from?: Raw; to?: Raw }, now = new Date(), zone = BUSINESS_ZONE) {
+  const first = plainDate(query.from);
+  const last = plainDate(query.to);
+  const asked = Boolean(one(query.from) || one(query.to));
+  if (first && last && last.index >= first.index && last.index - first.index < MAX_PERIOD_DAYS) {
+    return {
+      month: null,
+      firstDate: first.text,
+      lastDate: last.text,
+      from: zonedInstant(zone, first.year, first.month, first.day).toISOString(),
+      to: zonedInstant(zone, last.year, last.month, last.day + 1).toISOString(),
+      prev: null,
+      next: null,
+      refused: false,
+    };
+  }
+  const month = calendarMonth(query.month, now, zone);
+  return { month: month.key, firstDate: month.firstDate, lastDate: month.lastDate, from: month.from, to: month.to, prev: month.prev, next: month.next, refused: asked };
+}
+
 /** The task statuses a task may move to from each status (advance_task's own transitions). */
 export const TASK_MOVES: Readonly<Record<string, readonly string[]>> = {
   open: ["in_progress", "completed", "cancelled"],
@@ -160,6 +243,195 @@ export const CAMPAIGN_MOVES: Readonly<Record<string, readonly string[]>> = {
   paused: ["active", "ended"],
   ended: ["archived"],
 };
+/**
+ * The quotation moves advance_quotation accepts, by current status; accepted and cancelled have none. Each move needs
+ * the permission QUOTATION_MOVE_PERMISSION names, so the page offers only the moves the caller's keys allow, and the
+ * database decides.
+ */
+export const QUOTATION_MOVES: Readonly<Record<string, readonly string[]>> = {
+  draft: ["sent", "cancelled"],
+  sent: ["accepted", "rejected", "expired", "cancelled"],
+  rejected: ["draft"],
+  expired: ["draft"],
+};
+export const QUOTATION_MOVE_PERMISSION: Readonly<Record<string, string>> = {
+  "draft>sent": "SEND_QUOTATION",
+  "draft>cancelled": "CREATE_QUOTATION",
+  "sent>accepted": "ACCEPT_QUOTATION",
+  "sent>rejected": "ACCEPT_QUOTATION",
+  "sent>expired": "SEND_QUOTATION",
+  "sent>cancelled": "SEND_QUOTATION",
+  "rejected>draft": "CREATE_QUOTATION",
+  "expired>draft": "CREATE_QUOTATION",
+};
+export const QUOTATION_STATUSES = ["draft", "sent", "accepted", "rejected", "expired", "cancelled"] as const;
+export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
+export function quotationStatus(value: Raw): QuotationStatus | null {
+  const v = one(value);
+  return (QUOTATION_STATUSES as readonly string[]).includes(v) ? (v as QuotationStatus) : null;
+}
+/**
+ * The booking moves advance_booking accepts, by current status; completed and cancelled have none. Each move needs the
+ * permission BOOKING_MOVE_PERMISSION names, so the page offers only the moves the caller's keys allow; a cancel needs a
+ * reason, an issue while the customer owes needs one more permission, and the database decides.
+ */
+export const BOOKING_MOVES: Readonly<Record<string, readonly string[]>> = {
+  draft: ["pending_approval", "cancelled"],
+  pending_approval: ["confirmed", "cancelled"],
+  confirmed: ["in_progress", "cancelled"],
+  in_progress: ["issued", "completed", "cancelled"],
+  issued: ["completed", "void", "refunded", "reissue"],
+  reissue: ["issued"],
+  void: ["completed"],
+  refunded: ["completed"],
+};
+export const BOOKING_MOVE_PERMISSION: Readonly<Record<string, string>> = {
+  "draft>pending_approval": "CREATE_BOOKING",
+  "draft>cancelled": "CREATE_BOOKING",
+  "pending_approval>confirmed": "APPROVE_BOOKING",
+  "pending_approval>cancelled": "CREATE_BOOKING",
+  "confirmed>in_progress": "CREATE_BOOKING",
+  "confirmed>cancelled": "CANCEL_BOOKING",
+  "in_progress>issued": "ISSUE_BOOKING",
+  "in_progress>completed": "CREATE_BOOKING",
+  "in_progress>cancelled": "CANCEL_BOOKING",
+  "issued>completed": "CREATE_BOOKING",
+  "issued>void": "CANCEL_BOOKING",
+  "issued>refunded": "REFUND_BOOKING",
+  "issued>reissue": "REISSUE_BOOKING",
+  "reissue>issued": "ISSUE_BOOKING",
+  "void>completed": "CREATE_BOOKING",
+  "refunded>completed": "CREATE_BOOKING",
+};
+export const BOOKING_STATUSES = ["draft", "pending_approval", "confirmed", "in_progress", "issued", "reissue", "void", "refunded", "completed", "cancelled"] as const;
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+export function bookingStatus(value: Raw): BookingStatus | null {
+  const v = one(value);
+  return (BOOKING_STATUSES as readonly string[]).includes(v) ? (v as BookingStatus) : null;
+}
+/**
+ * The service desk's moves, as app.status_transitions lists them for advance_service_request, advance_complaint and
+ * advance_conversation, by current status. Every service request move needs RESOLVE_SERVICE_REQUEST and every complaint
+ * move RESOLVE_COMPLAINT; a conversation move needs the key CONVERSATION_MOVE_PERMISSION names. The page offers only the
+ * moves the caller's keys allow, and the database decides.
+ */
+export const SERVICE_REQUEST_MOVES: Readonly<Record<string, readonly string[]>> = {
+  requested: ["in_progress"],
+  in_progress: ["awaiting_customer", "awaiting_supplier", "resolved"],
+  awaiting_customer: ["in_progress"],
+  awaiting_supplier: ["in_progress"],
+  resolved: ["closed"],
+  closed: ["in_progress"],
+};
+export const SERVICE_REQUEST_STATUSES = ["requested", "in_progress", "awaiting_customer", "awaiting_supplier", "resolved", "closed"] as const;
+export type ServiceRequestStatus = (typeof SERVICE_REQUEST_STATUSES)[number];
+export function serviceRequestStatus(value: Raw): ServiceRequestStatus | null {
+  const v = one(value);
+  return (SERVICE_REQUEST_STATUSES as readonly string[]).includes(v) ? (v as ServiceRequestStatus) : null;
+}
+export const COMPLAINT_MOVES: Readonly<Record<string, readonly string[]>> = {
+  new: ["acknowledged"],
+  acknowledged: ["in_progress"],
+  in_progress: ["awaiting_customer", "awaiting_supplier", "resolved"],
+  awaiting_customer: ["in_progress"],
+  awaiting_supplier: ["in_progress"],
+  resolved: ["closed"],
+  closed: ["in_progress"],
+};
+export const COMPLAINT_STATUSES = ["new", "acknowledged", "in_progress", "awaiting_customer", "awaiting_supplier", "resolved", "closed"] as const;
+export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
+export function complaintStatus(value: Raw): ComplaintStatus | null {
+  const v = one(value);
+  return (COMPLAINT_STATUSES as readonly string[]).includes(v) ? (v as ComplaintStatus) : null;
+}
+export const CONVERSATION_MOVES: Readonly<Record<string, readonly string[]>> = {
+  open: ["assigned"],
+  assigned: ["pending_customer", "pending_internal", "escalated", "closed"],
+  pending_customer: ["assigned", "closed"],
+  pending_internal: ["assigned"],
+  escalated: ["assigned", "closed"],
+  closed: ["open"],
+};
+export const CONVERSATION_MOVE_PERMISSION: Readonly<Record<string, string>> = {
+  "open>assigned": "SEND_MESSAGE",
+  "assigned>pending_customer": "SEND_MESSAGE",
+  "assigned>pending_internal": "SEND_MESSAGE",
+  "assigned>escalated": "ESCALATE_CONVERSATION",
+  "assigned>closed": "CLOSE_CONVERSATION",
+  "pending_customer>assigned": "SEND_MESSAGE",
+  "pending_customer>closed": "CLOSE_CONVERSATION",
+  "pending_internal>assigned": "SEND_MESSAGE",
+  "escalated>assigned": "ESCALATE_CONVERSATION",
+  "escalated>closed": "CLOSE_CONVERSATION",
+  "closed>open": "CLOSE_CONVERSATION",
+};
+export const CONVERSATION_STATUSES = ["open", "assigned", "pending_customer", "pending_internal", "escalated", "closed"] as const;
+export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
+export function conversationStatus(value: Raw): ConversationStatus | null {
+  const v = one(value);
+  return (CONVERSATION_STATUSES as readonly string[]).includes(v) ? (v as ConversationStatus) : null;
+}
+/** The invoice statuses (the invoice_status_code catalog); issue_invoice moves draft to issued, void_invoice any to voided. */
+export const INVOICE_STATUSES = ["draft", "issued", "partially_paid", "overdue", "paid", "voided"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+export function invoiceStatus(value: Raw): InvoiceStatus | null {
+  const v = one(value);
+  return (INVOICE_STATUSES as readonly string[]).includes(v) ? (v as InvoiceStatus) : null;
+}
+/** The statuses record_payment accepts a payment on. */
+export const PAYABLE_INVOICE_STATUSES: readonly string[] = ["issued", "partially_paid", "overdue"];
+/** A refund's moves, as advance_refund lists them; every move needs RECORD_REFUND and the database decides. */
+export const REFUND_MOVES: Readonly<Record<string, readonly string[]>> = {
+  requested: ["approved", "rejected", "cancelled"],
+  approved: ["processing", "completed", "cancelled"],
+  processing: ["completed", "cancelled"],
+};
+export const REFUND_STATUSES = ["requested", "approved", "processing", "completed", "rejected", "cancelled"] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
+export function refundStatus(value: Raw): RefundStatus | null {
+  const v = one(value);
+  return (REFUND_STATUSES as readonly string[]).includes(v) ? (v as RefundStatus) : null;
+}
+/** The directions a message on a conversation is written in (the message_direction catalog). */
+export const MESSAGE_DIRECTIONS = ["outbound", "inbound", "internal"] as const;
+/** The supplier kinds the supplier list filters by (the supplier_type catalog); create_supplier refuses any other. */
+export const SUPPLIER_TYPES = ["airline", "hotel", "embassy", "visa_provider", "travel_company", "freelancer", "internal_department", "general_supplier"] as const;
+export type SupplierType = (typeof SUPPLIER_TYPES)[number];
+export function supplierType(value: Raw): SupplierType | null {
+  const v = one(value);
+  return (SUPPLIER_TYPES as readonly string[]).includes(v) ? (v as SupplierType) : null;
+}
+/** The documents list: all active documents, or those expiring (or already expired) within 30, 60 or 90 days. */
+export const DOCUMENT_VIEWS = ["all", "30", "60", "90"] as const;
+export type DocumentView = (typeof DOCUMENT_VIEWS)[number];
+export function documentView(value: Raw): DocumentView {
+  const v = one(value);
+  return (DOCUMENT_VIEWS as readonly string[]).includes(v) ? (v as DocumentView) : "all";
+}
+/** The records the upload form attaches a document to (a subset of upload_document's targets). */
+export const DOCUMENT_TARGETS = ["booking", "booking_item", "passenger", "supplier"] as const;
+export type DocumentTarget = (typeof DOCUMENT_TARGETS)[number];
+export function documentTarget(value: Raw): DocumentTarget | null {
+  const v = one(value);
+  return (DOCUMENT_TARGETS as readonly string[]).includes(v) ? (v as DocumentTarget) : null;
+}
+/**
+ * The document types each target takes, mirroring upload_document's placement rules (a passport only on a traveller;
+ * a ticket, visa or hotel voucher only on a booking line). The database still refuses any other pairing.
+ */
+export const TYPES_BY_TARGET: Readonly<Record<DocumentTarget, readonly string[]>> = {
+  booking: ["contract", "quotation", "invoice", "receipt", "other"],
+  booking_item: ["ticket", "visa", "hotel_voucher", "other"],
+  passenger: ["passport", "national_id", "medical_certificate", "photo", "other"],
+  supplier: ["contract", "invoice", "receipt", "other"],
+};
+/** The item moves advance_booking_item accepts (UPDATE_BOOKING_ITEM_STATUS); a cancel needs a reason code. */
+export const BOOKING_ITEM_MOVES: Readonly<Record<string, readonly string[]>> = {
+  draft: ["pending", "completed", "cancelled"],
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["in_progress", "completed", "cancelled", "no_show"],
+  in_progress: ["completed", "cancelled", "no_show"],
+};
 /** The ad conversions a person records from a lead; bookings, payments and tickets will record their own. */
 export const CONVERSION_TYPES = ["qualified_phone_call", "qualified_lead"] as const;
 
@@ -173,6 +445,11 @@ export type TaskView = (typeof TASK_VIEWS)[number];
 export function taskView(value: Raw): TaskView {
   const v = one(value);
   return (TASK_VIEWS as readonly string[]).includes(v) ? (v as TaskView) : "mine";
+}
+
+/** The notifications inbox view: every notification, or the unread ones only. */
+export function notificationView(value: Raw): "all" | "unread" {
+  return one(value) === "unread" ? "unread" : "all";
 }
 
 export const TASK_GROUPS = ["overdue", "today", "tomorrow", "week", "later", "none"] as const;
@@ -189,4 +466,36 @@ export function taskGroup(due: string | null, status: string, now: Date, zone = 
   if (at < dayStart(now, 2, zone).getTime()) return "tomorrow";
   if (at < dayStart(now, 7, zone).getTime()) return "week";
   return "later";
+}
+
+/**
+ * The orders each list offers, the first being its default; any other value in the address bar reads as the default.
+ * crm.ts maps each to a column order with a unique tiebreak, so pages never repeat or skip a row.
+ */
+export const SORTS = {
+  customers: ["name", "recent", "newest"],
+  leads: ["follow_up", "newest", "value"],
+  quotations: ["newest", "value", "valid_until"],
+  bookings: ["newest", "travel"],
+  suppliers: ["name", "newest"],
+  service_requests: ["newest", "updated"],
+  complaints: ["newest", "updated"],
+  conversations: ["updated", "newest"],
+  invoices: ["newest", "due", "amount"],
+  refunds: ["newest", "updated"],
+  supplier_payments: ["newest", "amount"],
+} as const;
+export type SortedList = keyof typeof SORTS;
+export type SortOf<L extends SortedList> = (typeof SORTS)[L][number];
+export function sortOf<L extends SortedList>(list: L, value: Raw): SortOf<L> {
+  const v = one(value);
+  const allowed: readonly string[] = SORTS[list];
+  return (allowed.includes(v) ? v : allowed[0]) as SortOf<L>;
+}
+/** A sort for a link's query: the default is left out, so it never shows in the address bar. */
+export const sortQuery = <L extends SortedList>(list: L, sort: SortOf<L>) => (sort === SORTS[list][0] ? undefined : sort);
+
+/** A link's query without its empty values, so a default filter never shows in the address bar. */
+export function compactQuery(query: Record<string, string | undefined>) {
+  return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => Boolean(entry[1])));
 }

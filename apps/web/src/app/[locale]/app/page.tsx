@@ -1,12 +1,14 @@
-import { Building, CalendarCheck, CreditCard, FileText, Megaphone, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Building, CalendarCheck, CreditCard, FileText, LayoutDashboard, Megaphone, Users, Wallet, type LucideIcon } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
-import { Busy } from "@/components/crm/busy";
+import { DashboardCharts } from "@/components/app/dashboard-charts";
 import { KpiCards } from "@/components/app/kpi-cards";
+import { AccentIcon, Page, PageHeader } from "@/components/app/page";
+import { Busy } from "@/components/crm/busy";
 import { ClaimForm } from "@/components/crm/write-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { getWorkspaceKpis } from "@/lib/crm";
+import { getBookingCharts, getWorkspaceKpis } from "@/lib/crm";
 import { getMemberships, getModules, getStaff, type Module, requireStaff } from "@/lib/dal";
 
 const ICONS: Record<Module, LucideIcon> = {
@@ -31,15 +33,15 @@ export default function AppPage({ params }: PageProps<"/[locale]/app">) {
 
 function AppSkeleton() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 md:px-6">
+    <Page accent="workspace">
       <Busy className="h-64" />
-    </main>
+    </Page>
   );
 }
 
 async function Workspace({ locale }: { locale: string }) {
   await requireStaff(locale);
-  const [staff, modules, memberships, t, tm, tn, tk, format] = await Promise.all([
+  const [staff, modules, memberships, t, tm, tn, tk, tc, crm, format] = await Promise.all([
     getStaff(),
     getModules(),
     getMemberships(),
@@ -47,14 +49,19 @@ async function Workspace({ locale }: { locale: string }) {
     getTranslations({ locale, namespace: "Modules" }),
     getTranslations({ locale, namespace: "Nav" }),
     getTranslations({ locale, namespace: "Kpi" }),
+    getTranslations({ locale, namespace: "Charts" }),
+    getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),
   ]);
-  // The figures read leads and sales, so only a staff member with the CRM module asks for them.
-  const kpis = staff && modules.some((m) => m.module === "CRM") ? await getWorkspaceKpis() : null;
+  // The figures read leads and sales, so only a staff member with the CRM module asks for them; the booking charts read
+  // bookings, so only one with the Booking module.
+  const has = (module: Module) => staff !== null && modules.some((m) => m.module === module);
+  const [kpis, bookings] = await Promise.all([has("CRM") ? getWorkspaceKpis() : null, has("Booking") ? getBookingCharts() : null]);
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{staff ? t("greeting", { name: staff.full_name }) : t("title")}</h1>
+    <Page accent="workspace">
+      <PageHeader icon={LayoutDashboard} title={staff ? t("greeting", { name: staff.full_name }) : t("title")} />
       {kpis ? <KpiCards kpis={kpis} t={tk} format={format} /> : null}
+      <DashboardCharts kpis={kpis} bookings={bookings} t={tc} crm={crm} format={format} />
       {!staff ? (
         <section className="flex flex-col gap-3">
           <p role="status">{t("noMembership")}</p>
@@ -62,7 +69,7 @@ async function Workspace({ locale }: { locale: string }) {
         </section>
       ) : (
         <section aria-labelledby="modules-heading" className="flex flex-col gap-3">
-          <h2 id="modules-heading" className="text-base font-medium">
+          <h2 id="modules-heading" className="text-base font-semibold">
             {t("modules")}
           </h2>
           {modules.length === 0 ? (
@@ -74,12 +81,14 @@ async function Workspace({ locale }: { locale: string }) {
                 return (
                   <li key={module} data-module={module}>
                     <Card className="h-full">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <Icon aria-hidden className="size-4 text-muted-foreground" />
-                          <h3>{tm(module)}</h3>
-                        </CardTitle>
-                        <CardDescription>{t("permissions", { count })}</CardDescription>
+                      <CardHeader className="flex items-center gap-3">
+                        <AccentIcon icon={Icon} className="size-9 rounded-lg" />
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <CardTitle>
+                            <h3>{tm(module)}</h3>
+                          </CardTitle>
+                          <CardDescription>{t("permissions", { count })}</CardDescription>
+                        </div>
                       </CardHeader>
                       {module === "CRM" ? (
                         <CardContent className="flex gap-4 text-sm">
@@ -101,12 +110,12 @@ async function Workspace({ locale }: { locale: string }) {
       )}
       {memberships.length > 1 ? (
         <section aria-labelledby="memberships-heading" className="flex flex-col gap-3">
-          <h2 id="memberships-heading" className="text-base font-medium">
+          <h2 id="memberships-heading" className="text-base font-semibold">
             {t("memberships")}
           </h2>
           <ul className="flex flex-col gap-2">
             {memberships.map((m) => (
-              <li key={m.membership_id} className="flex justify-between rounded-md border bg-background px-3 py-2 text-sm">
+              <li key={m.membership_id} className="flex justify-between rounded-xl border bg-background px-4 py-3 text-sm shadow-xs">
                 <span>{m.tenant_name}</span>
                 <span className="text-muted-foreground">{m.is_active ? t("active") : t("inactive")}</span>
               </li>
@@ -114,6 +123,6 @@ async function Workspace({ locale }: { locale: string }) {
           </ul>
         </section>
       ) : null}
-    </main>
+    </Page>
   );
 }

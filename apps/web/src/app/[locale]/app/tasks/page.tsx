@@ -1,6 +1,9 @@
+import { ListTodo } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Disclosure } from "@/components/app/disclosure";
+import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { TaskList } from "@/components/crm/task-list";
@@ -15,12 +18,12 @@ export default function TasksPage({ params, searchParams }: PageProps<"/[locale]
   setRequestLocale(locale);
   const t = useTranslations("Crm");
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 md:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("tasks.title")}</h1>
+    <Page accent="tasks">
+      <PageHeader icon={ListTodo} title={t("tasks.title")} />
       <Suspense fallback={<Busy />}>
         <Tasks locale={locale} searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -43,27 +46,29 @@ async function Tasks({ locale, searchParams }: { locale: string; searchParams: P
             key={v}
             href={v === "mine" ? "/app/tasks" : `/app/tasks?view=${v}`}
             aria-current={v === view ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-mod aria-[current=page]:font-medium aria-[current=page]:text-foreground"
           >
             {t(`tasks.views.${v}`)}
           </Link>
         ))}
       </nav>
       {options.mayCreate && view !== "done" ? (
-        <details className="group rounded-lg border bg-muted/30 p-3">
-          <summary className="cursor-pointer text-sm font-medium">{t("tasks.new")}</summary>
-          <div className="mt-3">
-            <TaskForm key={taskKey} idempotencyKey={taskKey} back={back} options={options} />
-          </div>
-        </details>
+        <Disclosure title={t("tasks.new")}>
+          <TaskForm key={taskKey} idempotencyKey={taskKey} back={back} options={options} />
+        </Disclosure>
       ) : null}
-      <p role="status" className="text-sm text-muted-foreground">
-        {total > rows.length ? t("tasks.shown", { shown: rows.length, total }) : t("tasks.count", { count: rows.length })}
-      </p>
       {rows.length ? (
-        groups.map((g) => <Group key={g.key} id={`group-${g.key}`} title={t(`tasks.group.${g.key}`)} rows={g.rows} names={names} t={t} format={format} back={back} options={options} />)
+        <>
+          {/* The count only above rows: an empty list says so once, in the empty state. */}
+          <p role="status" className="text-sm text-muted-foreground">
+            {total > rows.length ? t("tasks.shown", { shown: rows.length, total }) : t("tasks.count", { count: rows.length })}
+          </p>
+          {groups.map((g) => (
+            <Group key={g.key} id={`group-${g.key}`} title={t(`tasks.group.${g.key}`)} rows={g.rows} names={names} t={t} format={format} back={back} options={options} />
+          ))}
+        </>
       ) : (
-        <Empty>{t(`tasks.empty.${view}`)}</Empty>
+        <Empty icon={ListTodo}>{t(`tasks.empty.${view}`)}</Empty>
       )}
     </>
   );

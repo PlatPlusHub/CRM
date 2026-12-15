@@ -1,7 +1,9 @@
-import { PhoneIncoming } from "lucide-react";
+import { Megaphone, PhoneIncoming } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Disclosure } from "@/components/app/disclosure";
+import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Ltr, money, Section, When } from "@/components/crm/display";
 import { Badge } from "@/components/ui/badge";
@@ -22,23 +24,24 @@ export default function MarketingPage({ params }: PageProps<"/[locale]/app/marke
   setRequestLocale(locale);
   const t = useTranslations("Marketing");
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("intro")}</p>
-        </div>
-        <Button asChild variant="outline">
-          <Link href="/app/leads/new?source=call">
-            <PhoneIncoming aria-hidden />
-            {t("logCall")}
-          </Link>
-        </Button>
-      </div>
-      <Suspense fallback={<Busy className="h-64 rounded-lg border bg-background" />}>
+    <Page accent="marketing">
+      <PageHeader
+        icon={Megaphone}
+        title={t("title")}
+        description={t("intro")}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/app/leads/new?source=call">
+              <PhoneIncoming aria-hidden />
+              {t("logCall")}
+            </Link>
+          </Button>
+        }
+      />
+      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
         <Marketing locale={locale} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -52,20 +55,18 @@ async function Marketing({ locale }: { locale: string }) {
     <>
       <Section id="campaigns" title={t("campaigns")}>
         {options.mayManage && options.platforms.length ? (
-          <details className="group rounded-lg border bg-muted/30 p-3" open={campaigns.length === 0}>
-            <summary className="cursor-pointer text-sm font-medium">{t("new")}</summary>
-            <div className="mt-3">
-              <CampaignForm key={now.toISOString()} since={now.toISOString()} platforms={options.platforms} />
-            </div>
-          </details>
+          <Disclosure title={t("new")} open={campaigns.length === 0}>
+            <CampaignForm key={now.toISOString()} since={now.toISOString()} platforms={options.platforms} />
+          </Disclosure>
         ) : null}
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("count", { count: campaigns.length })}
-        </p>
         {campaigns.length === 0 ? (
-          <Empty>{t("empty")}</Empty>
+          <Empty icon={Megaphone}>{t("empty")}</Empty>
         ) : (
-          <ul aria-label={t("campaigns")} className="flex flex-col rounded-lg border bg-background">
+          <>
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("count", { count: campaigns.length })}
+          </p>
+          <ul aria-label={t("campaigns")} className="flex flex-col rounded-xl border bg-background shadow-xs">
             {campaigns.map((c) => (
               <li key={c.id} data-testid="campaign" className="flex flex-col gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -87,6 +88,7 @@ async function Marketing({ locale }: { locale: string }) {
               </li>
             ))}
           </ul>
+          </>
         )}
       </Section>
 
@@ -94,12 +96,12 @@ async function Marketing({ locale }: { locale: string }) {
         {conversions.length === 0 ? (
           <Empty>{t("conversionsEmpty")}</Empty>
         ) : (
-          <ul aria-label={t("conversions")} className="flex flex-col rounded-lg border bg-background">
+          <ul aria-label={t("conversions")} className="flex flex-col rounded-xl border bg-background shadow-xs">
             {conversions.map((c) => (
               <li key={c.id} data-testid="conversion" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b px-4 py-3 text-sm last:border-b-0">
                 <span className="font-medium">{codeLabel(t, "conversionType", c.conversion_event_type_code)}</span>
                 {c.lead ? (
-                  <Link href={`/app/leads/${c.lead_id}`} className="text-primary underline-offset-4 hover:underline">
+                  <Link href={`/app/leads/${c.lead_id}`} className="font-medium underline-offset-4 hover:text-mod hover:underline">
                     {c.lead.title}
                   </Link>
                 ) : null}

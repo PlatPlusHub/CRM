@@ -78,6 +78,26 @@ export async function expectAccessible(page: Page) {
   expect(result.violations).toEqual([]);
 }
 
+/**
+ * A section's menu link as the viewport shows it: the side menu or a bottom tab, or, on a phone with more sections than
+ * tabs, the link in the More sheet, which this opens. A click on a sheet link closes the sheet; to only read the link,
+ * call closeNav after.
+ */
+export async function navLink(page: Page, name: string) {
+  const visible = page.getByRole("link", { name, exact: true }).filter({ visible: true });
+  const more = page.getByTestId("nav-more").filter({ visible: true });
+  await expect(visible.or(more).first()).toBeVisible();
+  if (await visible.count()) return visible.first();
+  await more.click();
+  return page.getByRole("dialog").getByRole("link", { name, exact: true });
+}
+
+/** Closes the More sheet if navLink opened it. */
+export async function closeNav(page: Page) {
+  if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
 /** The local stack's API address and publishable key, as npm run env:local wrote them. */
 export function localEnv() {
   const text = readFileSync(join(__dirname, "..", ".env.local"), "utf8");

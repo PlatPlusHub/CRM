@@ -3,7 +3,7 @@ import { expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
 import { as, capture, count, leadBody, SINAI, sql, tokenOf, unique, writeError } from "./staff";
-import { api, expectAccessible, freshCode, signIn } from "./support";
+import { api, expectAccessible, freshCode, navLink, signIn } from "./support";
 
 // FE-4c: the Google Ads call-quality loop on the local stack. The marketer is the third company's CEO (one account per
 // project, used by this test only), the one role besides owner that holds VIEW_MARKETING_DASHBOARD and
@@ -37,7 +37,7 @@ test("a marketer adds a campaign, runs it, logs an ad call and records its quali
   await page.getByRole("button", { name: en.Mfa.confirm }).click();
   await expect(page).toHaveURL(/\/en\/app$/);
 
-  await page.getByRole("link", { name: en.Nav.marketing }).first().click();
+  await (await navLink(page, en.Nav.marketing)).click();
   await expect(page).toHaveURL(/\/en\/app\/marketing$/);
   await expect(page.getByRole("heading", { level: 1, name: M.title })).toBeVisible();
   await expectAccessible(page);
@@ -75,7 +75,11 @@ test("a marketer adds a campaign, runs it, logs an ad call and records its quali
 
   // Log a call: an ad call needs the caller's phone, in the browser and again on the server.
   await page.getByRole("link", { name: M.logCall }).click();
+  // G22: a call starts from the customer; an ad caller is new, so the call is logged without one, still as a call.
   await expect(page).toHaveURL(/\/en\/app\/leads\/new\?source=call$/);
+  await expect(page.getByRole("heading", { level: 1, name: M.logCall })).toBeVisible();
+  await page.getByRole("link", { name: W.withoutCustomer }).click();
+  await expect(page).toHaveURL(/\/en\/app\/leads\/new\?source=call&customer=none$/);
   await expect(page.getByRole("heading", { level: 1, name: M.logCall })).toBeVisible();
   await expect(page.locator("#leadSource")).toHaveValue("google_ads_call");
   await expect(page.locator("#customerPhone")).toHaveAttribute("required", "");

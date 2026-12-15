@@ -2,7 +2,7 @@ import { expect, type Page, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
-import { expectAccessible, signIn } from "./support";
+import { closeNav, expectAccessible, navLink, signIn } from "./support";
 
 // FE-4: the app shell's language switch and the user's own settings.
 const email = (who: "employee" | "leaver") => accountEmail(test.info().project.name, who);
@@ -40,9 +40,11 @@ test("the header switch keeps the page and its query", async ({ page }) => {
 
 test("settings show the user's own profile and switch language", async ({ page }) => {
   await as(page, "employee");
-  await page.getByRole("link", { name: en.Nav.settings }).click();
+  // On a phone, Settings sits under More; the sheet marks it current.
+  await (await navLink(page, en.Nav.settings)).click();
   await expect(page).toHaveURL(/\/en\/app\/settings$/);
-  await expect(page.getByRole("link", { name: en.Nav.settings })).toHaveAttribute("aria-current", "page");
+  await expect(await navLink(page, en.Nav.settings)).toHaveAttribute("aria-current", "page");
+  await closeNav(page);
   await expect(shown(page, "settings-profile")).toContainText(email("employee"));
   await expect(shown(page, "settings-profile")).toContainText("Nile Travel");
   await expect(shown(page, "settings-roles")).toHaveText(en.Settings.role.employee);
@@ -82,12 +84,13 @@ test("the workspace shows the four figures the user's access counts", async ({ p
   await expectNoOverflow(page);
 });
 
-test("the theme switch turns dark mode on and keeps it after a reload", async ({ page }) => {
+test("the theme picker turns dark mode on and keeps it after a reload", async ({ page }) => {
   await as(page, "employee");
   const html = page.locator("html");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(html).not.toHaveClass(/\bdark\b/);
   await shown(page, "theme-toggle").click();
+  await shown(page, "theme-dark").click();
   await expect(html).toHaveClass(/\bdark\b/);
   await page.reload();
   await expect(html).toHaveClass(/\bdark\b/);
@@ -99,4 +102,27 @@ test("the theme switch turns dark mode on and keeps it after a reload", async ({
   await expect(html).not.toHaveClass(/\bdark\b/);
   await expect(shown(page, "appearance-light")).toHaveAttribute("aria-pressed", "true");
   await expectAccessible(page);
+});
+
+test("the theme picker offers dim and high contrast looks that stay readable", async ({ page }) => {
+  await as(page, "employee");
+  const html = page.locator("html");
+  await page.emulateMedia({ colorScheme: "light" });
+  await shown(page, "theme-toggle").click();
+  await expect(shown(page, "theme-system")).toHaveAttribute("aria-checked", "true");
+  await shown(page, "theme-dim").click();
+  await expect(html).toHaveClass(/\bdim\b/);
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await expectAccessible(page);
+
+  await shown(page, "theme-toggle").click();
+  await shown(page, "theme-contrast").click();
+  await expect(html).toHaveClass(/\bcontrast\b/);
+  await expect(html).not.toHaveClass(/\bdim\b/);
+  await expectAccessible(page);
+
+  await page.goto("/en/app/settings");
+  await expect(shown(page, "appearance-contrast")).toHaveAttribute("aria-pressed", "true");
+  await shown(page, "appearance-system").click();
+  await expect(html).not.toHaveClass(/\bcontrast\b/);
 });

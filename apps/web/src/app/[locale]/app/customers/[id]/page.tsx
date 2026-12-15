@@ -1,15 +1,19 @@
-import { ChevronLeft } from "lucide-react";
+import { Users } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
+import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
-import { codeLabel, Empty, Facts, type Formatter, type Labels, Ltr, money, PageTitle, Section, When } from "@/components/crm/display";
-import { LeadTable } from "@/components/crm/lead-table";
+import { codeLabel, Empty, Facts, type Formatter, type Labels, Ltr, money, Section, When } from "@/components/crm/display";
+import { LeadList } from "@/components/crm/lead-list";
+import { RecordBookings } from "@/components/crm/booking-list";
+import { RecordDesk } from "@/components/crm/desk-list";
+import { RecordQuotations } from "@/components/crm/quotation-list";
 import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
 import { ConsentForm, ContactForm, MergeForm, NoteForm } from "@/components/crm/write-forms";
 import { Badge } from "@/components/ui/badge";
-import { Link, redirect } from "@/i18n/navigation";
+import { Link, permanentRedirect } from "@/i18n/navigation";
 import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget } from "@/lib/crm";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
@@ -19,11 +23,11 @@ import { getPermissionKeys, requireStaff } from "@/lib/dal";
  */
 export default function CustomerPage({ params }: PageProps<"/[locale]/app/customers/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
-      <Suspense fallback={<Busy className="h-64 rounded-lg border bg-background" />}>
+    <Page accent="customers">
+      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
         <Customer params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 
@@ -39,9 +43,13 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
     getFormatter({ locale }),
   ]);
   if (!data) {
-    // A merged customer is archived; its old links lead to the record that kept its history.
+    // A merged customer is archived for good (no merge is undone); its old links lead to the record that kept its
+    // history. Permanent on purpose: this redirect is streamed after the shell, where Next answers it twice, by a client
+    // navigation and by a refresh meta tag; a temporary one's tag waits a second and then reloads the page the client
+    // navigation already showed (found in FE-5: the reload cut an axe scan on the phone project), a permanent one's tag
+    // fires at once, so the page opens once.
     const target = await getMergeTarget(id);
-    if (target) redirect({ href: `/app/customers/${target}`, locale });
+    if (target) permanentRedirect({ href: `/app/customers/${target}`, locale });
     notFound();
   }
   const mayWrite = keys.has("CREATE_CUSTOMER");
@@ -57,20 +65,18 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
     : [];
   return (
     <>
-      <PageTitle
+      <PageHeader
+        icon={Users}
         title={customer.full_name}
-        meta={
+        description={
           <>
             <Badge variant="outline">{codeLabel(t, "customerType", customer.customer_type_code)}</Badge>
             {customer.primary_phone ? <Ltr>{customer.primary_phone}</Ltr> : null}
           </>
         }
       >
-        <Link href="/app/customers" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          {t("customers")}
-        </Link>
-      </PageTitle>
+        <BackLink href="/app/customers">{t("customers")}</BackLink>
+      </PageHeader>
 
       <Section id="details" title={t("details")}>
         <Facts
@@ -91,7 +97,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         {contacts.length === 0 ? (
           <Empty>{t("noContacts")}</Empty>
         ) : (
-          <ul className="flex flex-col rounded-lg border bg-background">
+          <ul className="flex flex-col rounded-xl border bg-background shadow-xs">
             {contacts.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <span className="flex min-w-0 flex-col">
@@ -112,7 +118,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
       </Section>
 
       <Section id="leads" title={t("leads")}>
-        {leads.length === 0 ? <Empty>{t("noCustomerLeads")}</Empty> : <LeadTable t={t} format={format} rows={leads} showCustomer={false} />}
+        {leads.length === 0 ? <Empty>{t("noCustomerLeads")}</Empty> : <LeadList t={t} format={format} rows={leads} showCustomer={false} />}
       </Section>
 
       <Section id="notes" title={t("notes")}>
@@ -121,7 +127,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         ) : (
           <ul className="flex flex-col gap-3">
             {notes.map((n) => (
-              <li key={n.id} data-testid="note" className="flex flex-col gap-2 rounded-lg border bg-background p-4 text-sm">
+              <li key={n.id} data-testid="note" className="flex flex-col gap-2 rounded-xl border bg-background shadow-xs p-4 text-sm">
                 <p className="whitespace-pre-line break-words">{n.note_text}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   {n.is_pinned ? <Badge variant="secondary">{t("pinned")}</Badge> : null}
@@ -140,7 +146,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         {consents.length === 0 ? (
           <Empty>{t("noConsents")}</Empty>
         ) : (
-          <ul className="flex flex-col rounded-lg border bg-background">
+          <ul className="flex flex-col rounded-xl border bg-background shadow-xs">
             {consents.map((c) => (
               <li key={`${c.purpose_code}:${c.channel_code}`} className="flex items-center justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <span>{codeLabel(t, "channel", c.channel_code)}</span>
@@ -161,10 +167,10 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
 
       {duplicates.length ? (
         <Section id="duplicates" title={t("merge.duplicates")}>
-          <ul aria-label={t("merge.duplicates")} className="flex flex-col rounded-lg border bg-background">
+          <ul aria-label={t("merge.duplicates")} className="flex flex-col rounded-xl border bg-background shadow-xs">
             {duplicates.map((d) => (
               <li key={d.customer_id} data-testid="duplicate" className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
-                <Link href={`/app/customers/${d.customer_id}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                <Link href={`/app/customers/${d.customer_id}`} className="font-medium underline-offset-4 hover:text-mod hover:underline">
                   {d.full_name}
                 </Link>
                 <span className="text-xs text-muted-foreground">
@@ -177,7 +183,12 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         </Section>
       ) : null}
 
+      <RecordQuotations locale={locale} format={format} type="customer" id={customer.id} customerId={customer.id} />
+      <RecordBookings locale={locale} format={format} type="customer" id={customer.id} newQuery={{ customer: customer.id }} />
       <RecordTasks t={t} format={format} type="customer" id={customer.id} />
+      <RecordDesk locale={locale} format={format} kind="service_requests" customerId={customer.id} />
+      <RecordDesk locale={locale} format={format} kind="complaints" customerId={customer.id} />
+      <RecordDesk locale={locale} format={format} kind="conversations" customerId={customer.id} />
 
       <Section id="timeline" title={t("timeline")}>
         <Timeline t={t} format={format} events={timeline} actors={actors} />
