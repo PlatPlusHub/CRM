@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -29805,6 +29805,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-15 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-362 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the order "The test app's UI release to CRM main" (owner-2026-12-08-order-spec356-s9-g7-g23-g24-release-review.txt, SHA-256 D1EEF4B8ECFF02A15A0AF84917E340EB86AC7A43CFE5A3ACEA73727240935D22), then the order to continue the whole frontend roadmap (SHA-256 38444F01A789CB167A50EE8D3B0570846A1FE2FE97D1D61968386F673198C546), the frontend delegation (SHA-256 4E02A40455F1493E6F410B7A6D1401A55153731DA3C42D04442FF4217F99F70F), the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); design decisions DECISION-SPEC-362.md (SHA-256 6E4B8FBA9688DCA64D12D2651D733B8E0ED8A0CDD5A78AA9ECAC69FB3C69BBBB). Amended under the owner live repair A word (owner-2026-12-15-spec362-repair-A.txt, SHA-256 8BC5CBE3F3D1F3E5FFD21C4A73468E3288813EB1DE6654E86FC9C178851A0ED2): the first allocation carried four literal U+FEFF characters quoted from three source files, so the five unpublished local commits are kept on ref backup/spec362-feff-c0ce3bf and rebuilt from 8b7d869; only those literals became the escaped form (addendum items 13-15, SHA-256 7C5256393108412CD8F6B351D120FF2753449A93027260D14E1F2577765514BF). Exact Draft SHA-256 79713C60964D2CC171380DB3E2487D4874EA7B06FBE8A84F127CD534C8CC480B, Git blob 0dec9aa90838c36b2812b1b6d1c143d3c403c15c, CRM baseline 8b7d869 (SPEC-361 Complete and released). Releases the CRM screens: 164 changed or new files and one deleted file, 164 paths under apps/web and .github/workflows/web-ci.yml, which also starts storage-api; three new MIT packages; no migration, grant, policy, key, hosting or deployment change. On target tree 83de90ac, all local: 192 unit and 238 end-to-end tests (proto362-checks.log SHA-256 AC585AC196D5557784EF3F1B4C40AA14BEF91E28644A0DC8D9AC6FED848E4E34), account security 26 of 26 and 30 of 30 (proto362-account-security.log SHA-256 670B86745EC1234CA4240C0FA512BEAAB263702311EE3B1B8FCC759D8E0D3EE3), consistency CLEAN; native isolated Approve ee63961, implement 4b572a4 with 165 blobs verified, criterion checks 176 with 0 failed (sandbox-criteria.log SHA-256 7698E7161CC47452D807384C6E1CAE347A14BBF0A4F848ABBD3876D5D865F636), range gate READY on 4b572a4 (range-gate-new.log SHA-256 7BDACE2D076692C1633DFE2611FF3E164B42B912A1A932BD370F38CC4F1BCC29). Gate 1 only; no Gate 2 in this contract. Immediately before allocation the hash, the Draft blob 0dec9aa90838c36b2812b1b6d1c143d3c403c15c, all 58 source anchors, the baseline HEAD 8b7d869171dca5216843de508f37b28e37657aa3 against refreshed origin/main 8b7d869171dca5216843de508f37b28e37657aa3 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 6f6a66b. No implementation performed before this transition.
 
 ## Review Gate
 
