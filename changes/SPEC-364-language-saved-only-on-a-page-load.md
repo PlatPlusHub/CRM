@@ -3,8 +3,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -409,29 +409,29 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 
 ## Acceptance Criteria
 
-- [ ] Accepted content: the branch view tests, whose seller now creates its own Sinai customer. `check: blob apps/web/e2e/branches.spec.ts 188a7c8e92b572f699cbf6ad3c3fef19358be10b`
-- [ ] Accepted content: the dashboard chart tests, which open each figure until it shows. `check: blob apps/web/e2e/dashboard-charts.spec.ts f44014d4b38e929830f8b31b6c29c57a833e1e30`
-- [ ] Accepted content: the shell and language tests, with the proof that only a page load saves the language. `check: blob apps/web/e2e/shell.spec.ts bbdcc8a82ae1ac9055f9dd434e69e8e31bea2eae`
-- [ ] Accepted content: the end-to-end helpers, whose menu link waits for any open dialog to close. `check: blob apps/web/e2e/support.ts 7e67eaf378c38688c821b54d168b1a37dcdb3d57`
-- [ ] Accepted content: the account settings screen. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 2ca671dbec5cb34862733cd2dc5a59bc9a16ae34`
-- [ ] Accepted content: the command menu, whose language command loads the page. `check: blob apps/web/src/components/app/command-menu.tsx 71405e4a4c34dd267b1691d5262776808626542a`
-- [ ] Accepted content: the language switch, a plain link that loads the page. `check: blob apps/web/src/components/app/locale-switch.tsx 0c5c5a2a05b416da3355ed7bd767f780f2496461`
-- [ ] Accepted content: the request proxy, which saves the language only on a page load. `check: blob apps/web/src/proxy.ts b42eba6af0c98f58a5b3b96792c882482687a70b`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The root package manifest is unchanged. `check: same package.json @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @0f4115c601a7282de521899462057eed045d17d4`
-- [ ] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 270 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] Accepted content: the branch view tests, whose seller now creates its own Sinai customer. `check: blob apps/web/e2e/branches.spec.ts 188a7c8e92b572f699cbf6ad3c3fef19358be10b`
+- [x] Accepted content: the dashboard chart tests, which open each figure until it shows. `check: blob apps/web/e2e/dashboard-charts.spec.ts f44014d4b38e929830f8b31b6c29c57a833e1e30`
+- [x] Accepted content: the shell and language tests, with the proof that only a page load saves the language. `check: blob apps/web/e2e/shell.spec.ts bbdcc8a82ae1ac9055f9dd434e69e8e31bea2eae`
+- [x] Accepted content: the end-to-end helpers, whose menu link waits for any open dialog to close. `check: blob apps/web/e2e/support.ts 7e67eaf378c38688c821b54d168b1a37dcdb3d57`
+- [x] Accepted content: the account settings screen. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 2ca671dbec5cb34862733cd2dc5a59bc9a16ae34`
+- [x] Accepted content: the command menu, whose language command loads the page. `check: blob apps/web/src/components/app/command-menu.tsx 71405e4a4c34dd267b1691d5262776808626542a`
+- [x] Accepted content: the language switch, a plain link that loads the page. `check: blob apps/web/src/components/app/locale-switch.tsx 0c5c5a2a05b416da3355ed7bd767f780f2496461`
+- [x] Accepted content: the request proxy, which saves the language only on a page load. `check: blob apps/web/src/proxy.ts b42eba6af0c98f58a5b3b96792c882482687a70b`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The root package manifest is unchanged. `check: same package.json @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @0f4115c601a7282de521899462057eed045d17d4`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @0f4115c601a7282de521899462057eed045d17d4`
+- [x] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 270 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -467,12 +467,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 44FFD23A8A9236F14E6C5F492322A8D2E9BE3E38D2711F6DBBE29196D09DAAA7, allocated blob 122c08a61e9f9f6325c66f4d427208e08e87a0a9, the 8 literal outputs (each Git blob equal to the Draft's), the 14 unchanged files and the declared scope verified; the five guards and the apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 6 containers (web-ci.yml exclusions), ports 553xx). This original root owns fresh receipt dbdcda097b2727e5208d8b46b0d4af717d8cb2012bac18f441c5df6565101abf, finishHead 477f33de92a81f20da09bfc66a2fd2e47ef2cef6, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt dbdcda097b2727e5208d8b46b0d4af717d8cb2012bac18f441c5df6565101abf and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
