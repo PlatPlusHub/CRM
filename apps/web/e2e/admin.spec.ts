@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
-import { as, SINAI, sql, tokenOf, unique, userId, writeError } from "./staff";
+import { as, SINAI, sql, tokenOf, unfold, unique, userId, writeError } from "./staff";
 import { api, closeNav, expectAccessible, freshCode, navLink, signIn } from "./support";
 
 // FE-9 (S6): the company admin. The admin is a Sinai CEO (MANAGE_USERS, MANAGE_BRANCHES, MANAGE_DEPARTMENTS,
@@ -116,6 +116,21 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
   ).toBe(`${SINAI.branch}:${SINAI.sales}:true:true`);
   await expectAccessible(page);
 
+  // Their name and phone, corrected; an empty phone keeps the one on record.
+  const edit = await unfold(page, A.editMember);
+  const renamed = unique("Salma Fouad Amin");
+  await edit.locator("#fullName").fill(renamed);
+  await edit.locator("#phone").fill("");
+  await edit.getByRole("button", { name: A.saveChanges, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
+  expect(sql(`select full_name || ':' || phone from public.users where id = '${memberId}'`)).toBe(`${renamed}:+201001234567`);
+
+  // Ending the placement keeps it on record, ended, with nothing left to end.
+  await placement.getByRole("button", { name: A.revoke, exact: true }).click();
+  await expect(placement).toHaveAttribute("data-open", "false");
+  await expect(placement.getByRole("button")).toHaveCount(0);
+  expect(sql(`select count(*) from public.user_branch_assignments where user_id = '${memberId}' and ends_at is not null`)).toBe("1");
+
   // Ending the role keeps it on record, ended, and its keys stop being effective.
   const label = A.revokeLabel.replace("{role}", en.Settings.role.employee);
   await page.getByRole("form", { name: label }).getByRole("button", { name: A.revoke, exact: true }).click();
@@ -172,6 +187,39 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
     `${departmentName}:sales:true:${tenant}`,
   );
 
+  // Both corrected in place: the department's name and type, then the branch's phone, its empty address kept.
+  const newDepartment = unique("Dive visas");
+  const departmentEdit = await unfold(page, A.editNamed.replace("{name}", departmentName), card);
+  await expectAccessible(page);
+  await departmentEdit.getByLabel(A.departmentName).fill(newDepartment);
+  await departmentEdit.getByLabel(A.departmentType).selectOption("visa");
+  await departmentEdit.getByRole("button", { name: A.saveChanges, exact: true }).click();
+  await expect(card.getByTestId("department-row")).toContainText(newDepartment);
+  expect(sql(`select name || ':' || department_type_code from public.departments where branch_id = '${branchId}'`)).toBe(`${newDepartment}:visa`);
+  const branchEdit = await unfold(page, A.editNamed.replace("{name}", branchName), card);
+  await branchEdit.getByLabel(A.phone).fill("+20693640001");
+  await branchEdit.getByLabel(A.address).fill("");
+  await branchEdit.getByRole("button", { name: A.saveChanges, exact: true }).click();
+  await expect(card).toContainText("+20693640001");
+  expect(sql(`select primary_phone || ':' || address from public.branches where id = '${branchId}'`)).toBe("+20693640001:Mashraba, Dahab");
+
+  // Closed and reopened, each said on the card; a closed branch is no longer offered for a placement.
+  for (const [table, id, label] of [["departments", sql(`select id from public.departments where branch_id = '${branchId}'`), newDepartment], ["branches", branchId, branchName]] as const) {
+    const active = () => sql(`select is_active from public.${table} where id = '${id}'`);
+    await (await unfold(page, A.closeNamed.replace("{name}", label), card)).getByRole("button", { name: A.close, exact: true }).click();
+    await expect(card.getByText(A.closed, { exact: true })).toBeVisible();
+    expect(active()).toBe("f");
+    if (table === "branches") {
+      await page.goto(`/en/app/admin/users/${memberId}`);
+      await expect(page.locator(`#place option[value^="${branchId}"]`)).toHaveCount(0);
+      await expect(page.locator(`#place option[value^="${SINAI.branch}"]`).first()).toBeAttached();
+      await page.goto("/en/app/admin/branches");
+    }
+    await (await unfold(page, A.reopenNamed.replace("{name}", label), card)).getByRole("button", { name: A.reopen, exact: true }).click();
+    await expect(card.getByText(A.closed, { exact: true })).toHaveCount(0);
+    expect(active()).toBe("t");
+  }
+
   // The roles and what each carries, read only.
   await (await navLink(page, en.Nav.adminRoles)).click();
   await expect(page).toHaveURL(/\/en\/app\/admin\/roles$/);
@@ -186,13 +234,53 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
   // The same pages in Arabic, right to left.
   await page.goto(`/ar/app/admin/users/${memberId}`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  await expect(page.getByRole("main").getByText(ar.Admin.ended, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
+  await expect(page.getByRole("main").getByText(ar.Admin.ended, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: ar.Admin.permissionsSection })).toBeVisible();
   await expectAccessible(page);
   await page.goto("/ar/app/admin/branches");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(ar.Admin.branchesTitle);
-  await expect(page.getByTestId("branch-card").filter({ hasText: branchName })).toContainText(ar.Crm.departmentType.sales);
+  await expect(page.getByTestId("branch-card").filter({ hasText: branchName })).toContainText(ar.Crm.departmentType.visa);
+  // Every kind of department the company may choose is named in Arabic: no catalog code shows as it is stored.
+  expect((await page.locator("#departmentType option").allTextContents()).filter((name) => /[a-z_]/i.test(name))).toEqual([]);
+  await expectAccessible(page);
+});
+
+// Who may change whom is the database's rule (SPEC-356); the page repeats it so that nobody is offered a refusal. Each role
+// is therefore tried straight against the database, and the list on the page must be exactly the ones it accepted.
+test("a manager is offered the roles and the people the database lets them change, no more and no fewer", async ({ page, request }) => {
+  await as(page, "manager");
+  const db = api(request, await tokenOf(page.context()));
+  const made = await db.rpc("create_tenant_user", { p_full_name: unique("Adel Samir"), p_email: `member-${randomUUID().slice(0, 8)}@example.test` });
+  expect(made.status()).toBe(200);
+  const memberId: string = await made.json();
+
+  await page.goto(`/en/app/admin/users/${memberId}`);
+  await page.locator("summary", { hasText: A.assignRole }).click();
+  const offered = await page.locator("#role option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+  const accepted: string[] = [];
+  for (const role of sql("select code from public.roles where is_active order by code").split(/\s+/)) {
+    const answer = await db.rpc("assign_user_role", { p_user_id: memberId, p_role_code: role });
+    if (answer.status() !== 200) continue;
+    accepted.push(role);
+    expect((await db.rpc("revoke_user_role", { p_assignment_id: await answer.json() })).ok()).toBe(true);
+  }
+  expect(accepted).toContain("employee");
+  expect(accepted).not.toContain("ceo");
+  expect([...offered].sort()).toEqual([...accepted].sort());
+
+  // Below the manager: open to change. Above, or the manager's own page: read only, and the page says why.
+  await page.goto(`/en/app/admin/users/${userId("seller")}`);
+  await expect(page.locator("summary", { hasText: A.assignRole })).toBeVisible();
+  await expect(page.getByTestId("out-of-reach")).toHaveCount(0);
+  for (const [who, reason] of [["marketer", A.outOfReach], ["manager", A.ownMembership]] as const) {
+    await page.goto(`/en/app/admin/users/${userId(who)}`);
+    await expect(page.getByTestId("out-of-reach")).toHaveText(reason);
+    for (const title of [A.assignRole, A.placeMember, A.securitySection]) await expect(page.getByRole("main").getByText(title, { exact: true })).toHaveCount(0);
+    const grant = sql(`select id from public.user_role_assignments where user_id = '${userId(who)}' and is_active limit 1`);
+    expect((await db.rpc("revoke_user_role", { p_assignment_id: grant })).status()).toBeGreaterThanOrEqual(400);
+    expect(sql(`select is_active from public.user_role_assignments where id = '${grant}'`)).toBe("t");
+  }
   await expectAccessible(page);
 });
 
@@ -211,6 +299,7 @@ test("a seller reads the team without the admin forms, and the database refuses 
   await page.goto("/en/app/admin/branches");
   await expect(page.getByRole("link", { name: A.newBranch })).toHaveCount(0);
   await expect(page.locator("summary", { hasText: A.newDepartment })).toHaveCount(0);
+  await expect(page.getByRole("main").locator("form")).toHaveCount(0);
   await page.goto("/en/app/admin/branches/new");
   await expect(page.getByText(en.Crm.write.error.denied)).toBeVisible();
   await expect(page.getByRole("form", { name: A.newBranch })).toHaveCount(0);

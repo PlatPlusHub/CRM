@@ -20,7 +20,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default function NewComplaintPage({ params, searchParams }: PageProps<"/[locale]/app/complaints/new">) {
   return (
     <Page accent="service" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewComplaint params={params} searchParams={searchParams} />
       </Suspense>
     </Page>

@@ -11,7 +11,7 @@ import { getPermissionKeys, requireStaff } from "@/lib/dal";
 export default function NewCustomerPage({ params }: PageProps<"/[locale]/app/customers/new">) {
   return (
     <Page accent="customers" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewCustomer params={params} />
       </Suspense>
     </Page>

@@ -3,7 +3,22 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { assignRole, createBranch, createDepartment, createMember, placeMember, revokeRole, savePermissions, type SecurityAction, userSecurity } from "@/app/actions/admin";
+import {
+  assignRole,
+  createBranch,
+  createDepartment,
+  createMember,
+  endPlacement,
+  placeMember,
+  revokeRole,
+  savePermissions,
+  type SecurityAction,
+  setStructureActive,
+  updateBranch,
+  updateDepartment,
+  updateMember,
+  userSecurity,
+} from "@/app/actions/admin";
 import { Surface } from "@/components/app/page";
 import { codeLabel } from "@/components/crm/display";
 import { Check, CodeSelect, WriteAlert } from "@/components/crm/write-forms";
@@ -17,9 +32,10 @@ import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/compon
 // the signed-in user, so the database decides every key, tenant and code; a form shows only to the holder of its key,
 // which spares a refusal but is not the control.
 
-type Structure = { id: string; name: string; departments: { id: string; name: string }[] }[];
+/** The branches and departments a form may name; `whole` where the viewer may also name the branch itself. */
+type Structure = { id: string; name: string; whole: boolean; departments: { id: string; name: string }[] }[];
 
-const FORM = "rounded-xl border bg-background p-4 shadow-xs sm:p-6";
+const FORM = "surface p-4 sm:p-6";
 
 function Hidden({ since, userId }: { since?: string; userId?: string }) {
   const locale = useLocale();
@@ -68,7 +84,7 @@ export function MemberForm({ since }: { since: string }) {
 }
 
 /** A role over the company, one branch or one department (assign_user_role). Platform scope is never offered here. */
-export function RoleAssignForm({ userId, since, roles, structure }: { userId: string; since: string; roles: string[]; structure: Structure }) {
+export function RoleAssignForm({ userId, since, roles, structure, wholeCompany }: { userId: string; since: string; roles: string[]; structure: Structure; wholeCompany: boolean }) {
   const t = useTranslations("Admin");
   const s = useTranslations("Settings");
   const c = useTranslations("Crm.write");
@@ -96,11 +112,17 @@ export function RoleAssignForm({ userId, since, roles, structure }: { userId: st
           </Field>
           <Field>
             <FieldLabel htmlFor="scope">{t("scope")}</FieldLabel>
-            <NativeSelect id="scope" name="scope" required defaultValue={v?.scope ?? "tenant"} className="w-full" aria-describedby="scope-hint">
-              <NativeSelectOption value="tenant">{t("scopeTenant")}</NativeSelectOption>
+            <NativeSelect id="scope" name="scope" required defaultValue={v?.scope ?? (wholeCompany ? "tenant" : "")} className="w-full" aria-describedby="scope-hint">
+              {wholeCompany ? (
+                <NativeSelectOption value="tenant">{t("scopeTenant")}</NativeSelectOption>
+              ) : (
+                <NativeSelectOption value="" disabled>
+                  {c("choose")}
+                </NativeSelectOption>
+              )}
               {structure.map((b) => (
                 <NativeSelectOptGroup key={b.id} label={b.name}>
-                  <NativeSelectOption value={`branch:${b.id}`}>{t("scopeBranch", { branch: b.name })}</NativeSelectOption>
+                  {b.whole ? <NativeSelectOption value={`branch:${b.id}`}>{t("scopeBranch", { branch: b.name })}</NativeSelectOption> : null}
                   {b.departments.map((d) => (
                     <NativeSelectOption key={d.id} value={`department:${d.id}`}>
                       {t("scopeDepartment", { branch: b.name, department: d.name })}
@@ -120,14 +142,14 @@ export function RoleAssignForm({ userId, since, roles, structure }: { userId: st
   );
 }
 
-/** Ending one live grant (revoke_user_role); the grant stays on record with its end. */
-export function RoleRevokeForm({ userId, assignmentId, label }: { userId: string; assignmentId: string; label: string }) {
+/** Ending one live role or one open placement (revoke_user_role, end_user_branch); both stay on record with their end. */
+export function EndForm({ of, userId, assignmentId, label }: { of: "role" | "placement"; userId: string; assignmentId: string; label: string }) {
   const t = useTranslations("Admin");
   const c = useTranslations("Crm.write");
-  const [state, action, pending] = useActionState(revokeRole, undefined);
+  const [state, action, pending] = useActionState(of === "role" ? revokeRole : endPlacement, undefined);
   const hydrated = useHydrated();
   return (
-    <form action={action} aria-label={t("revokeLabel", { role: label })} className="flex flex-col items-start gap-2">
+    <form action={action} aria-label={of === "role" ? t("revokeLabel", { role: label }) : t("endPlacementLabel", { place: label })} className="flex flex-col items-start gap-2">
       <Hidden userId={userId} />
       <input type="hidden" name="assignmentId" value={assignmentId} />
       <WriteAlert error={state?.error} />
@@ -243,7 +265,7 @@ export function PlacementForm({ userId, since, structure, transferTypes }: { use
               </NativeSelectOption>
               {structure.map((b) => (
                 <NativeSelectOptGroup key={b.id} label={b.name}>
-                  <NativeSelectOption value={b.id}>{t("wholeBranch", { branch: b.name })}</NativeSelectOption>
+                  {b.whole ? <NativeSelectOption value={b.id}>{t("wholeBranch", { branch: b.name })}</NativeSelectOption> : null}
                   {b.departments.map((d) => (
                     <NativeSelectOption key={d.id} value={`${b.id}|${d.id}`}>
                       {t("scopeDepartment", { branch: b.name, department: d.name })}
@@ -352,6 +374,126 @@ export function DepartmentForm({ since, branches, departmentTypes }: { since: st
           {pending ? c("pending") : t("createDepartment")}
         </Button>
       </FieldGroup>
+    </form>
+  );
+}
+
+/** A member's name and phone (update_tenant_user). */
+export function MemberEditForm({ userId, fullName, phone }: { userId: string; fullName: string; phone: string | null }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(updateMember, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("editMember")} className="flex flex-col gap-4">
+      <Hidden userId={userId} />
+      <WriteAlert error={state?.error} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor="fullName">{t("fullName")}</FieldLabel>
+          <Input id="fullName" name="fullName" maxLength={200} required autoComplete="off" defaultValue={v?.fullName ?? fullName} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="phone">{t("phone")}</FieldLabel>
+          <Input id="phone" name="phone" type="tel" maxLength={40} dir="ltr" autoComplete="off" aria-describedby="phone-hint" defaultValue={v?.phone ?? phone ?? ""} />
+          <FieldDescription id="phone-hint">{t("keepHint")}</FieldDescription>
+        </Field>
+      </div>
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : t("saveChanges")}
+      </Button>
+    </form>
+  );
+}
+
+/** A branch's name, phone and address (update_branch). One page holds one form per branch, so each id ends in the branch's. */
+export function BranchEditForm({ branch }: { branch: { id: string; name: string; primary_phone: string | null; address: string | null } }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(updateBranch, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const at = (field: string) => `${field}-${branch.id}`;
+  return (
+    <form action={action} aria-label={t("editNamed", { name: branch.name })} className="flex flex-col gap-4">
+      <Hidden />
+      <input type="hidden" name="branchId" value={branch.id} />
+      <WriteAlert error={state?.error} message={state?.error === "duplicate" ? t("branchDuplicate") : undefined} />
+      <Field>
+        <FieldLabel htmlFor={at("branchName")}>{t("branchName")}</FieldLabel>
+        <Input id={at("branchName")} name="branchName" maxLength={200} required autoComplete="off" defaultValue={v?.branchName ?? branch.name} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor={at("phone")}>{t("phone")}</FieldLabel>
+          <Input id={at("phone")} name="phone" type="tel" maxLength={40} dir="ltr" autoComplete="off" aria-describedby={at("keep")} defaultValue={v?.phone ?? branch.primary_phone ?? ""} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={at("address")}>{t("address")}</FieldLabel>
+          <Input id={at("address")} name="address" maxLength={500} autoComplete="off" aria-describedby={at("keep")} defaultValue={v?.address ?? branch.address ?? ""} />
+        </Field>
+      </div>
+      <FieldDescription id={at("keep")}>{t("keepHint")}</FieldDescription>
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : t("saveChanges")}
+      </Button>
+    </form>
+  );
+}
+
+/** A department's name and type (update_department), one form per department as above. */
+export function DepartmentEditForm({ department, departmentTypes }: { department: { id: string; name: string; department_type_code: string }; departmentTypes: string[] }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(updateDepartment, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const at = (field: string) => `${field}-${department.id}`;
+  return (
+    <form action={action} aria-label={t("editNamed", { name: department.name })} className="flex flex-col gap-4">
+      <Hidden />
+      <input type="hidden" name="departmentId" value={department.id} />
+      <WriteAlert error={state?.error} message={state?.error === "duplicate" ? t("departmentDuplicate") : undefined} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor={at("departmentName")}>{t("departmentName")}</FieldLabel>
+          <Input id={at("departmentName")} name="departmentName" maxLength={200} required autoComplete="off" defaultValue={v?.departmentName ?? department.name} />
+        </Field>
+        <CodeSelect
+          id={at("departmentType")}
+          name="departmentType"
+          label={t("departmentType")}
+          group="departmentType"
+          codes={departmentTypes}
+          required
+          value={v?.departmentType ?? department.department_type_code}
+        />
+      </div>
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : t("saveChanges")}
+      </Button>
+    </form>
+  );
+}
+
+/** Closing or reopening a branch or department, with what that changes said beside the button. */
+export function StructureActiveForm({ kind, id, name, active }: { kind: "branch" | "department"; id: string; name: string; active: boolean }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(setStructureActive, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} aria-label={t(active ? "closeNamed" : "reopenNamed", { name })} className="flex flex-col items-start gap-3 border-t pt-4">
+      <Hidden />
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="active" value={String(!active)} />
+      <WriteAlert error={state?.error} />
+      <p className="text-sm text-muted-foreground">{active ? t(kind === "branch" ? "closeBranchHint" : "closeDepartmentHint") : t("reopenHint")}</p>
+      <Button type="submit" variant={active ? "destructive" : "outline"} size="sm" disabled={!hydrated || pending}>
+        {pending ? c("pending") : t(active ? "close" : "reopen")}
+      </Button>
     </form>
   );
 }

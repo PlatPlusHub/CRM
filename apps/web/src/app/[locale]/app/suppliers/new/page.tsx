@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/dal";
 export default function NewSupplierPage({ params }: PageProps<"/[locale]/app/suppliers/new">) {
   return (
     <Page accent="suppliers" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewSupplier params={params} />
       </Suspense>
     </Page>

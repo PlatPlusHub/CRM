@@ -8,6 +8,7 @@ import { Busy } from "@/components/crm/busy";
 import { ClaimForm } from "@/components/crm/write-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { getBookingCharts, getWorkspaceKpis } from "@/lib/crm";
 import { getMemberships, getModules, getStaff, type Module, requireStaff } from "@/lib/dal";
 
@@ -56,7 +57,8 @@ async function Workspace({ locale }: { locale: string }) {
   // The figures read leads and sales, so only a staff member with the CRM module asks for them; the booking charts read
   // bookings, so only one with the Booking module.
   const has = (module: Module) => staff !== null && modules.some((m) => m.module === module);
-  const [kpis, bookings] = await Promise.all([has("CRM") ? getWorkspaceKpis() : null, has("Booking") ? getBookingCharts() : null]);
+  const branch = (await getBranchView())?.id;
+  const [kpis, bookings] = await Promise.all([has("CRM") ? getWorkspaceKpis(branch) : null, has("Booking") ? getBookingCharts(branch) : null]);
   return (
     <Page accent="workspace">
       <PageHeader icon={LayoutDashboard} title={staff ? t("greeting", { name: staff.full_name }) : t("title")} />
@@ -115,7 +117,7 @@ async function Workspace({ locale }: { locale: string }) {
           </h2>
           <ul className="flex flex-col gap-2">
             {memberships.map((m) => (
-              <li key={m.membership_id} className="flex justify-between rounded-xl border bg-background px-4 py-3 text-sm shadow-xs">
+              <li key={m.membership_id} className="flex justify-between surface px-4 py-3 text-sm">
                 <span>{m.tenant_name}</span>
                 <span className="text-muted-foreground">{m.is_active ? t("active") : t("inactive")}</span>
               </li>

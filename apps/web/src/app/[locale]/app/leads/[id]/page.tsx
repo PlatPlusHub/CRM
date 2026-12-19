@@ -9,20 +9,23 @@ import { RecordBookings } from "@/components/crm/booking-list";
 import { RecordQuotations } from "@/components/crm/quotation-list";
 import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
-import { AssignForm, CloseForm, ConversionForm, ConvertForm, InteractionForm, MoveForm } from "@/components/crm/write-forms";
+import { AssignForm, CloseForm, ConversionForm, ConvertForm, InteractionForm, MoveForm, Tags } from "@/components/crm/write-forms";
 import { Link } from "@/i18n/navigation";
 import { getInteractionTypes, getLead, getLeadAssignments, getLeadControls, getMarketingOptions, getTenantCurrency, listConversions } from "@/lib/crm";
 import { isFinished, LEAD_MOVES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
-/** One lead: its facts, its work (readiness, origin and the moves this user may make), the interactions logged on it and its timeline, all as RLS returns them. */
 /** Lead states app.lead_booking_readiness refuses to book from (an archived lead has no page). */
 const UNBOOKABLE_LEAD = new Set(["lost", "spam", "duplicate"]);
 
+/**
+ * One lead: its facts, its tags, its work (readiness, origin and the moves this user may make), the interactions logged
+ * on it and its timeline, all as RLS returns them.
+ */
 export default function LeadPage({ params }: PageProps<"/[locale]/app/leads/[id]">) {
   return (
     <Page accent="leads">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Lead params={params} />
       </Suspense>
     </Page>
@@ -51,7 +54,9 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
   ]);
   // After the dynamic reads, so each render of the lead (including the one after a logged interaction) is a new key.
   const idempotencyKey = crypto.randomUUID();
-  const { lead, interactions, timeline, actors } = data;
+  const { lead, interactions, timeline, actors, tags, tagCodes } = data;
+  // The database takes tags and interactions from the lead's handler or a holder of ASSIGN_LEAD.
+  const mayWork = controls.isHandler || controls.mayAssign;
   const phone = lead.customer?.primary_phone ?? lead.customer_phone_snapshot;
   return (
     <>
@@ -101,16 +106,24 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
         />
       </Section>
 
+      <Section id="tags" title={t("tags")}>
+        <Tags key={idempotencyKey} on="lead" id={lead.id} tags={tags} codes={tagCodes} mayChange={mayWork} />
+      </Section>
+
       <Section id="work" title={t("work.title")}>
         <Work lead={lead} controls={controls} history={history} t={t} format={format} />
       </Section>
 
       <Section id="interactions" title={t("interactions")}>
-        <InteractionForm key={idempotencyKey} idempotencyKey={idempotencyKey} leadId={lead.id} types={types} />
+        {mayWork ? (
+          <InteractionForm key={idempotencyKey} idempotencyKey={idempotencyKey} leadId={lead.id} types={types} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("interactionsBy")}</p>
+        )}
         {interactions.length === 0 ? (
           <Empty>{t("noInteractions")}</Empty>
         ) : (
-          <ul className="flex flex-col rounded-xl border bg-background shadow-xs">
+          <ul className="flex flex-col surface">
             {interactions.map((i) => (
               <li key={i.id} data-testid="interaction" className="flex flex-col gap-0.5 border-b px-4 py-3 text-sm last:border-b-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -135,7 +148,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
           {conversions.length === 0 ? (
             <Empty>{m("conversionsEmpty")}</Empty>
           ) : (
-            <ul aria-label={m("recorded")} className="flex flex-col rounded-xl border bg-background shadow-xs">
+            <ul aria-label={m("recorded")} className="flex flex-col surface">
               {conversions.map((c) => (
                 <li key={c.id} data-testid="conversion" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b px-4 py-3 text-sm last:border-b-0">
                   <span className="font-medium">{codeLabel(m, "conversionType", c.conversion_event_type_code)}</span>
@@ -232,7 +245,7 @@ function AssignmentHistory({ history, t, format }: { history: History; t: T; for
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-medium">{t("work.history")}</h3>
-      <ul aria-label={t("work.history")} className="flex flex-col rounded-xl border bg-background shadow-xs">
+      <ul aria-label={t("work.history")} className="flex flex-col surface">
         {history.map((a) => (
           <li key={a.id} data-testid="assignment" data-current={a.is_current} className="flex flex-col gap-0.5 border-b px-4 py-3 text-sm last:border-b-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">

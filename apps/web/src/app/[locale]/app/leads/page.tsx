@@ -2,6 +2,7 @@ import { Inbox, PhoneIncoming, Plus, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty } from "@/components/crm/display";
@@ -12,6 +13,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listLeads } from "@/lib/crm";
 import { CLOSED_STATUSES, OPEN_STATUSES, pageNumber, PRIORITIES, priorityFilter, searchTerm, sortOf, sortQuery, statusView } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -28,7 +30,7 @@ export default function LeadsPage({ params, searchParams }: PageProps<"/[locale]
         icon={Inbox}
         title={t("leads")}
         actions={
-          <>
+          <Allowed needs="CREATE_LEAD">
             <Button asChild variant="outline">
               <Link href="/app/import?type=leads">
                 <Upload aria-hidden />
@@ -47,7 +49,7 @@ export default function LeadsPage({ params, searchParams }: PageProps<"/[locale]
                 {t("newLead")}
               </Link>
             </Button>
-          </>
+          </Allowed>
         }
       />
       <Suspense fallback={<Busy />}>
@@ -68,8 +70,9 @@ async function Leads({ locale, searchParams }: { locale: string; searchParams: P
   const page = pageNumber(query.page);
   const q = searchTerm(query.q);
   const sort = sortOf("leads", query.sort);
+  const branch = (await getBranchView())?.id;
   const [{ rows, total }, keys, t, format] = await Promise.all([
-    listLeads({ status, priority, page, q, sort }),
+    listLeads({ status, priority, page, q, sort, branch }),
     getPermissionKeys(),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),

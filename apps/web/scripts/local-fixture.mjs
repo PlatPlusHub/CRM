@@ -82,9 +82,11 @@ export const STEWARDS = {
 /**
  * FE-9 (S6): the company administrator. admin: a CEO of the third company (MANAGE_USERS, MANAGE_BRANCHES,
  * MANAGE_DEPARTMENTS, MANAGE_ROLES; owner and CEO only), signed in only by the admin test; high risk, so must enrol TOTP.
+ * director: another CEO, for what one sees across branches (team sales, the branch shown, moving a customer), in one test.
  */
 export const ADMINS = {
   admin: { tenant: "c", role: "ceo", name: "Hoda Ramzy" },
+  director: { tenant: "c", role: "ceo", name: "Magdy Anwar" },
 };
 
 /**

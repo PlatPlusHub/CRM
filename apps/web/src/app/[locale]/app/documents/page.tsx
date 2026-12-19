@@ -106,7 +106,7 @@ async function Documents({ locale, searchParams }: { locale: string; searchParam
                         <Link href={`/app/documents/${row.id}`} className="font-medium underline-offset-4 hover:text-mod hover:underline">
                           <bdi>{row.title}</bdi>
                         </Link>
-                        <span className="rounded-full border bg-mod/10 px-2 py-0.5 text-xs text-mod">{codeLabel(crm, "documentType", row.document_type_code)}</span>
+                        <span className="rounded-full border bg-mod/10 px-2 py-0.5 text-xs text-foreground">{codeLabel(crm, "documentType", row.document_type_code)}</span>
                         {row.is_confidential ? (
                           <span data-testid="document-confidential" className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
                             <Lock aria-hidden className="size-3" />

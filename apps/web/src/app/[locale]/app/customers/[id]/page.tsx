@@ -2,6 +2,7 @@ import { Users } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
+import { Disclosure } from "@/components/app/disclosure";
 import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Facts, type Formatter, type Labels, Ltr, money, Section, When } from "@/components/crm/display";
@@ -11,10 +12,10 @@ import { RecordDesk } from "@/components/crm/desk-list";
 import { RecordQuotations } from "@/components/crm/quotation-list";
 import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
-import { ConsentForm, ContactForm, MergeForm, NoteForm } from "@/components/crm/write-forms";
+import { ConsentForm, ContactForm, CustomerBranchForm, MergeForm, NoteForm, Tags } from "@/components/crm/write-forms";
 import { Badge } from "@/components/ui/badge";
 import { Link, permanentRedirect } from "@/i18n/navigation";
-import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget } from "@/lib/crm";
+import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget, listBranches } from "@/lib/crm";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
 /**
@@ -24,7 +25,7 @@ import { getPermissionKeys, requireStaff } from "@/lib/dal";
 export default function CustomerPage({ params }: PageProps<"/[locale]/app/customers/[id]">) {
   return (
     <Page accent="customers">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Customer params={params} />
       </Suspense>
     </Page>
@@ -53,12 +54,13 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
     notFound();
   }
   const mayWrite = keys.has("CREATE_CUSTOMER");
+  const branches = keys.has("VIEW_ALL_BRANCHES") ? (await listBranches()).filter((b) => b.is_active) : [];
   // After the dynamic reads above: each render, and each return after a write, gives the forms new keys and a new mount.
   const since = new Date().toISOString();
   // One idempotency key per keyed form: the database refuses one key for two different requests.
   const noteKey = crypto.randomUUID();
   const consentKey = crypto.randomUUID();
-  const { customer, contacts, consents, notes, leads, credit, timeline, actors } = data;
+  const { customer, contacts, consents, notes, leads, credit, tags, timeline, actors } = data;
   const whatsapp = contacts.find((c) => c.contact_method_type_code === "whatsapp")?.value ?? null;
   const duplicates = keys.has("MERGE_CUSTOMER_IDENTITY")
     ? ((await findCustomerDuplicates({ phone: customer.primary_phone, email: customer.primary_email, whatsapp })) ?? []).filter((d) => d.customer_id !== customer.id)
@@ -85,10 +87,20 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
             [t("email"), customer.primary_email ? <Ltr>{customer.primary_email}</Ltr> : null],
             [t("preferredContact"), codeLabel(t, "preferredContactCode", customer.preferred_contact_method_code)],
             [t("marketingOptIn"), customer.marketing_opt_in ? t("yes") : t("no")],
+            [t("branch"), customer.branch?.name],
             [t("lastInteraction"), <When key="last" value={customer.last_interaction_at} format={format} fallback={t("never")} />],
             [t("created"), <When key="created" value={customer.created_at} format={format} />],
           ]}
         />
+        {branches.some((b) => b.id !== customer.branch_id) ? (
+          <Disclosure key={since} title={t("write.moveBranch")}>
+            <CustomerBranchForm customerId={customer.id} branchId={customer.branch_id} branches={branches} />
+          </Disclosure>
+        ) : null}
+      </Section>
+
+      <Section id="tags" title={t("tags")}>
+        <Tags key={since} on="customer" id={customer.id} tags={tags} codes={options.tags} mayChange={mayWrite} />
       </Section>
 
       {credit?.may_view ? <Credit t={t} format={format} credit={credit} /> : null}
@@ -97,7 +109,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         {contacts.length === 0 ? (
           <Empty>{t("noContacts")}</Empty>
         ) : (
-          <ul className="flex flex-col rounded-xl border bg-background shadow-xs">
+          <ul className="flex flex-col surface">
             {contacts.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <span className="flex min-w-0 flex-col">
@@ -127,7 +139,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         ) : (
           <ul className="flex flex-col gap-3">
             {notes.map((n) => (
-              <li key={n.id} data-testid="note" className="flex flex-col gap-2 rounded-xl border bg-background shadow-xs p-4 text-sm">
+              <li key={n.id} data-testid="note" className="flex flex-col gap-2 surface p-4 text-sm">
                 <p className="whitespace-pre-line break-words">{n.note_text}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   {n.is_pinned ? <Badge variant="secondary">{t("pinned")}</Badge> : null}
@@ -146,7 +158,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         {consents.length === 0 ? (
           <Empty>{t("noConsents")}</Empty>
         ) : (
-          <ul className="flex flex-col rounded-xl border bg-background shadow-xs">
+          <ul className="flex flex-col surface">
             {consents.map((c) => (
               <li key={`${c.purpose_code}:${c.channel_code}`} className="flex items-center justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <span>{codeLabel(t, "channel", c.channel_code)}</span>
@@ -167,7 +179,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
 
       {duplicates.length ? (
         <Section id="duplicates" title={t("merge.duplicates")}>
-          <ul aria-label={t("merge.duplicates")} className="flex flex-col rounded-xl border bg-background shadow-xs">
+          <ul aria-label={t("merge.duplicates")} className="flex flex-col surface">
             {duplicates.map((d) => (
               <li key={d.customer_id} data-testid="duplicate" className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <Link href={`/app/customers/${d.customer_id}`} className="font-medium underline-offset-4 hover:text-mod hover:underline">

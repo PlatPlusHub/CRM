@@ -16,7 +16,7 @@ import { requireStaff } from "@/lib/dal";
 export default function NewDocumentPage({ params, searchParams }: PageProps<"/[locale]/app/documents/new">) {
   return (
     <Page accent="documents" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewDocument params={params} searchParams={searchParams} />
       </Suspense>
     </Page>

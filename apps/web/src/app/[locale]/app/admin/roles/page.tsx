@@ -14,7 +14,7 @@ import { requireStaff } from "@/lib/dal";
 export default function RolesPage({ params }: PageProps<"/[locale]/app/admin/roles">) {
   return (
     <Page accent="settings">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Roles params={params} />
       </Suspense>
     </Page>

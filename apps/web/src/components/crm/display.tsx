@@ -21,10 +21,13 @@ export function When({ value, format, fallback }: { value: string | null | undef
   return <time dateTime={value}>{format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" })}</time>;
 }
 
-/** An amount in its currency when one is known; a bare number otherwise, so no currency is ever guessed. */
+/**
+ * An amount in its currency when one is known; a bare number otherwise, so no currency is ever guessed. The space beside
+ * the currency is an ordinary one, so a narrow card breaks the line there and never inside the currency's own letters.
+ */
 export function money(format: Formatter, value: number | null | undefined, currency: string | null | undefined) {
   if (value == null) return null;
-  return currency ? format.number(value, { style: "currency", currency }) : format.number(value);
+  return currency ? format.number(value, { style: "currency", currency }).replace(/\u00a0/g, " ") : format.number(value);
 }
 
 /** Text that always reads left to right (phones, emails), kept whole inside Arabic lines. */
@@ -190,7 +193,7 @@ export function PriorityBadge({ t, code }: { t: Labels; code: string | null }) {
 /** The empty state of a list or section: announced to screen readers, not only shown, with an optional next step. */
 export function Empty({ icon: Icon, action, children }: { icon?: LucideIcon; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-background/60 px-4 py-10 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface px-4 py-10 text-center">
       {Icon ? (
         <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <Icon className="size-5" />
@@ -219,7 +222,7 @@ export function Section({ id, title, children }: { id: string; title: string; ch
 /** Label and value pairs; a missing value shows a dash, not an empty cell. */
 export function Facts({ items }: { items: [label: string, value: React.ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-8 gap-y-4 rounded-xl border bg-background p-5 text-sm shadow-xs sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-x-8 gap-y-4 surface p-5 text-sm sm:grid-cols-2">
       {items.map(([label, value]) => (
         <div key={label} className="flex min-w-0 flex-col gap-0.5">
           <dt className="text-muted-foreground">{label}</dt>

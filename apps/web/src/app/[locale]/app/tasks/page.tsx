@@ -9,6 +9,7 @@ import { Empty } from "@/components/crm/display";
 import { TaskList } from "@/components/crm/task-list";
 import { TaskForm } from "@/components/crm/write-forms";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { getTaskOptions, listTasks, type TaskRow } from "@/lib/crm";
 import { TASK_GROUPS, TASK_VIEWS, taskGroup, taskView } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -30,7 +31,8 @@ export default function TasksPage({ params, searchParams }: PageProps<"/[locale]
 async function Tasks({ locale, searchParams }: { locale: string; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaff(locale);
   const view = taskView((await searchParams).view);
-  const [{ rows, total, names }, options, t, format] = await Promise.all([listTasks({ view }), getTaskOptions(), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
+  const branch = (await getBranchView())?.id;
+  const [{ rows, total, names }, options, t, format] = await Promise.all([listTasks({ view, branch }), getTaskOptions(), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
   const now = new Date();
   const taskKey = crypto.randomUUID();
   const back = view === "mine" ? "/app/tasks" : `/app/tasks?view=${view}`;

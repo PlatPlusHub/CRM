@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/dal";
 export default function NewBranchPage({ params }: PageProps<"/[locale]/app/admin/branches/new">) {
   return (
     <Page accent="settings" width="narrow">
-      <Suspense fallback={<Busy className="h-80 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-80 surface" />}>
         <NewBranch params={params} />
       </Suspense>
     </Page>

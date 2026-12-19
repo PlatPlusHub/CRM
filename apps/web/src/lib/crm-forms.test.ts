@@ -10,6 +10,7 @@ import {
   parseAssignForm,
   parseBookingForm,
   parseBranchAssignForm,
+  parseBranchEditForm,
   parseBranchForm,
   parseBookingItemForm,
   parseBookingItemMoveForm,
@@ -24,7 +25,9 @@ import {
   parseConversationMoveForm,
   parseConversionForm,
   parseConvertForm,
+  parseCustomerBranchForm,
   parseCustomerForm,
+  parseDepartmentEditForm,
   parseDepartmentForm,
   parseDocumentForm,
   parseDistributeForm,
@@ -41,6 +44,7 @@ import {
   parseRefundMoveForm,
   parseSupplierPaymentForm,
   parseManifestForm,
+  parseMemberEditForm,
   parseMessageForm,
   parseReassignForm,
   parseVersionForm,
@@ -63,7 +67,9 @@ import {
   PERMISSIONS_MAX,
   parseServiceDetailForm,
   parseServiceDetailRemoval,
+  parseStructureActiveForm,
   parseSupplierForm,
+  parseTagForm,
   parseTaskAssignForm,
   parseTaskForm,
   parseTaskMoveForm,
@@ -1147,6 +1153,50 @@ describe("parseDepartmentForm", () => {
     for (const over of <Record<string, string>[]>[{ branchId: "" }, { departmentType: "" }, { departmentName: " " }]) {
       expect(parseDepartmentForm(department(over))).toEqual({ ok: false });
     }
+  });
+});
+
+describe("the company edit forms", () => {
+  it("read a member, a branch and a department, trimmed, a blank optional field as blank", () => {
+    expect(parseMemberEditForm(form({ userId: KEY, fullName: " Mona Adel ", phone: "" }))).toEqual({ ok: true, value: { userId: KEY, fullName: "Mona Adel", phone: "" } });
+    expect(parseBranchEditForm(form({ branchId: BRANCH, branchName: " Giza ", phone: "0100", address: " 1 Nile St " }))).toEqual({ ok: true, value: { branchId: BRANCH, name: "Giza", phone: "0100", address: "1 Nile St" } });
+    expect(parseDepartmentEditForm(form({ departmentId: DEPARTMENT, departmentName: " Visas ", departmentType: "sales" }))).toEqual({ ok: true, value: { departmentId: DEPARTMENT, name: "Visas", typeCode: "sales" } });
+  });
+
+  it("refuse a missing id or name and an overlong value", () => {
+    const long = "x".repeat(501);
+    for (const over of [{ userId: "x" }, { fullName: " " }, { phone: long }]) expect(parseMemberEditForm(form({ userId: KEY, fullName: "Mona", phone: "", ...over }))).toEqual({ ok: false });
+    for (const over of [{ branchId: "" }, { branchName: "" }, { phone: long }, { address: long }]) expect(parseBranchEditForm(form({ branchId: BRANCH, branchName: "Giza", phone: "", address: "", ...over }))).toEqual({ ok: false });
+    for (const over of [{ departmentId: "" }, { departmentName: "" }, { departmentType: "" }]) expect(parseDepartmentEditForm(form({ departmentId: DEPARTMENT, departmentName: "Visas", departmentType: "sales", ...over }))).toEqual({ ok: false });
+  });
+});
+
+describe("parseStructureActiveForm", () => {
+  it("reads which place closes or reopens", () => {
+    expect(parseStructureActiveForm(form({ kind: "branch", id: BRANCH, active: "false" }))).toEqual({ ok: true, value: { kind: "branch", id: BRANCH, active: false } });
+    expect(parseStructureActiveForm(form({ kind: "department", id: DEPARTMENT, active: "true" }))).toEqual({ ok: true, value: { kind: "department", id: DEPARTMENT, active: true } });
+  });
+
+  it("refuses another kind, a bad id and an unclear state", () => {
+    for (const over of [{ kind: "tenant" }, { id: "1" }, { active: "" }, { active: "0" }]) expect(parseStructureActiveForm(form({ kind: "branch", id: BRANCH, active: "true", ...over }))).toEqual({ ok: false });
+  });
+});
+
+describe("parseTagForm", () => {
+  it("reads the tag and the end state asked for", () => {
+    expect(parseTagForm(form({ on: "customer", id: KEY, tag: "add:vip" }))).toEqual({ ok: true, value: { on: "customer", id: KEY, tagCode: "vip", add: true } });
+    expect(parseTagForm(form({ on: "lead", id: KEY, tag: "remove:price_sensitive" }))).toEqual({ ok: true, value: { on: "lead", id: KEY, tagCode: "price_sensitive", add: false } });
+  });
+
+  it("refuses another record, a bad id and a tag without its change", () => {
+    for (const over of [{ on: "booking" }, { id: "" }, { tag: "vip" }, { tag: "toggle:vip" }, { tag: "add:" }, { tag: "add:VIP!" }]) expect(parseTagForm(form({ on: "lead", id: KEY, tag: "add:vip", ...over }))).toEqual({ ok: false });
+  });
+});
+
+describe("parseCustomerBranchForm", () => {
+  it("reads the customer and the branch and refuses either missing", () => {
+    expect(parseCustomerBranchForm(form({ customerId: KEY, branchId: BRANCH }))).toEqual({ ok: true, value: { customerId: KEY, branchId: BRANCH } });
+    for (const over of [{ customerId: "" }, { branchId: "x" }]) expect(parseCustomerBranchForm(form({ customerId: KEY, branchId: BRANCH, ...over }))).toEqual({ ok: false });
   });
 });
 

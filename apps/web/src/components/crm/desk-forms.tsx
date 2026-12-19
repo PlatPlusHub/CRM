@@ -52,7 +52,7 @@ export function CaseForm({
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
+    <form action={action} aria-label={t("new")} className="surface p-4 sm:p-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="customerId" value={customer.id} />
@@ -118,7 +118,7 @@ export function ConversationForm({ since, customer, channels }: { since: string;
   const [state, action, pending] = useActionState(startConversation, undefined);
   const hydrated = useHydrated();
   return (
-    <form action={action} aria-label={t("new")} className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
+    <form action={action} aria-label={t("new")} className="surface p-4 sm:p-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       {customer ? <input type="hidden" name="customerId" value={customer.id} /> : null}
@@ -167,7 +167,7 @@ function DeskMoves({
   const tone = (to: string) =>
     to === "resolved" || to === "in_progress" || to === "assigned" || to === "acknowledged" ? "default" : to === "escalated" ? "destructive" : "outline";
   return (
-    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs">
+    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="from" value={from} />
@@ -224,10 +224,10 @@ export function MessageComposer({ conversationId, since, closed, maySend }: { co
   const locale = useLocale();
   const [state, action, pending] = useActionState(sendMessage, undefined);
   const hydrated = useHydrated();
-  if (!maySend || closed) return <p className="rounded-xl border border-dashed bg-background/60 p-4 text-sm text-muted-foreground">{t(closed ? "closedNote" : "noSendKey")}</p>;
+  if (!maySend || closed) return <p className="rounded-xl border border-dashed bg-surface p-4 text-sm text-muted-foreground">{t(closed ? "closedNote" : "noSendKey")}</p>;
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("send")} className="rounded-xl border bg-background p-4 shadow-xs">
+    <form action={action} aria-label={t("send")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="conversationId" value={conversationId} />

@@ -13,7 +13,7 @@ export function Page({ accent, width = "wide", className, children }: { accent: 
   return (
     <main
       data-accent={accent}
-      className={cn("mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-8 md:py-8", width === "wide" ? "max-w-7xl" : "max-w-3xl", className)}
+      className={cn("page-rise mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-8 md:py-8", width === "wide" ? "max-w-7xl" : "max-w-3xl", className)}
     >
       {children}
     </main>
@@ -76,7 +76,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 /** A raised surface for a list, a form or a block of facts, on the page canvas. */
 export function Surface({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
-    <div className={cn("rounded-xl border bg-background shadow-xs", className)} {...props}>
+    <div className={cn("surface", className)} {...props}>
       {children}
     </div>
   );

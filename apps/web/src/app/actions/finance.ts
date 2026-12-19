@@ -45,7 +45,7 @@ export async function createInvoice(_prev: WriteState, formData: FormData): Prom
   if (seen) return page(`/app/invoices/${seen}`, formData);
   if (!(await financeLinksFit({ customerId: input.customerId, bookingId: input.bookingId }))) return { error: "invalid", values };
   const currency = await getTenantCurrency();
-  if (!currency) return { error: "failed", values };
+  if (!currency) return { error: "noCurrency", values };
   const { data, error } = await supabase.rpc("create_invoice", {
     p_customer_id: input.customerId,
     p_currency_code: currency,
@@ -122,7 +122,7 @@ export async function recordRefund(_prev: WriteState, formData: FormData): Promi
   if (seen) return page(`/app/refunds/${seen}`, formData);
   if (!(await financeLinksFit({ customerId: input.customerId, bookingId: input.bookingId, paymentId: input.originalPaymentId }))) return { error: "invalid", values };
   const currency = await getTenantCurrency();
-  if (!currency) return { error: "failed", values };
+  if (!currency) return { error: "noCurrency", values };
   const { data, error } = await supabase.rpc("record_refund", {
     p_customer_id: input.customerId,
     p_amount: input.amount,
@@ -161,7 +161,7 @@ export async function recordSupplierPayment(_prev: WriteState, formData: FormDat
   const input = parsed.value;
   if (input.since && (await findOwnSupplierPayment({ supplierId: input.supplierId, amount: input.amount, since: input.since }))) return page("/app/supplier-payments", formData);
   const currency = await getTenantCurrency();
-  if (!currency) return { error: "failed", values };
+  if (!currency) return { error: "noCurrency", values };
   const { error } = await supabase.rpc("record_supplier_payment", {
     p_supplier_id: input.supplierId,
     p_amount: input.amount,

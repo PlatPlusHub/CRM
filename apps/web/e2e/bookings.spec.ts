@@ -206,6 +206,8 @@ test("a service waiting for finance says so and cannot start", async ({ page, re
   const line = page.getByTestId("booking-item");
   await expect(line.getByText(B.financeBlocked)).toBeVisible();
   await expect(line.getByText(B.financeLabel, { exact: true })).toBeVisible();
+  await expect(itemMove(page, "cancelled")).toBeVisible();
+  for (const to of ["in_progress", "completed"] as const) await expect(itemMove(page, to)).toHaveCount(0);
   expect((await db.rpc("advance_booking_item", { p_booking_item_id: item, p_to_status: "in_progress" })).status()).toBeGreaterThanOrEqual(400);
   expect(itemStatus(item)).toBe("confirmed");
 

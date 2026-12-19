@@ -61,7 +61,7 @@ test("Ctrl K searches every list and goes to any section the user may open", asy
   await expect(newLead).toBeFocused();
 });
 
-test("the menu reads right to left in Arabic and switches theme and language", async ({ page }) => {
+test("the menu reads right to left in Arabic and switches lighting and language", async ({ page }) => {
   await asEmployee(page, "ar");
   await page.goto("/ar/app/customers?q=elsayed");
   const dialog = await openByKey(page, "ar");
@@ -70,7 +70,7 @@ test("the menu reads right to left in Arabic and switches theme and language", a
   await page.screenshot({ path: test.info().outputPath("command-ar.png") });
 
   const dark = await page.locator("html").evaluate((html) => html.classList.contains("dark"));
-  await dialog.getByRole("option", { name: ar.Shell.theme }).click();
+  await dialog.getByRole("option", { name: ar.Appearance.switch }).click();
   await expect(page.locator("html")).toHaveClass(dark ? /^(?!.*\bdark\b)/ : /\bdark\b/);
   await expect(dialog).toBeHidden();
 
@@ -86,4 +86,14 @@ test("a typed search longer than the limit is cut to 80 characters", async ({ pa
   await page.keyboard.type("x".repeat(100));
   await dialog.getByRole("option", { name: en.Command.searchEverywhere.replace("{q}", "x".repeat(80)) }).click();
   await expect(page).toHaveURL(new RegExp(`\\?q=x{80}$`));
+});
+
+test("a preference typed by name is what Enter picks, not a search for the word", async ({ page }) => {
+  await asEmployee(page, "en");
+  const dialog = await openByKey(page, "en");
+  await page.keyboard.type("help");
+  await expect(dialog.getByRole("option", { name: en.Help.title, exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("help-panel")).toBeVisible();
+  await expect(dialog).toBeHidden();
 });

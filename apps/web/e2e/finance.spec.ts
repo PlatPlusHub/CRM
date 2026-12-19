@@ -50,6 +50,20 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
   await page.getByRole("button", { name: en.Mfa.confirm }).click();
   await expect(page).toHaveURL(/\/en\/app$/);
 
+  // A finance manager holds ASSIGN_SUPPLIER but neither CREATE_LEAD nor CREATE_BOOKING: the command menu offers only what
+  // they may start, and the address of a form they may not use refuses.
+  const menu = page.getByRole("dialog", { name: en.Command.title });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.keyboard.press("Control+k");
+    await expect(menu).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(menu.getByRole("option", { name: C.newSupplier })).toBeVisible();
+  await expect(menu.getByRole("option", { name: C.newLead })).toHaveCount(0);
+  await expect(menu.getByRole("option", { name: C.newBooking })).toHaveCount(0);
+  await page.goto("/en/app/leads/new");
+  await expect(page.getByText(C.write.error.denied)).toBeVisible();
+  await expect(page.getByRole("main").locator("form")).toHaveCount(0);
+
   // A draft invoice on the booking: the currency is the company's, never the browser's.
   await page.goto(`/en/app/invoices/new?customer=${customerId}`);
   const form = page.getByRole("form", { name: I.new });
@@ -85,6 +99,12 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
   const receipt = sql(`select r.receipt_number from public.receipts r join public.payment_allocations a on a.payment_id = r.payment_id where a.invoice_id = '${invoiceId}'`);
   expect(receipt).not.toBe("");
   await expect(page.getByTestId("payment-receipt")).toContainText(receipt);
+  // A paid invoice is corrected by a refund: the database refuses its void, so the page says so and offers none.
+  await expect(page.getByRole("form", { name: I.move.voided })).toHaveCount(0);
+  await expect(page.getByTestId("void-note")).toHaveText(I.voidPaid);
+  const voiding = await api(request, await tokenOf(page.context())).rpc("void_invoice", { p_invoice_id: invoiceId, p_reason: "Try" });
+  expect(await voiding.text()).toContain("partially_paid -> voided is not a permitted transition");
+  expect(sql(`select status_code from public.invoices where id = '${invoiceId}'`)).toBe("partially_paid");
   // More than is still owed is the database's refusal, shown on the form; nothing is written.
   await pay.locator("#amount").fill("601");
   await pay.locator("#method").selectOption("cash");
@@ -141,6 +161,12 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
   expect(sql(`select refund_status_code || ':' || round(amount, 2) || ':' || currency_code from public.refunds where id = '${refundId}'`)).toBe("completed:200.00:EGP");
   await page.goto(`/en/app/refunds?q=${encodeURIComponent(name)}`);
   await expect(page.getByTestId("refund-row").filter({ hasText: name })).toHaveCount(1);
+
+  // The customer's history names the refund's reason in the reader's language, never as its code.
+  await page.goto(`/ar/app/customers/${customerId}`);
+  const asked = page.locator('[data-testid="timeline-event"][data-event="refund_requested"]');
+  await expect(asked.first()).toContainText(ar.Crm.refundReason.price_difference);
+  await expect(asked.first()).not.toContainText("price_difference");
 
   // A supplier payment: the row carries the supplier, the method and the reference.
   await page.goto("/en/app/supplier-payments/new");

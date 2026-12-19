@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { Disclosure } from "@/components/app/disclosure";
 import { Page, PageHeader, Surface } from "@/components/app/page";
-import { DepartmentForm } from "@/components/crm/admin-forms";
+import { BranchEditForm, DepartmentEditForm, DepartmentForm, StructureActiveForm } from "@/components/crm/admin-forms";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Detail, Empty, Ltr } from "@/components/crm/display";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,13 @@ import { getAdminOptions, listBranches } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
 /**
- * The company's branches and the departments in each, closed ones marked. A new branch shows to holders of
- * MANAGE_BRANCHES and a new department to holders of MANAGE_DEPARTMENTS; the database checks both again.
+ * The company's branches and the departments in each, closed ones marked. Holders of MANAGE_BRANCHES add, edit, close
+ * and reopen branches, and holders of MANAGE_DEPARTMENTS departments; the database checks both again.
  */
 export default function BranchesPage({ params }: PageProps<"/[locale]/app/admin/branches">) {
   return (
     <Page accent="settings">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Branches params={params} />
       </Suspense>
     </Page>
@@ -96,16 +96,34 @@ async function Branches({ params }: { params: Promise<{ locale: string }> }) {
               ) : (
                 <ul aria-label={a("departmentsOf", { branch: b.name })} className="flex flex-col divide-y rounded-lg border">
                   {b.departments.map((d) => (
-                    <li key={d.id} data-testid="department-row" className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                      <bdi className="font-medium">{d.name}</bdi>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className={`${CHIP} bg-mod/10 text-foreground`}>{codeLabel(crm, "departmentType", d.department_type_code)}</span>
-                        {d.is_active ? null : <span className={`${CHIP} text-muted-foreground`}>{a("closed")}</span>}
-                      </span>
+                    <li key={d.id} data-testid="department-row" className="flex flex-col gap-2 px-3 py-2 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <bdi className="font-medium">{d.name}</bdi>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className={`${CHIP} bg-mod/10 text-foreground`}>{codeLabel(crm, "departmentType", d.department_type_code)}</span>
+                          {d.is_active ? null : <span className={`${CHIP} text-muted-foreground`}>{a("closed")}</span>}
+                        </span>
+                      </div>
+                      {options.mayManageDepartments ? (
+                        <Disclosure key={since} title={a("editNamed", { name: d.name })}>
+                          <div className="flex flex-col gap-4">
+                            <DepartmentEditForm department={d} departmentTypes={options.departmentTypes} />
+                            <StructureActiveForm kind="department" id={d.id} name={d.name} active={d.is_active} />
+                          </div>
+                        </Disclosure>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
               )}
+              {options.mayManageBranches ? (
+                <Disclosure key={since} title={a("editNamed", { name: b.name })}>
+                  <div className="flex flex-col gap-4">
+                    <BranchEditForm branch={b} />
+                    <StructureActiveForm kind="branch" id={b.id} name={b.name} active={b.is_active} />
+                  </div>
+                </Disclosure>
+              ) : null}
             </Surface>
           ))}
         </div>

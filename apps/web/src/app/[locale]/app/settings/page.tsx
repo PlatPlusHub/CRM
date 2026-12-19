@@ -15,8 +15,8 @@ import { activeRoleCodes, getMemberships, getMfaState, getSession, getStaff, req
 import { cn } from "cn";
 
 /**
- * The user's own settings: profile (read-only; an administrator changes it), language, appearance (light, dark or the
- * device's choice), two-step verification and signing out everywhere.
+ * The user's own settings: profile (read-only; an administrator changes it), language, appearance (theme and lighting),
+ * two-step verification and signing out everywhere.
  */
 export default function SettingsPage({ params }: PageProps<"/[locale]/app/settings">) {
   const { locale } = use(params);

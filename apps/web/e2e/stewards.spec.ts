@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
-import { as, capture, count, SINAI, sql, tokenOf, unique, writeError } from "./staff";
+import { as, capture, count, SINAI, sql, tokenOf, unfold, unique, writeError } from "./staff";
 import { api, expectAccessible, freshCode, signIn } from "./support";
 
 // FE-5b: the document record and the actions on a booked service, on the local stack. The manager is a Sinai Trips
@@ -20,15 +20,6 @@ const doc = (id: string, column: string) => sql(`select ${column} from public.do
 const item = (id: string, column: string) => sql(`select ${column} from public.booking_items where id = '${id}'`);
 const approvals = (id: string, status: string) =>
   count(`select count(*) from public.approval_requests where booking_item_id = '${id}' and approval_status_code = '${status}'`);
-
-/** Opens the folded form of this name inside `scope` (a closed <details> hides its form from the accessibility tree). */
-async function unfold(page: Page, name: string, scope = page.locator("body")) {
-  const details = scope.locator("details").filter({ visible: true }).filter({ has: page.locator(`form[aria-label="${name}"]`) });
-  if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
-  const form = scope.getByRole("form", { name });
-  await expect(form).toBeVisible();
-  return form;
-}
 
 /** Uploads a contract on the first booking the caller can see and opens its record from the list; returns its id. */
 async function uploadAndOpen(page: Page, title: string) {

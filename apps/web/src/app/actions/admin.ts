@@ -8,11 +8,15 @@ import { findNewBranch, findNewDepartment, findNewMember, findOwnGrant, findOwnP
 import {
   echo,
   parseBranchAssignForm,
+  parseBranchEditForm,
   parseBranchForm,
+  parseDepartmentEditForm,
   parseDepartmentForm,
+  parseMemberEditForm,
   parseRoleAssignForm,
   parsePermissionsForm,
   parseRoleRevokeForm,
+  parseStructureActiveForm,
   planPermissionChanges,
   parseUserForm,
   writeError,
@@ -38,6 +42,19 @@ export async function createMember(_prev: WriteState, formData: FormData): Promi
   const { data, error } = await supabase.rpc("create_tenant_user", { p_email: input.email, p_full_name: input.fullName, p_phone: input.phone ?? undefined });
   if (error || !data) return { error: error ? writeError(error) : "failed", values };
   return page(`/app/admin/users/${data}`, formData);
+}
+
+/** A member's name and phone (update_tenant_user); the sign-in email is fixed, since it is who they sign in as. */
+export async function updateMember(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["fullName", "phone"]);
+  const parsed = parseMemberEditForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { userId, fullName, phone } = parsed.value;
+  const { error } = await supabase.rpc("update_tenant_user", { p_user_id: userId, p_full_name: fullName, p_phone: phone });
+  if (error) return { error: writeError(error), values };
+  return page(`/app/admin/users/${userId}`, formData);
 }
 
 /** A role for a member (assign_user_role) over the company, one branch or one department. */
@@ -179,4 +196,57 @@ export async function userSecurity(_prev: SecurityState, formData: FormData): Pr
   // A suspension changes the page (the member reads as inactive); a reset only sends or clears, so it says so in place.
   if (action === "suspend" || action === "unsuspend") return page(`/app/admin/users/${userId}`, formData);
   return { done: action as SecurityAction };
+}
+
+/** Ending one placement (end_user_branch); it stays on record with its end date. Ending an ended one changes nothing. */
+export async function endPlacement(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseRoleRevokeForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { error } = await supabase.rpc("end_user_branch", { p_assignment_id: parsed.value.assignmentId });
+  if (error) return { error: writeError(error), values: {} };
+  return page(`/app/admin/users/${parsed.value.userId}`, formData);
+}
+
+/** A branch's name, phone and address (update_branch). The short name stays: links and reports already carry it. */
+export async function updateBranch(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["branchName", "phone", "address"]);
+  const parsed = parseBranchEditForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { branchId, name, phone, address } = parsed.value;
+  // The database keeps the old value for a blank one, which is how the type (not shown here) is left as it is.
+  const { error } = await supabase.rpc("update_branch", { p_branch_id: branchId, p_name: name, p_branch_type: "", p_primary_phone: phone, p_address: address });
+  if (error) return { error: writeError(error), values };
+  return page("/app/admin/branches", formData);
+}
+
+/** A department's name and type (update_department). */
+export async function updateDepartment(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["departmentName", "departmentType"]);
+  const parsed = parseDepartmentEditForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { departmentId, name, typeCode } = parsed.value;
+  const { error } = await supabase.rpc("update_department", { p_department_id: departmentId, p_name: name, p_department_type_code: typeCode });
+  if (error) return { error: writeError(error), values };
+  return page("/app/admin/branches", formData);
+}
+
+/** Closing or reopening a branch or department (set_branch_active, set_department_active); nothing on record is lost. */
+export async function setStructureActive(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseStructureActiveForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { kind, id, active } = parsed.value;
+  const { error } =
+    kind === "branch"
+      ? await supabase.rpc("set_branch_active", { p_branch_id: id, p_is_active: active })
+      : await supabase.rpc("set_department_active", { p_department_id: id, p_is_active: active });
+  if (error) return { error: writeError(error), values: {} };
+  return page("/app/admin/branches", formData);
 }

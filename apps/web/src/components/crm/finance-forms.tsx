@@ -19,7 +19,7 @@ type Party = { id: string; full_name: string };
 type BookingChoice = { id: string; title: string; booking_reference: string | null };
 type PaymentChoice = { id: string; amount: number; currency_code: string; paid_at: string; reference_number: string | null };
 
-const FORM = "rounded-xl border bg-background p-4 shadow-xs sm:p-6";
+const FORM = "surface p-4 sm:p-6";
 const AMOUNT_PATTERN = "\\d{1,12}(\\.\\d{1,2})?";
 
 function CustomerFact({ label, customer }: { label: string; customer: Party }) {
@@ -127,7 +127,8 @@ export function InvoiceForm({ since, customer, bookings, currency }: { since: st
 
 /**
  * Issuing a draft (ISSUE_INVOICE) and voiding (VOID_INVOICE) are two forms: a void needs its reason, an issue does not,
- * so the required reason never blocks the issue button.
+ * so the required reason never blocks the issue button. The page passes mayVoid only while no payment is on the invoice:
+ * the database refuses that void (guard_invoice_void).
  */
 export function InvoiceMoves({ invoiceId, from, mayInvoice, mayVoid }: { invoiceId: string; from: string; mayInvoice: boolean; mayVoid: boolean }) {
   const t = useTranslations("Invoices");
@@ -136,11 +137,11 @@ export function InvoiceMoves({ invoiceId, from, mayInvoice, mayVoid }: { invoice
   const [voided, voidIt, voiding] = useActionState(moveInvoice, undefined);
   const hydrated = useHydrated();
   const canIssue = mayInvoice && from === "draft";
-  const canVoid = mayVoid && from !== "voided" && from !== "paid";
+  const canVoid = mayVoid && from !== "voided";
   if (!canIssue && !canVoid) return null;
   const busy = !hydrated || issuing || voiding;
   return (
-    <section aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs" data-print="hide">
+    <section aria-label={t("moves")} className="flex flex-col gap-3 surface p-4" data-print="hide">
       {canIssue ? (
         <form action={issue} aria-label={t("move.issued")} className="flex flex-col gap-3">
           <input type="hidden" name="locale" value={locale} />
@@ -280,7 +281,7 @@ export function RefundMoves({ id, from, mayMove }: { id: string; from: string; m
   if (!moves.length) return null;
   const tone = (to: string) => (to === "approved" || to === "completed" || to === "processing" ? "default" : to === "rejected" ? "destructive" : "outline");
   return (
-    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs" data-print="hide">
+    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 surface p-4" data-print="hide">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="from" value={from} />

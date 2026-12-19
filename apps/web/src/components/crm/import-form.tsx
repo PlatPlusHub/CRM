@@ -31,7 +31,7 @@ export function ImportForm({ entity, lead }: { entity: ImportEntity; lead: Pick<
   const rows = state?.ok ? state.rows : null;
   return (
     <>
-      <form action={action} aria-label={t("form")} className="rounded-lg border bg-background p-4">
+      <form action={action} aria-label={t("form")} className="surface p-4">
         <input type="hidden" name="entity" value={entity} />
         <FieldGroup>
           {state && !state.ok ? (

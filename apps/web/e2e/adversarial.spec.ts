@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from "./fixtures";
+import { type BrowserContext, expect, expectPageError, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
 import { api, COOKIE, localEnv, readSession, signIn } from "./support";
@@ -157,6 +157,7 @@ test("a session revoked at the Auth server is signed out in the app, though its 
 test("a server action replayed from a foreign origin is refused", async ({ page }) => {
   await as(page, "employee");
   // Capture the browser's own sign-out action request, stop it, and replay it with the attacker's Origin.
+  expectPageError("Failed to fetch");
   let captured: { url: string; headers: Record<string, string>; body: Buffer | null } | undefined;
   await page.route("**/*", async (route, request) => {
     if (request.method() !== "POST") return route.continue();

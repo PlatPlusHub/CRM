@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
 import { Disclosure } from "@/components/app/disclosure";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Ltr, money, Section, When } from "@/components/crm/display";
@@ -30,15 +31,17 @@ export default function MarketingPage({ params }: PageProps<"/[locale]/app/marke
         title={t("title")}
         description={t("intro")}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/app/leads/new?source=call">
-              <PhoneIncoming aria-hidden />
-              {t("logCall")}
-            </Link>
-          </Button>
+          <Allowed needs="CREATE_LEAD">
+            <Button asChild variant="outline">
+              <Link href="/app/leads/new?source=call">
+                <PhoneIncoming aria-hidden />
+                {t("logCall")}
+              </Link>
+            </Button>
+          </Allowed>
         }
       />
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Marketing locale={locale} />
       </Suspense>
     </Page>
@@ -66,7 +69,7 @@ async function Marketing({ locale }: { locale: string }) {
           <p role="status" className="text-sm text-muted-foreground">
             {t("count", { count: campaigns.length })}
           </p>
-          <ul aria-label={t("campaigns")} className="flex flex-col rounded-xl border bg-background shadow-xs">
+          <ul aria-label={t("campaigns")} className="flex flex-col surface">
             {campaigns.map((c) => (
               <li key={c.id} data-testid="campaign" className="flex flex-col gap-2 border-b px-4 py-3 text-sm last:border-b-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -96,7 +99,7 @@ async function Marketing({ locale }: { locale: string }) {
         {conversions.length === 0 ? (
           <Empty>{t("conversionsEmpty")}</Empty>
         ) : (
-          <ul aria-label={t("conversions")} className="flex flex-col rounded-xl border bg-background shadow-xs">
+          <ul aria-label={t("conversions")} className="flex flex-col surface">
             {conversions.map((c) => (
               <li key={c.id} data-testid="conversion" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b px-4 py-3 text-sm last:border-b-0">
                 <span className="font-medium">{codeLabel(t, "conversionType", c.conversion_event_type_code)}</span>

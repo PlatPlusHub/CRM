@@ -68,7 +68,7 @@ export async function CustomerPicker({
               <li
                 key={c.id}
                 data-testid={testid}
-                className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset"
+                className="surface-row flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3"
               >
                 <Link href={address({ customer: c.id })} className="font-medium outline-none after:absolute after:inset-0 hover:underline hover:underline-offset-4">
                   {c.full_name}

@@ -16,7 +16,7 @@ import { requireStaff } from "@/lib/dal";
 export default function SupplierPage({ params }: PageProps<"/[locale]/app/suppliers/[id]">) {
   return (
     <Page accent="suppliers">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Supplier params={params} />
       </Suspense>
     </Page>
@@ -74,7 +74,7 @@ async function Supplier({ params }: { params: Promise<{ locale: string; id: stri
                 ]}
               />
             ) : (
-              <p className="rounded-xl border bg-background p-5 text-sm text-muted-foreground shadow-xs">{s("noCredit")}</p>
+              <p className="surface p-5 text-sm text-muted-foreground">{s("noCredit")}</p>
             )}
           </div>
         </Section>

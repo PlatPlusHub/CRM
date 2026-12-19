@@ -148,8 +148,8 @@ export function csvFlag(value: string | undefined): "on" | "" | null {
 }
 
 /** The header row of an entity's template file. */
-export function csvTemplate(entity: ImportEntity) {
-  return `${IMPORT_COLUMNS[entity].columns.join(",")}\r\n`;
+export function csvTemplate(columns: readonly string[]) {
+  return `${columns.join(",")}\r\n`;
 }
 
 /**

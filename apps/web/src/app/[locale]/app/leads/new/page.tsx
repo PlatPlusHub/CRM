@@ -21,7 +21,7 @@ import { requireStaff } from "@/lib/dal";
 export default function NewLeadPage({ params, searchParams }: PageProps<"/[locale]/app/leads/new">) {
   return (
     <Page accent="leads" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewLead params={params} searchParams={searchParams} />
       </Suspense>
     </Page>
@@ -49,7 +49,7 @@ async function NewLead({ params, searchParams }: { params: Promise<{ locale: str
       <PageHeader title={call ? m("logCall") : t("write.newLead")}>
         <BackLink href="/app/leads">{t("leads")}</BackLink>
       </PageHeader>
-      {options.places.length === 0 ? (
+      {!options.mayCreate ? (
         <Empty>{t("write.error.denied")}</Empty>
       ) : !customerId ? (
         <CustomerPicker

@@ -2,6 +2,7 @@ import { Plus, Upload, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader, Surface } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Ltr, When } from "@/components/crm/display";
@@ -10,6 +11,7 @@ import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listCustomers } from "@/lib/crm";
 import { pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -25,7 +27,7 @@ export default function CustomersPage({ params, searchParams }: PageProps<"/[loc
         icon={Users}
         title={t("customers")}
         actions={
-          <>
+          <Allowed needs="CREATE_CUSTOMER">
             <Button asChild variant="outline">
               <Link href="/app/import?type=customers">
                 <Upload aria-hidden />
@@ -38,7 +40,7 @@ export default function CustomersPage({ params, searchParams }: PageProps<"/[loc
                 {t("newCustomer")}
               </Link>
             </Button>
-          </>
+          </Allowed>
         }
       />
       <Suspense fallback={<Busy />}>
@@ -54,7 +56,8 @@ async function Customers({ locale, searchParams }: { locale: string; searchParam
   const q = searchTerm(query.q);
   const page = pageNumber(query.page);
   const sort = sortOf("customers", query.sort);
-  const [{ rows, total }, t, format] = await Promise.all([listCustomers({ q, page, sort }), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
+  const branch = (await getBranchView())?.id;
+  const [{ rows, total }, t, format] = await Promise.all([listCustomers({ q, page, sort, branch }), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
   const pathname = "/app/customers";
   const kept = { q: q || undefined, sort: sortQuery("customers", sort) };
   return (

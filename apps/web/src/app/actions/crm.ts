@@ -43,6 +43,7 @@ import {
   parseConsentForm,
   parseContactForm,
   parseConvertForm,
+  parseCustomerBranchForm,
   parseCustomerForm,
   parseDocumentForm,
   parseDistributeForm,
@@ -64,6 +65,7 @@ import {
   parseQuotationMoveForm,
   parseReassignForm,
   parseSupplierForm,
+  parseTagForm,
   parseTaskAssignForm,
   parseServiceDetailForm,
   parseServiceDetailRemoval,
@@ -375,6 +377,34 @@ export async function addContactMethod(_prev: WriteState, formData: FormData): P
   return customerPage(input.customerId, formData);
 }
 
+/** The branch a customer belongs to (reassign_customer_branch, VIEW_ALL_BRANCHES); it decides which branch staff see them. */
+export async function moveCustomerBranch(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["branchId"]);
+  const parsed = parseCustomerBranchForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { customerId, branchId } = parsed.value;
+  const { error } = await supabase.rpc("reassign_customer_branch", { p_customer_id: customerId, p_branch_id: branchId });
+  if (error) return { error: writeError(error), values };
+  return customerPage(customerId, formData);
+}
+
+/** One tag on or off a customer (CREATE_CUSTOMER) or a lead (its handler, or ASSIGN_LEAD). */
+export async function setTag(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseTagForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { on, id, tagCode, add } = parsed.value;
+  const { error } =
+    on === "customer"
+      ? await supabase.rpc(add ? "add_customer_tag" : "remove_customer_tag", { p_customer_id: id, p_tag_code: tagCode })
+      : await supabase.rpc(add ? "add_lead_tag" : "remove_lead_tag", { p_lead_id: id, p_tag_code: tagCode });
+  if (error) return { error: writeError(error), values: {} };
+  return redirect({ href: on === "customer" ? `/app/customers/${id}` : `/app/leads/${id}`, locale: localeOf(formData) });
+}
+
 /** A note on a customer (add_customer_note); a confidential one is shown only to its writer and to tenant-wide readers. */
 export async function addCustomerNote(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, NOTE_FIELDS);
@@ -521,7 +551,7 @@ export async function recordConversion(_prev: WriteState, formData: FormData): P
   const lead = await getLeadState(input.leadId);
   if (!lead) return { error: "denied", values };
   const currency = input.value === null ? null : await getTenantCurrency();
-  if (input.value !== null && !currency) return { error: "invalid", values };
+  if (input.value !== null && !currency) return { error: "noCurrency", values };
   const { error } = await supabase.rpc("record_offline_conversion", {
     p_conversion_event_type_code: input.typeCode,
     p_lead_id: input.leadId,
@@ -555,7 +585,7 @@ export async function createQuotation(_prev: WriteState, formData: FormData): Pr
   const seen = input.since ? await findOwnQuotation({ customerId: input.customerId, leadId: input.leadId, since: input.since }) : null;
   if (seen) return quotationPage(seen, formData);
   const currency = await getTenantCurrency();
-  if (!currency) return { error: "invalid", values };
+  if (!currency) return { error: "noCurrency", values };
   const { data, error } = await supabase.rpc("create_quotation", {
     p_customer_id: input.customerId,
     p_lead_id: input.leadId ?? undefined,
@@ -1024,7 +1054,7 @@ export async function createSupplier(_prev: WriteState, formData: FormData): Pro
   const suppliersPage = () => redirect({ href: "/app/suppliers", locale: localeOf(formData) });
   if (input.since && (await findOwnRecentEvent("supplier_created", input.since, { name: input.name, supplier_type_code: input.typeCode }))) return suppliersPage();
   const currency = input.creditLimit === null ? null : await getTenantCurrency();
-  if (input.creditLimit !== null && !currency) return { error: "invalid", values };
+  if (input.creditLimit !== null && !currency) return { error: "noCurrency", values };
   const { error } = await supabase.rpc("create_supplier", {
     p_name: input.name,
     p_supplier_type_code: input.typeCode,

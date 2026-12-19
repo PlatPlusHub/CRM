@@ -22,7 +22,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default function NewConversationPage({ params, searchParams }: PageProps<"/[locale]/app/conversations/new">) {
   return (
     <Page accent="service" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewConversation params={params} searchParams={searchParams} />
       </Suspense>
     </Page>

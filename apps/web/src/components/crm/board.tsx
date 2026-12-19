@@ -170,7 +170,7 @@ function Column({ column, cards, state, hydrated }: { column: BoardColumn; cards
       data-testid={`column-${column.status}`}
       data-drop={state}
       className={cn(
-        "flex w-72 shrink-0 flex-col gap-2 rounded-xl border bg-muted/40 p-2 transition-[opacity,box-shadow,background-color] duration-150 motion-reduce:transition-none",
+        "flex w-72 shrink-0 flex-col gap-2 rounded-xl border bg-muted/40 p-2 transition-[opacity,box-shadow,background-color] duration-150",
         state === "open" && "border-mod/50 bg-mod/5",
         state === "open" && isOver && "ring-2 ring-mod",
         state === "closed" && "opacity-50",
@@ -229,7 +229,7 @@ function Card({ card, hydrated }: { card: BoardCard; hydrated: boolean }) {
 /** The card as drawn in its column and under the pointer; `children` is the drag handle when the card can move. */
 function CardFace({ card, lifted, children }: { card: BoardCard; lifted?: boolean; children?: React.ReactNode }) {
   return (
-    <article className={cn("flex items-start gap-1 rounded-lg border bg-background p-3 shadow-xs", lifted && "rotate-1 shadow-lg ring-2 ring-mod")}>
+    <article className={cn("surface flex items-start gap-1 p-3", lifted && "rotate-1 ring-2 ring-mod")}>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <Link href={card.href} className="font-medium tabular-nums underline-offset-4 hover:text-mod hover:underline">
           {card.title}

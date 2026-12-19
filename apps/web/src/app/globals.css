@@ -2,25 +2,44 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* "dim" is a softer dark: the dark utilities apply to it too (theme-toggle, themes.ts). */
-@custom-variant dark (&:is(.dark *, .dim *));
+/*
+ * Two independent choices on <html> (components/app/themes.ts): the lighting is a class (light, dark, dim, contrast) and
+ * the theme is data-theme (glass, material, graphite; none is Fluent). "dim" is a softer dark, so the dark utilities apply to it too.
+ * Each theme is its own design language: font, corners, surfaces, depth, button shape, motion and row height (the
+ * fingerprint e2e/themes.spec.ts checks); no two share more than three of the seven.
+ */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *, .dim *) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * One-line text whose direction is its own (dir="auto") but which lines up with the page around it. Chromium and Safari
+ * know the keyword only with the prefix, Firefox only without it; each skips the line it does not know.
+ */
+@utility text-align-parent {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* The page behind the surfaces, and the current module's accent (data-accent on <main>). */
+  /* The page behind the surfaces, a card on it, a form field, and the current module's accent (data-accent). */
   --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
   --color-mod: var(--mod);
   /* Inter for Latin text and digits, Noto Sans Arabic for Arabic (next/font variables on <html>). */
-  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
+  --font-sans: var(--font-ui);
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  --color-sidebar-ring: var(--ring);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-accent-foreground: var(--accent-foreground);
+  --color-sidebar-accent: var(--accent);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
@@ -36,14 +55,14 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-secondary: var(--muted);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-popover-foreground: var(--foreground);
   --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-card: var(--surface);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -51,158 +70,92 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --ease-soft: var(--ease-ui);
+  --ease-spring: linear(0, 0.36 12%, 0.78 26%, 1.01 42%, 1.035 54%, 1.01 72%, 1);
 }
 
+/*
+ * Lighting. Every neutral takes its hue from --hue and its colourfulness from --tint, and everything in the brand colour
+ * comes from --brand-l, -c and -h, so a theme restyles the whole app by setting those few values. FE-SPEC section 3:
+ * slate neutrals with a blue brand; every text pair meets WCAG AA (axe, e2e/themes.spec.ts).
+ */
 :root {
-  /* Native controls and scrollbars follow the theme (Web Interface Guidelines, dark mode). */
+  /* Native controls and scrollbars follow the lighting (Web Interface Guidelines, dark mode). */
   color-scheme: light;
-  /* FE-SPEC section 3: Tailwind slate neutrals with a blue-700 brand; every pair meets WCAG AA (axe). */
-  --background: oklch(1 0 0);
-  --canvas: oklch(0.975 0.006 255);
-  --mod: var(--primary);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.488 0.243 264.376);
+  /* Fluent, the default: Inter, small corners, opaque layers with a soft two-part shadow, a quick decelerating motion.
+     Open fonts only, in every theme, each Latin font before its Arabic one and both before any system font: a system
+     font with Arabic glyphs (Segoe UI, San Francisco) would draw the Arabic, and the Arabic subset also covers some
+     Latin marks (e2e/shell.spec.ts). Glass keeps this stack. */
+  --font-ui: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --ease-ui: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --radius: 0.375rem;
+  --radius-btn: 0.25rem;
+  --row-pad: 0.75rem;
+  --hue: 252;
+  --tint: 1;
+  --brand-l: 0.51;
+  --brand-c: 0.14;
+  --brand-h: 252;
+  --primary: oklch(var(--brand-l) var(--brand-c) var(--brand-h));
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.446 0.043 257.281);
-  --accent: oklch(0.97 0.014 254.604);
-  --accent-foreground: oklch(0.379 0.146 265.522);
+  --mod: var(--primary);
+  --background: oklch(1 0 0);
+  --canvas: oklch(0.965 calc(0.005 * var(--tint)) var(--hue));
+  --surface: var(--background);
+  --bar: color-mix(in oklab, var(--background) 90%, transparent);
+  --sidebar: var(--background);
+  --popover: var(--background);
+  --field: var(--background);
+  --foreground: oklch(0.129 calc(0.042 * var(--tint)) var(--hue));
+  --sidebar-foreground: oklch(0.372 calc(0.044 * var(--tint)) var(--hue));
+  --muted: oklch(0.968 calc(0.007 * var(--tint)) var(--hue));
+  --muted-foreground: oklch(0.446 calc(0.043 * var(--tint)) var(--hue));
+  --accent: oklch(0.97 calc(0.06 * var(--brand-c)) var(--brand-h));
+  --accent-foreground: oklch(0.379 calc(0.6 * var(--brand-c)) var(--brand-h));
   /* Tailwind red-700, not the shadcn red-600: red-600 text on its own 10% tint is 4.0:1, under WCAG AA 4.5:1 (axe). */
   --destructive: oklch(0.505 0.213 27.518);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.623 0.214 259.815);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.707 0.165 254.624);
-  --chart-4: oklch(0.809 0.105 251.813);
-  --chart-5: oklch(0.882 0.059 254.128);
-  --radius: 0.625rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.372 0.044 257.287);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.97 0.014 254.604);
-  --sidebar-accent-foreground: oklch(0.424 0.199 265.638);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --border: oklch(0.929 calc(0.013 * var(--tint)) var(--hue));
+  --input: var(--border);
+  --ring: oklch(0.623 calc(0.88 * var(--brand-c)) var(--brand-h));
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.623 calc(0.88 * var(--brand-c)) var(--brand-h));
+  --chart-3: oklch(0.707 calc(0.68 * var(--brand-c)) var(--brand-h));
+  --chart-4: oklch(0.809 calc(0.43 * var(--brand-c)) var(--brand-h));
+  --chart-5: oklch(0.882 calc(0.24 * var(--brand-c)) var(--brand-h));
+  --shadow-rest: 0 0 2px oklch(0 0 0 / 0.12), 0 1px 2px oklch(0 0 0 / 0.14);
+  --shadow-lift: 0 0 2px oklch(0 0 0 / 0.12), 0 4px 8px oklch(0 0 0 / 0.14);
+  --shadow-pop: 0 0 2px oklch(0 0 0 / 0.12), 0 14px 28px oklch(0 0 0 / 0.14);
+  /* Set by Glass only: how strongly the bars and pop-ups blur what is behind them, and the light on their top edge. */
+  --bar-filter: blur(8px);
+  --pop-filter: none;
+  --edge: transparent;
+  /* Where the sticky top bar sits, and so how far a skip link or an anchor must stop short. */
+  --bar-gap: 0px;
 }
 
-.dark {
-  color-scheme: dark;
-  /* Dark primary is blue-400 under slate-950 text: blue-500 under white text is under 4.5:1.
-     Surfaces are a lifted slate on a deeper canvas, not near-black, so cards and rows read as layers. */
-  --background: oklch(0.2 0.022 262);
-  --canvas: oklch(0.155 0.02 262);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.2 0.022 262);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.22 0.024 262);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.707 0.165 254.624);
-  --primary-foreground: oklch(0.129 0.042 264.695);
-  --secondary: oklch(0.26 0.025 262);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.26 0.025 262);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.26 0.025 262);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.623 0.214 259.815);
-  --chart-1: oklch(0.707 0.165 254.624);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.18 0.021 262);
-  --sidebar-foreground: oklch(0.869 0.022 252.894);
-  --sidebar-primary: oklch(0.707 0.165 254.624);
-  --sidebar-primary-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-accent: oklch(0.26 0.025 262);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
-}
-
-/* Dim: a softer dark for long evening shifts; lighter slate surfaces, the same dark-theme accents and text. */
-.dim {
-  color-scheme: dark;
-  --background: oklch(0.285 0.02 262);
-  --canvas: oklch(0.245 0.018 262);
-  --foreground: oklch(0.96 0.005 250);
-  --card: oklch(0.285 0.02 262);
-  --card-foreground: oklch(0.96 0.005 250);
-  --popover: oklch(0.305 0.021 262);
-  --popover-foreground: oklch(0.96 0.005 250);
-  --primary: oklch(0.746 0.15 254.624);
-  --primary-foreground: oklch(0.129 0.042 264.695);
-  --secondary: oklch(0.34 0.022 262);
-  --secondary-foreground: oklch(0.96 0.005 250);
-  --muted: oklch(0.34 0.022 262);
-  --muted-foreground: oklch(0.8 0.03 256);
-  --accent: oklch(0.34 0.022 262);
-  --accent-foreground: oklch(0.96 0.005 250);
-  --destructive: oklch(0.75 0.17 22.216);
-  --border: oklch(1 0 0 / 14%);
-  --input: oklch(1 0 0 / 18%);
-  --ring: oklch(0.707 0.165 254.624);
-  --chart-1: oklch(0.746 0.15 254.624);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.265 0.019 262);
-  --sidebar-foreground: oklch(0.9 0.02 252.894);
-  --sidebar-primary: oklch(0.746 0.15 254.624);
-  --sidebar-primary-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-accent: oklch(0.34 0.022 262);
-  --sidebar-accent-foreground: oklch(0.96 0.005 250);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.707 0.165 254.624);
-}
-
-/* High contrast: a light look with black text, darker secondary text and borders that read at 3:1 or better (WCAG 1.4.11). */
+/* High contrast: black text on solid white, darker secondary text and borders that read at 3:1 or better (WCAG 1.4.11).
+   It looks the same in every theme: the theme blocks below leave it out, so nothing translucent or tinted reaches it. */
 .contrast {
-  color-scheme: light;
-  --background: oklch(1 0 0);
+  --brand-l: 0.42;
+  --brand-c: 0.2;
+  --brand-h: 264.4;
   --canvas: oklch(0.985 0 0);
+  --bar: var(--background);
+  --bar-filter: none;
   --foreground: oklch(0 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0 0 0);
-  --primary: oklch(0.42 0.2 264.376);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.94 0.008 247.896);
-  --secondary-foreground: oklch(0 0 0);
-  --muted: oklch(0.95 0.006 247.896);
+  --sidebar-foreground: oklch(0.1 0.02 257);
+  --muted: oklch(0.95 0.006 248);
   --muted-foreground: oklch(0.3 0.03 257);
-  --accent: oklch(0.93 0.02 254.604);
-  --accent-foreground: oklch(0.2 0.1 265.522);
+  --accent: oklch(0.93 0.02 254.6);
+  --accent-foreground: oklch(0.2 0.1 265.5);
   --destructive: oklch(0.45 0.19 27.518);
   --border: oklch(0.45 0.02 257);
   --input: oklch(0.4 0.02 257);
-  --ring: oklch(0.2 0.1 264.376);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.1 0.02 257);
-  --sidebar-primary: oklch(0.42 0.2 264.376);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.93 0.02 254.604);
-  --sidebar-accent-foreground: oklch(0.2 0.1 265.522);
-  --sidebar-border: oklch(0.45 0.02 257);
-  --sidebar-ring: oklch(0.2 0.1 264.376);
+  --ring: oklch(0.2 0.1 264.4);
 }
 
-/* Module accents (FE-SPEC section 3): the 700 shade on light surfaces and the 400 shade on dark ones, so accent
-   text keeps WCAG AA on its surface and on its own 10% tint. Icons and tinted tiles carry it; actions stay primary. */
+/* Module accents (FE-SPEC section 3): the 700 shade on light surfaces and the 400 shade on dark ones, so an accent link
+   keeps WCAG AA on its surface. Text on the 10% tint uses the foreground colour; icons carry the accent, actions stay primary. */
 [data-accent="workspace"] { --mod: oklch(0.488 0.243 264.376); }
 [data-accent="customers"] { --mod: oklch(0.511 0.096 186.391); }
 [data-accent="leads"] { --mod: oklch(0.491 0.27 292.581); }
@@ -216,35 +169,435 @@
 [data-accent="marketing"] { --mod: oklch(0.514 0.222 16.935); }
 [data-accent="finance"] { --mod: oklch(0.5 0.12 165); }
 [data-accent="settings"] { --mod: oklch(0.446 0.043 257.281); }
-:is(.dark, .dim) [data-accent="workspace"] { --mod: oklch(0.707 0.165 254.624); }
-:is(.dark, .dim) [data-accent="customers"] { --mod: oklch(0.777 0.152 181.912); }
-:is(.dark, .dim) [data-accent="leads"] { --mod: oklch(0.702 0.183 293.541); }
-:is(.dark, .dim) [data-accent="tasks"] { --mod: oklch(0.828 0.189 84.429); }
-:is(.dark, .dim) [data-accent="calendar"] { --mod: oklch(0.746 0.16 232.661); }
-:is(.dark, .dim) [data-accent="quotations"] { --mod: oklch(0.74 0.238 322.16); }
-:is(.dark, .dim) [data-accent="service"] { --mod: oklch(0.841 0.238 128.85); }
-:is(.dark, .dim) [data-accent="bookings"] { --mod: oklch(0.792 0.209 151.711); }
-:is(.dark, .dim) [data-accent="suppliers"] { --mod: oklch(0.789 0.154 211.53); }
-:is(.dark, .dim) [data-accent="documents"] { --mod: oklch(0.673 0.182 276.935); }
-:is(.dark, .dim) [data-accent="marketing"] { --mod: oklch(0.712 0.194 13.428); }
-:is(.dark, .dim) [data-accent="finance"] { --mod: oklch(0.8 0.15 165); }
-:is(.dark, .dim) [data-accent="settings"] { --mod: oklch(0.704 0.04 256.788); }
+
+/* Dark lightings and the themes are for screens only: paper always gets the light Fluent look. */
+@media screen {
+  /* Dark primary is blue-400 under slate-950 text: blue-500 under white text is under 4.5:1. Surfaces are a lifted slate on
+     a deeper canvas, not near-black, so cards and rows read as layers. Dim is a softer dark for long evening shifts. */
+  .dark,
+  .dim {
+    color-scheme: dark;
+    --brand-l: 0.707;
+    --brand-c: 0.165;
+    --brand-h: 254.6;
+    --primary-foreground: oklch(0.129 calc(0.042 * var(--tint)) var(--hue));
+    --background: oklch(0.2 calc(0.022 * var(--tint)) var(--hue));
+    --canvas: oklch(0.155 calc(0.02 * var(--tint)) var(--hue));
+    --sidebar: oklch(0.18 calc(0.021 * var(--tint)) var(--hue));
+    --popover: oklch(0.22 calc(0.024 * var(--tint)) var(--hue));
+    --field: oklch(1 0 0 / 4.5%);
+    --foreground: oklch(0.984 0.003 var(--hue));
+    --sidebar-foreground: oklch(0.869 calc(0.022 * var(--tint)) var(--hue));
+    --muted: oklch(0.26 calc(0.025 * var(--tint)) var(--hue));
+    --muted-foreground: oklch(0.704 calc(0.04 * var(--tint)) var(--hue));
+    --accent: var(--muted);
+    --accent-foreground: var(--foreground);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 12%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.623 calc(1.3 * var(--brand-c)) var(--brand-h));
+    --chart-2: oklch(0.623 calc(1.3 * var(--brand-c)) var(--brand-h));
+    --chart-3: oklch(0.546 calc(1.48 * var(--brand-c)) var(--brand-h));
+    --chart-4: oklch(0.488 calc(1.47 * var(--brand-c)) var(--brand-h));
+    --chart-5: oklch(0.424 calc(1.2 * var(--brand-c)) var(--brand-h));
+    --shadow-rest: 0 0 2px oklch(0 0 0 / 0.24), 0 1px 2px oklch(0 0 0 / 0.28);
+    --shadow-lift: 0 10px 24px -12px oklch(0 0 0 / 0.7);
+    --shadow-pop: 0 18px 44px -16px oklch(0 0 0 / 0.8);
+  }
+
+  .dim {
+    --brand-l: 0.746;
+    --brand-c: 0.15;
+    --background: oklch(0.285 calc(0.02 * var(--tint)) var(--hue));
+    --canvas: oklch(0.245 calc(0.018 * var(--tint)) var(--hue));
+    --sidebar: oklch(0.265 calc(0.019 * var(--tint)) var(--hue));
+    --popover: oklch(0.305 calc(0.021 * var(--tint)) var(--hue));
+    --foreground: oklch(0.96 0.005 var(--hue));
+    --sidebar-foreground: oklch(0.9 calc(0.02 * var(--tint)) var(--hue));
+    --muted: oklch(0.34 calc(0.022 * var(--tint)) var(--hue));
+    --muted-foreground: oklch(0.8 calc(0.03 * var(--tint)) var(--hue));
+    --destructive: oklch(0.8 0.125 22.216);
+    --border: oklch(1 0 0 / 14%);
+    --input: oklch(1 0 0 / 18%);
+  }
+
+  :is(.dark, .dim) [data-accent="workspace"] { --mod: oklch(0.707 0.165 254.624); }
+  :is(.dark, .dim) [data-accent="customers"] { --mod: oklch(0.777 0.152 181.912); }
+  :is(.dark, .dim) [data-accent="leads"] { --mod: oklch(0.702 0.183 293.541); }
+  :is(.dark, .dim) [data-accent="tasks"] { --mod: oklch(0.828 0.189 84.429); }
+  :is(.dark, .dim) [data-accent="calendar"] { --mod: oklch(0.746 0.16 232.661); }
+  :is(.dark, .dim) [data-accent="quotations"] { --mod: oklch(0.74 0.238 322.16); }
+  :is(.dark, .dim) [data-accent="service"] { --mod: oklch(0.841 0.238 128.85); }
+  :is(.dark, .dim) [data-accent="bookings"] { --mod: oklch(0.792 0.209 151.711); }
+  :is(.dark, .dim) [data-accent="suppliers"] { --mod: oklch(0.789 0.154 211.53); }
+  :is(.dark, .dim) [data-accent="documents"] { --mod: oklch(0.673 0.182 276.935); }
+  :is(.dark, .dim) [data-accent="marketing"] { --mod: oklch(0.712 0.194 13.428); }
+  :is(.dark, .dim) [data-accent="finance"] { --mod: oklch(0.8 0.15 165); }
+  :is(.dark, .dim) [data-accent="settings"] { --mod: oklch(0.704 0.04 256.788); }
+
+  /* Material: an open variable font, tonal surfaces from one seed colour with no border and no rest shadow, pill
+     buttons, large rounded corners, an emphasized motion and roomy rows. */
+  [data-theme="material"]:not(.contrast) {
+    --font-ui: var(--font-material), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+    --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+    --radius: 1rem;
+    --radius-btn: 9999px;
+    --row-pad: 1.125rem;
+    --hue: 175;
+    --tint: 1.4;
+    --brand-l: 0.5;
+    --brand-c: 0.1;
+    --brand-h: 175;
+    --background: oklch(0.995 0.004 175);
+    --canvas: oklch(0.985 0.008 175);
+    --surface: oklch(0.955 0.018 175);
+    --sidebar: var(--canvas);
+    --popover: oklch(0.97 0.014 175);
+    --muted: oklch(0.92 0.025 175);
+    --border: oklch(0.88 0.02 175);
+    --shadow-rest: none;
+    --shadow-lift: 0 1px 2px oklch(0 0 0 / 0.3), 0 2px 6px 2px oklch(0 0 0 / 0.15);
+    --shadow-pop: 0 1px 3px oklch(0 0 0 / 0.3), 0 4px 8px 3px oklch(0 0 0 / 0.15);
+    & .surface {
+      border-color: transparent;
+    }
+  }
+  [data-theme="material"]:is(.dark, .dim) {
+    --brand-l: 0.8;
+    --brand-c: 0.11;
+    --primary-foreground: oklch(0.25 0.04 175);
+    --background: oklch(0.2 0.014 175);
+    --canvas: oklch(0.17 0.012 175);
+    --surface: oklch(0.235 0.018 175);
+    --popover: oklch(0.27 0.02 175);
+    --muted: oklch(0.3 0.022 175);
+    --border: oklch(1 0 0 / 12%);
+  }
+  [data-theme="material"].dim {
+    --background: oklch(0.28 0.014 175);
+    --canvas: oklch(0.25 0.012 175);
+    --surface: oklch(0.31 0.018 175);
+    --popover: oklch(0.34 0.02 175);
+    --muted: oklch(0.37 0.022 175);
+    --border: oklch(1 0 0 / 14%);
+  }
+
+  /* Graphite: no colour but the modules' own, near-black on white (and the reverse); an open plex font with even-width
+     figures, near-square corners, borders instead of shadows, plain fades and compact rows for dense work. */
+  [data-theme="graphite"]:not(.contrast) {
+    --font-ui: var(--font-graphite), var(--font-graphite-arabic), ui-sans-serif, system-ui, sans-serif;
+    --ease-ui: linear;
+    --radius: 0.1875rem;
+    --radius-btn: 0.125rem;
+    --row-pad: 0.5rem;
+    --shadow-rest: none;
+    --shadow-lift: none;
+    --shadow-pop: none;
+    font-variant-numeric: tabular-nums;
+    --tint: 0;
+    --brand-l: 0.26;
+    --brand-c: 0;
+    --canvas: oklch(0.97 0 0);
+  }
+  [data-theme="graphite"]:is(.dark, .dim) {
+    --brand-l: 0.94;
+    --canvas: oklch(0.145 0 0);
+  }
+  [data-theme="graphite"].dim {
+    --canvas: oklch(0.245 0 0);
+  }
+
+  /*
+   * Glass: translucent surfaces over a slow sky of three soft lights. Only the bars and the pop-ups blur (a blur behind
+   * every card is slow on weak computers); cards are tinted. --solid runs from 0 (clear) to 1 (opaque).
+   */
+  [data-theme="glass"]:not(.contrast) {
+    --ease-ui: linear(0, 0.36 12%, 0.78 26%, 1.01 42%, 1.035 54%, 1.01 72%, 1);
+    --radius-btn: 0.75rem;
+    --row-pad: 1rem;
+    --brand-l: 0.488;
+    --brand-c: 0.243;
+    --brand-h: 264.4;
+    --solid: 0.35;
+    --radius: 0.85rem;
+    --bar-gap: 0.75rem;
+    --bar-filter: blur(22px) saturate(1.5);
+    --pop-filter: blur(30px) saturate(1.5);
+    --canvas: oklch(0.94 0.035 240);
+    --sky: linear-gradient(176deg, oklch(0.885 0.06 254) 0%, oklch(0.94 0.035 236) 46%, oklch(0.955 0.035 75) 100%);
+    --light-1: oklch(0.8 0.11 256 / 0.75);
+    --light-2: oklch(0.86 0.085 198 / 0.8);
+    --light-3: oklch(0.92 0.055 66 / 0.85);
+    --foreground: oklch(0.16 0.045 264);
+    --sidebar-foreground: oklch(0.28 0.05 262);
+    --muted-foreground: oklch(0.385 0.05 260);
+    --surface: oklch(0.995 0.004 250 / calc(0.6 + 0.4 * var(--solid)));
+    --bar: oklch(0.99 0.006 250 / calc(0.46 + 0.54 * var(--solid)));
+    --sidebar: var(--bar);
+    --popover: oklch(0.995 0.004 250 / calc(0.74 + 0.26 * var(--solid)));
+    --field: oklch(1 0 0 / 0.8);
+    --muted: oklch(0.488 0.243 264.4 / 0.07);
+    --accent: oklch(0.488 0.243 264.4 / 0.11);
+    --destructive: oklch(0.42 0.17 27.5);
+    --border: oklch(0.35 0.06 260 / 0.13);
+    --input: oklch(0.35 0.06 260 / 0.28);
+    --edge: oklch(1 0 0 / 0.85);
+    --shadow-rest: inset 0 1px 0 var(--edge), 0 1px 2px oklch(0.35 0.08 260 / 0.06), 0 10px 30px -12px oklch(0.35 0.1 260 / 0.22);
+    --shadow-lift: inset 0 1px 0 var(--edge), 0 2px 4px oklch(0.35 0.08 260 / 0.08), 0 18px 40px -14px oklch(0.35 0.12 260 / 0.34);
+    --shadow-pop: inset 0 1px 0 var(--edge), 0 2px 6px oklch(0.35 0.08 260 / 0.1), 0 30px 70px -20px oklch(0.3 0.1 260 / 0.45);
+  }
+  [data-theme="glass"]:is(.dark, .dim) {
+    --glass-l: 0.215;
+    --brand-l: 0.74;
+    --brand-c: 0.15;
+    --primary-foreground: oklch(0.15 0.045 264);
+    --canvas: oklch(0.19 0.045 258);
+    --sky: linear-gradient(176deg, oklch(0.165 0.045 264) 0%, oklch(0.2 0.05 250) 58%, oklch(0.255 0.05 40) 100%);
+    --light-1: oklch(0.42 0.16 262 / 0.6);
+    --light-2: oklch(0.44 0.09 205 / 0.45);
+    --light-3: oklch(0.46 0.1 48 / 0.42);
+    --foreground: oklch(0.975 0.006 250);
+    --sidebar-foreground: oklch(0.9 0.02 252);
+    --muted-foreground: oklch(0.82 0.03 252);
+    --background: oklch(var(--glass-l) 0.03 262);
+    --surface: oklch(calc(var(--glass-l) + 0.02) 0.034 262 / calc(0.6 + 0.4 * var(--solid)));
+    --bar: oklch(var(--glass-l) 0.035 262 / calc(0.5 + 0.5 * var(--solid)));
+    --popover: oklch(calc(var(--glass-l) + 0.055) 0.036 262 / calc(0.76 + 0.24 * var(--solid)));
+    --field: oklch(0.16 0.03 262 / 0.55);
+    --muted: oklch(1 0 0 / 0.07);
+    --accent: oklch(0.74 0.15 254.6 / 0.2);
+    --destructive: oklch(0.78 0.14 22);
+    --border: oklch(1 0 0 / 0.12);
+    --input: oklch(1 0 0 / 0.26);
+    --edge: oklch(1 0 0 / 0.14);
+    --shadow-rest: inset 0 1px 0 var(--edge), 0 10px 30px -12px oklch(0.05 0.03 262 / 0.7);
+    --shadow-lift: inset 0 1px 0 var(--edge), 0 18px 40px -14px oklch(0.05 0.03 262 / 0.9);
+    --shadow-pop: inset 0 1px 0 var(--edge), 0 30px 80px -20px oklch(0.03 0.02 262 / 0.9);
+  }
+  [data-theme="glass"].dim {
+    --glass-l: 0.29;
+    --brand-l: 0.785;
+    --brand-c: 0.125;
+    --canvas: oklch(0.28 0.04 258);
+    --sky: linear-gradient(176deg, oklch(0.26 0.045 264) 0%, oklch(0.29 0.045 250) 58%, oklch(0.33 0.045 40) 100%);
+    --foreground: oklch(0.97 0.006 250);
+    --muted-foreground: oklch(0.86 0.025 252);
+    --destructive: oklch(0.82 0.11 22);
+  }
+  /* A device set to less transparency, or a browser that cannot blur, gets the same colours on opaque surfaces. */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-theme="glass"]:not(.contrast) {
+      --solid: 1;
+      --bar-filter: none;
+      --pop-filter: none;
+    }
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    [data-theme="glass"]:not(.contrast) {
+      --solid: 1;
+    }
+  }
+
+  /* Glass: the sky behind the page, and the side menu and the top bar as panes floating over it. */
+  [data-theme="glass"]:not(.contrast) {
+    & body::before,
+    & body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      pointer-events: none;
+    }
+    & body::before {
+      inset: 0;
+      background: radial-gradient(40vmax 30vmax at 30% 105%, var(--light-3), transparent), var(--sky);
+    }
+    & body::after {
+      inset: -12vmax;
+      background:
+        radial-gradient(40vmax 30vmax at 18% 12%, var(--light-1), transparent),
+        radial-gradient(38vmax 28vmax at 88% 38%, var(--light-2), transparent);
+      /* About five frames a second: the drift is too slow to see steps, and each frame repaints every blur above it. */
+      animation: sky-drift 60s steps(300) infinite alternate;
+    }
+    @media (width >= 48rem) {
+      & [data-slot="sidebar-wrapper"] {
+        --sidebar-width: 17rem !important;
+        --sidebar-width-icon: calc(3rem + 14px) !important;
+      }
+      & [data-slot="sidebar-container"] {
+        padding: var(--bar-gap);
+        padding-inline-end: 0;
+        border: 0;
+      }
+      & [data-slot="sidebar-inner"] {
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: var(--shadow-rest);
+        backdrop-filter: var(--bar-filter);
+        overflow: hidden;
+      }
+      & [data-slot="app-bar"] {
+        top: var(--bar-gap);
+        margin: var(--bar-gap) var(--bar-gap) 0;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: var(--shadow-rest);
+      }
+    }
+  }
+
+  /* Each theme's button shape and row height; high contrast keeps the default ones like everything else. */
+  :root:not(.contrast) {
+    & [data-slot="button"]:not(.rounded-full) {
+      border-radius: var(--radius-btn);
+    }
+    & .surface-row {
+      padding-block: var(--row-pad);
+    }
+  }
+
+  @keyframes sky-drift {
+    to {
+      transform: translate3d(6vmax, 5vmax, 0) scale(1.08);
+    }
+  }
+}
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    /* Lets a fold animate to its own height (details, .fold); older browsers open it at once. */
+    interpolate-size: allow-keywords;
+  }
+  body {
+    @apply bg-canvas text-foreground;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    overflow-clip-margin: 0.5rem;
+    transition: block-size 0.28s var(--ease-ui), content-visibility 0.28s allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+@layer components {
+  /* A raised surface on the canvas: a list, a form, a block of facts. One that is a link or a button lifts under the pointer. */
+  .surface {
+    @apply rounded-xl border bg-surface;
+    box-shadow: var(--shadow-rest);
+  }
+  /* Inside another surface it lies flat on it: one lift at a time. */
+  .surface .surface {
+    background: transparent;
+    box-shadow: none;
+  }
+  :is(a, button).surface {
+    transition: translate 0.2s var(--ease-ui), box-shadow 0.2s var(--ease-ui), border-color 0.2s;
+    &:active {
+      translate: 0 0;
+      scale: 0.99;
+    }
+    @media (hover: hover) {
+      &:hover {
+        translate: 0 -2px;
+        box-shadow: var(--shadow-lift);
+        border-color: color-mix(in oklab, var(--mod) 45%, var(--border));
+      }
+    }
+  }
+
+  /* One record in a list. The whole row is its link's target; a bar in the module's accent marks the row in hand. */
+  .surface-row {
+    @apply relative transition-colors has-[a:focus-visible]:bg-muted/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset;
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0.5rem;
+      inset-inline-start: 0;
+      width: 3px;
+      border-radius: 3px;
+      background: var(--mod);
+      scale: 1 0;
+      transition: scale 0.2s var(--ease-ui);
+    }
+    &:active {
+      @apply bg-muted;
+    }
+    @media (hover: hover) {
+      &:hover {
+        @apply bg-muted/60;
+      }
+      &:hover::before {
+        scale: 1 1;
+      }
+    }
+  }
+
+  /* The bars that stay while the page scrolls: the top bar, the side menu's frame in Glass, the phone tab bar. */
+  .bar {
+    background: var(--bar);
+    backdrop-filter: var(--bar-filter);
+  }
+
+  /* Everything that opens over the page: menus, dialogs, the help panel, a chart's tooltip. */
+  .pop {
+    @apply bg-popover text-popover-foreground ring-1 ring-foreground/10;
+    box-shadow: var(--shadow-pop);
+    backdrop-filter: var(--pop-filter);
+  }
+
+  /* A group that folds by height (the side menu's groups); closed, its content leaves the tab order. */
+  .fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.24s var(--ease-ui), visibility 0.24s;
+    & > * {
+      min-height: 0;
+      overflow: clip;
+      overflow-clip-margin: 4px;
+    }
+    /* The side menu collapsed to icons shows every group: its labels, and so the way to open one, are hidden. */
+    &[data-closed]:not([data-collapsible="icon"] *) {
+      grid-template-rows: 0fr;
+      visibility: hidden;
+    }
+  }
+
+  /* A page's content settles into place when it opens. */
+  .page-rise {
+    animation: page-rise 0.32s var(--ease-ui);
+  }
+}
+
+@keyframes page-rise {
+  from {
+    translate: 0 8px;
+    opacity: 0.4;
+  }
+}
+
+/* A device set to less motion gets every state change at once, in every component (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::details-content {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 /*
  * Print: the page's own content only, on white. The sidebar, the top bar, the phone tab bar and every control marked
- * data-print="hide" drop out, and the inset loses its canvas and offsets so a report fills the sheet.
+ * data-print="hide" drop out, and the inset loses its offsets so a report fills the sheet.
  */
 @media print {
   [data-slot="sidebar"],
@@ -258,7 +611,6 @@
   }
   [data-slot="sidebar-inset"] {
     margin: 0 !important;
-    background: white !important;
   }
   body {
     background: white !important;

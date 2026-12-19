@@ -10,7 +10,7 @@ import { codeLabel, DeskStatusBadge, Detail, Empty, type Formatter, type Labels,
 // the row, one tab stop each), and the customer, owner and date wrap under it on a phone instead of hiding in columns.
 
 const ROW =
-  "relative flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset sm:flex-row sm:items-center sm:gap-4 md:px-5";
+  "surface-row flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 md:px-5";
 const OPEN = "font-medium outline-none after:absolute after:inset-0 hover:underline hover:underline-offset-4";
 const DETAILS = "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground";
 

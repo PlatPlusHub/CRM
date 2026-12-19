@@ -84,13 +84,13 @@ test("the workspace shows the four figures the user's access counts", async ({ p
   await expectNoOverflow(page);
 });
 
-test("the theme picker turns dark mode on and keeps it after a reload", async ({ page }) => {
+test("the look picker turns dark lighting on and keeps it after a reload", async ({ page }) => {
   await as(page, "employee");
   const html = page.locator("html");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(html).not.toHaveClass(/\bdark\b/);
   await shown(page, "theme-toggle").click();
-  await shown(page, "theme-dark").click();
+  await shown(page, "lighting-dark").click();
   await expect(html).toHaveClass(/\bdark\b/);
   await page.reload();
   await expect(html).toHaveClass(/\bdark\b/);
@@ -104,19 +104,19 @@ test("the theme picker turns dark mode on and keeps it after a reload", async ({
   await expectAccessible(page);
 });
 
-test("the theme picker offers dim and high contrast looks that stay readable", async ({ page }) => {
+test("the look picker offers dim and high contrast lightings that stay readable", async ({ page }) => {
   await as(page, "employee");
   const html = page.locator("html");
   await page.emulateMedia({ colorScheme: "light" });
   await shown(page, "theme-toggle").click();
-  await expect(shown(page, "theme-system")).toHaveAttribute("aria-checked", "true");
-  await shown(page, "theme-dim").click();
+  await expect(shown(page, "lighting-system")).toHaveAttribute("aria-checked", "true");
+  await shown(page, "lighting-dim").click();
   await expect(html).toHaveClass(/\bdim\b/);
   await expect(html).not.toHaveClass(/\bdark\b/);
   await expectAccessible(page);
 
-  await shown(page, "theme-toggle").click();
-  await shown(page, "theme-contrast").click();
+  // The menu stays open on a choice, so the next look is one click away.
+  await shown(page, "lighting-contrast").click();
   await expect(html).toHaveClass(/\bcontrast\b/);
   await expect(html).not.toHaveClass(/\bdim\b/);
   await expectAccessible(page);

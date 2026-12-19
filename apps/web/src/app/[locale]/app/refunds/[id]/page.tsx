@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/dal";
 export default function RefundPage({ params }: PageProps<"/[locale]/app/refunds/[id]">) {
   return (
     <Page accent="finance">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Refund params={params} />
       </Suspense>
     </Page>

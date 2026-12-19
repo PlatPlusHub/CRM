@@ -2,6 +2,7 @@ import { Plane, Plus, SquareKanban } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { BookingList } from "@/components/crm/booking-list";
 import { Busy } from "@/components/crm/busy";
@@ -11,6 +12,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listBookings } from "@/lib/crm";
 import { BOOKING_STATUSES, bookingStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -34,12 +36,14 @@ export default function BookingsPage({ params, searchParams }: PageProps<"/[loca
                 {t("board")}
               </Link>
             </Button>
-            <Button asChild>
-              <Link href="/app/bookings/new">
-                <Plus aria-hidden />
-                {t("new")}
-              </Link>
-            </Button>
+            <Allowed needs="CREATE_BOOKING">
+              <Button asChild>
+                <Link href="/app/bookings/new">
+                  <Plus aria-hidden />
+                  {t("new")}
+                </Link>
+              </Button>
+            </Allowed>
           </>
         }
       />
@@ -57,8 +61,9 @@ async function Bookings({ locale, searchParams }: { locale: string; searchParams
   const page = pageNumber(query.page);
   const term = searchTerm(query.q);
   const sort = sortOf("bookings", query.sort);
+  const branch = (await getBranchView())?.id;
   const [{ rows, total }, b, crm, format] = await Promise.all([
-    listBookings({ status, page, q: term, sort }),
+    listBookings({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "Bookings" }),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),

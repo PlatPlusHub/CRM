@@ -2,6 +2,7 @@ import { MessagesSquare, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { ConversationList } from "@/components/crm/desk-list";
@@ -11,6 +12,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listConversations } from "@/lib/crm";
 import { CONVERSATION_STATUSES, conversationStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -27,12 +29,14 @@ export default function ConversationsPage({ params, searchParams }: PageProps<"/
         title={t("title")}
         description={t("intro")}
         actions={
-          <Button asChild>
-            <Link href="/app/conversations/new">
-              <Plus aria-hidden />
-              {t("new")}
-            </Link>
-          </Button>
+          <Allowed needs="SEND_MESSAGE">
+            <Button asChild>
+              <Link href="/app/conversations/new">
+                <Plus aria-hidden />
+                {t("new")}
+              </Link>
+            </Button>
+          </Allowed>
         }
       />
       <Suspense fallback={<Busy />}>
@@ -49,8 +53,9 @@ async function Conversations({ locale, searchParams }: { locale: string; searchP
   const page = pageNumber(query.page);
   const term = searchTerm(query.q);
   const sort = sortOf("conversations", query.sort);
+  const branch = (await getBranchView())?.id;
   const [{ rows, total }, t, crm, format] = await Promise.all([
-    listConversations({ status, page, q: term, sort }),
+    listConversations({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "Conversations" }),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),

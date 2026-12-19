@@ -12,7 +12,7 @@ import { writer } from "@/lib/writes";
  * database refuses is reported and the rest go on; nothing is written for a file that fails its shape or header.
  */
 
-export type ImportStatus = "saved" | "duplicate" | "repeat" | "invalid" | "denied" | "conflict" | "failed";
+export type ImportStatus = "saved" | "duplicate" | "repeat" | "invalid" | "noCurrency" | "denied" | "conflict" | "failed";
 export type ImportRow = { line: number; label: string; status: ImportStatus; href?: string };
 export type ImportState =
   | { ok: true; rows: ImportRow[] }
@@ -84,7 +84,7 @@ async function importSupplier(supabase: Client, values: Values, currency: () => 
   const input = parsed.value;
   // The credit limit is in the company currency, read by the server as the form's action does.
   const code = input.creditLimit === null ? null : await currency();
-  if (input.creditLimit !== null && !code) return { status: "invalid" };
+  if (input.creditLimit !== null && !code) return { status: "noCurrency" };
   // No key: the database refuses a second active supplier of the same name, so a row sent again reads as a duplicate.
   const { data, error } = await supabase.rpc("create_supplier", {
     p_name: input.name,

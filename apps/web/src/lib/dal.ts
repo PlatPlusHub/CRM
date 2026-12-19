@@ -105,6 +105,11 @@ const getEffectivePermissions = cache(async () => {
 /** The effective permission keys: a hint for which controls a page offers; every write is still decided by the database. */
 export const getPermissionKeys = cache(async () => new Set((await getEffectivePermissions()).flatMap((p) => (p.effective ? [p.permission_key] : []))));
 
+/** The keys the caller holds whatever the plan includes: what the database asks of someone granting or ending a role. */
+export const getHeldKeys = cache(
+  async () => new Set((await getEffectivePermissions()).flatMap((p) => (!p.user_deny && (p.user_grant || p.from_role) ? [p.permission_key] : []))),
+);
+
 export const getModules = cache(async (): Promise<{ module: Module; count: number }[]> => {
   const data = await getEffectivePermissions();
   const counts = new Map<string, number>();

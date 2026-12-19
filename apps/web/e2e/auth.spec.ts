@@ -49,6 +49,8 @@ test("an employee lands on their modules without TOTP and sees no Finance or Org
   await expectAccessible(page);
   await page.goto("/ar/app");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  // A Latin name in a right-to-left header keeps to the right edge with everything else.
+  await expect(page.getByTestId("tenant-name")).toHaveCSS("text-align", "right");
   await expect(page.getByRole("heading", { level: 3, name: ar.Modules.CRM })).toBeVisible();
   await expectAccessible(page);
 });

@@ -1,16 +1,38 @@
 "use client";
 
-import { Languages, Moon, Plus, Search, Sun } from "lucide-react";
+import { CircleHelp, Languages, Moon, Plus, Search, Sun } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Help } from "@/components/app/help";
 import { NAMES } from "@/components/app/locale-switch";
-import { sectionsFor } from "@/components/app/nav-links";
+import { sectionsFor } from "@/components/app/sections";
 import { isDark } from "@/components/app/themes";
 import { Button } from "@/components/ui/button";
 import { defaultFilter } from "cmdk";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { usePathname, useRouter } from "@/i18n/navigation";
+
+/** What the menu can start, by heading, each offered to a holder of its key; `words` finds it in English too. */
+const CREATE = [
+  [
+    "create",
+    [
+      { label: "newLead", words: "new lead", href: "/app/leads/new", needs: "CREATE_LEAD" },
+      { label: "newCustomer", words: "new customer", href: "/app/customers/new", needs: "CREATE_CUSTOMER" },
+      { label: "newQuotation", words: "new quotation", href: "/app/quotations/new", needs: "CREATE_QUOTATION" },
+    ],
+  ],
+  [
+    "createBooking",
+    [
+      { label: "newBooking", words: "new booking", href: "/app/bookings/new", needs: "CREATE_BOOKING" },
+      { label: "newSupplier", words: "new supplier", href: "/app/suppliers/new", needs: "ASSIGN_SUPPLIER" },
+    ],
+  ],
+  ["createDocuments", [{ label: "uploadDocument", words: "upload document", href: "/app/documents/new", needs: "UPLOAD_DOCUMENT" }]],
+] as const;
 
 /** The customer search takes at most 80 characters (crm-params searchTerm); the menu sends no more. */
 const MAX_QUERY = 80;
@@ -23,29 +45,33 @@ const MAX_QUERY = 80;
 const SEARCH = "search-customers";
 const filter = (value: string, search: string, keywords?: string[]) => (value === SEARCH ? Number.MIN_VALUE : defaultFilter(value, search, keywords));
 
-const noSubscribe = () => () => {};
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 /**
  * One keyboard entry to the whole app (Ctrl K, or Cmd K on Apple): go to any section the user's modules open, start a
- * new lead, customer, quotation, booking or supplier, upload a document, search every list the caller may see at once, and switch theme or language. It only moves between
- * pages the menus already offer; every page still checks the session and the database its permissions.
+ * record, search every list the caller may see at once, open the guide, and switch the lighting or language. It only moves
+ * between pages the menus already offer; every page still checks the session and the database its permissions. The Help
+ * button beside it is drawn here, since both open the same guide.
  */
-export function CommandMenu({ modules }: { modules: readonly string[] }) {
+export function CommandMenu({ modules, keys }: { modules: readonly string[]; keys: readonly string[] }) {
   const t = useTranslations("Command");
   const nav = useTranslations("Nav");
   const crm = useTranslations("Crm");
-  const shell = useTranslations("Shell");
+  const look = useTranslations("Appearance");
+  const help = useTranslations("Help");
   const locale = useLocale();
   const target = locale === "ar" ? "en" : "ar";
   const router = useRouter();
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
-  const apple = useSyncExternalStore(noSubscribe, isApple, () => false);
+  const apple = useHydrated() && isApple();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [helping, setHelping] = useState(false);
   // Focus returns where the menu was opened from: the header button, or what had focus when Ctrl K was pressed.
   const returnTo = useRef<HTMLElement | null>(null);
+  // Help is a dialog too, and two open at once fight over focus: it opens once this one has closed.
+  const helpNext = useRef(false);
   const hasCrm = modules.includes("CRM");
   const hasBooking = modules.includes("Booking");
   const hasDocuments = modules.includes("Documents");
@@ -80,12 +106,15 @@ export function CommandMenu({ modules }: { modules: readonly string[] }) {
   return (
     <>
       <Trigger label={t("open")} apple={apple} onClick={(event) => show(event.currentTarget)} />
+      <Help modules={modules} open={helping} onOpenChange={setHelping} />
       <CommandDialog
         open={open}
         onOpenChange={(next) => (next ? setOpen(true) : close())}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (returnTo.current?.isConnected) returnTo.current.focus();
+          if (helpNext.current) setHelping(true);
+          helpNext.current = false;
         }}
         title={t("title")}
         description={t("description")}
@@ -102,55 +131,28 @@ export function CommandMenu({ modules }: { modules: readonly string[] }) {
                 </CommandItem>
               ))}
             </CommandGroup>
-            {hasCrm ? (
-              <CommandGroup heading={t("create")}>
-                <CommandItem value={`new lead ${crm("newLead")}`} onSelect={() => run(() => router.push("/app/leads/new"))}>
-                  <Plus aria-hidden />
-                  {crm("newLead")}
-                </CommandItem>
-                <CommandItem value={`new customer ${crm("newCustomer")}`} onSelect={() => run(() => router.push("/app/customers/new"))}>
-                  <Plus aria-hidden />
-                  {crm("newCustomer")}
-                </CommandItem>
-                <CommandItem value={`new quotation ${crm("newQuotation")}`} onSelect={() => run(() => router.push("/app/quotations/new"))}>
-                  <Plus aria-hidden />
-                  {crm("newQuotation")}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-            {hasBooking ? (
-              <CommandGroup heading={t("createBooking")}>
-                <CommandItem value={`new booking ${crm("newBooking")}`} onSelect={() => run(() => router.push("/app/bookings/new"))}>
-                  <Plus aria-hidden />
-                  {crm("newBooking")}
-                </CommandItem>
-                <CommandItem value={`new supplier ${crm("newSupplier")}`} onSelect={() => run(() => router.push("/app/suppliers/new"))}>
-                  <Plus aria-hidden />
-                  {crm("newSupplier")}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-            {hasDocuments ? (
-              <CommandGroup heading={t("createDocuments")}>
-                <CommandItem value={`upload document ${crm("uploadDocument")}`} onSelect={() => run(() => router.push("/app/documents/new"))}>
-                  <Plus aria-hidden />
-                  {crm("uploadDocument")}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-            {(hasCrm || hasBooking || hasDocuments) && term ? (
-              <CommandGroup heading={t("search")}>
-                <CommandItem value={SEARCH} onSelect={() => run(() => router.push(`/app/search?q=${encodeURIComponent(term)}`))}>
-                  <Search aria-hidden />
-                  <span className="truncate">{t("searchEverywhere", { q: term })}</span>
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
+            {CREATE.map(([heading, items]) => {
+              const offered = items.filter((i) => keys.includes(i.needs));
+              return offered.length ? (
+                <CommandGroup key={heading} heading={t(heading)}>
+                  {offered.map((i) => (
+                    <CommandItem key={i.href} value={`${i.words} ${crm(i.label)}`} onSelect={() => run(() => router.push(i.href))}>
+                      <Plus aria-hidden />
+                      {crm(i.label)}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ) : null;
+            })}
             {/* A border, not a separator: a listbox may hold only options and groups (axe aria-required-children). */}
             <CommandGroup heading={t("preferences")} className="border-t">
-              <CommandItem value={`theme ${shell("theme")}`} onSelect={() => run(() => setTheme(isDark(resolvedTheme) ? "light" : "dark"))}>
+              <CommandItem value={`help ${help("title")}`} onSelect={() => run(() => void (helpNext.current = true))}>
+                <CircleHelp aria-hidden />
+                {help("title")}
+              </CommandItem>
+              <CommandItem value={`theme ${look("switch")}`} onSelect={() => run(() => setTheme(isDark(resolvedTheme) ? "light" : "dark"))}>
                 {isDark(resolvedTheme) ? <Sun aria-hidden /> : <Moon aria-hidden />}
-                {shell("theme")}
+                {look("switch")}
               </CommandItem>
               <CommandItem
                 value={`language ${NAMES[target]}`}
@@ -161,6 +163,14 @@ export function CommandMenu({ modules }: { modules: readonly string[] }) {
                 <CommandShortcut>{t("language")}</CommandShortcut>
               </CommandItem>
             </CommandGroup>
+            {(hasCrm || hasBooking || hasDocuments) && term ? (
+              <CommandGroup heading={t("search")}>
+                <CommandItem value={SEARCH} onSelect={() => run(() => router.push(`/app/search?q=${encodeURIComponent(term)}`))}>
+                  <Search aria-hidden />
+                  <span className="truncate">{t("searchEverywhere", { q: term })}</span>
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
           </CommandList>
         </Command>
       </CommandDialog>

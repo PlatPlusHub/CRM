@@ -1,7 +1,8 @@
 "use client";
 
+import { Check as CheckMark, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useActionState, useMemo } from "react";
+import { useActionState } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   addContactMethod,
@@ -27,6 +28,7 @@ import {
   createTask,
   distributeLeads,
   mergeCustomer,
+  moveCustomerBranch,
   moveLead,
   recordConsent,
   recordConversion,
@@ -44,10 +46,12 @@ import {
   withdrawFinanceApproval,
   addServiceDetail,
   removeServiceDetail,
+  setTag,
 } from "@/app/actions/crm";
 import { Disclosure, GroupTitle } from "@/components/app/disclosure";
 import { codeLabel } from "@/components/crm/display";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -55,6 +59,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
 import { DOCUMENT_ACCEPT } from "@/lib/crm-forms";
+import type { Country } from "@/lib/countries";
 import { DETAIL_CATALOGS, type DetailCatalog, type DetailField, type DetailKind, detailKindsFor, SERVICE_DETAILS, type ServiceDetail } from "@/lib/service-details";
 import { BOOKING_ITEM_MOVES, CAMPAIGN_MOVES, QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, TASK_MOVES, type DocumentTarget } from "@/lib/crm-params";
 
@@ -190,7 +195,7 @@ export function InteractionForm({ idempotencyKey, leadId, types }: { idempotency
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("write.logInteraction")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("write.logInteraction")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="leadId" value={leadId} />
@@ -253,7 +258,7 @@ export function CloseForm({ leadId, from, targets, reasons }: { leadId: string; 
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("work.close")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("work.close")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="leadId" value={leadId} />
       <input type="hidden" name="from" value={from} />
@@ -327,7 +332,7 @@ export function AssignForm({ leadId, current, assignees }: { leadId: string; cur
   const v = state?.values;
   const label = current ? t("work.reassign") : t("work.assign");
   return (
-    <form action={action} aria-label={label} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={label} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="leadId" value={leadId} />
       <input type="hidden" name="current" value={current ?? ""} />
@@ -408,7 +413,7 @@ export function MergeForm({ sourceId, name, candidates }: { sourceId: string; na
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("merge.title")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("merge.title")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="sourceId" value={sourceId} />
       <FieldGroup>
@@ -452,12 +457,13 @@ export function Check({ id, label, hint, defaultChecked }: { id: string; label: 
   );
 }
 
-export function CodeSelect({ id, label, group, codes, value, required, empty }: { id: string; label: string; group: string; codes: string[]; value?: string; required?: boolean; empty?: string }) {
+/** `name` only where one page repeats the form per record, so ids stay unique while the action reads the same field. */
+export function CodeSelect({ id, name = id, label, group, codes, value, required, empty }: { id: string; name?: string; label: string; group: string; codes: string[]; value?: string; required?: boolean; empty?: string }) {
   const t = useTranslations("Crm");
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <NativeSelect id={id} name={id} required={required} defaultValue={value ?? ""} className="w-full">
+      <NativeSelect id={id} name={name} required={required} defaultValue={value ?? ""} className="w-full">
         <NativeSelectOption value="" disabled={required}>
           {empty ?? t("write.choose")}
         </NativeSelectOption>
@@ -492,7 +498,7 @@ export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: stri
       <FieldGroup>
         <WriteAlert error={state?.error} />
         {duplicates.length ? (
-          <section aria-labelledby="duplicates-title" data-testid="duplicates" className="flex flex-col gap-2 rounded-lg border bg-background p-4 text-sm">
+          <section aria-labelledby="duplicates-title" data-testid="duplicates" className="flex flex-col gap-2 surface p-4 text-sm">
             <h2 id="duplicates-title" className="font-medium">
               {t("write.duplicatesTitle")}
             </h2>
@@ -572,7 +578,7 @@ export function ContactForm({ customerId, types }: { customerId: string; types: 
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("write.addContact")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("write.addContact")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="customerId" value={customerId} />
       <FieldGroup>
@@ -593,6 +599,84 @@ export function ContactForm({ customerId, types }: { customerId: string; types: 
   );
 }
 
+/** The branch a customer belongs to; only holders of VIEW_ALL_BRANCHES may move one, and only to an open branch. */
+export function CustomerBranchForm({ customerId, branchId, branches }: { customerId: string; branchId: string | null; branches: { id: string; name: string }[] }) {
+  const t = useTranslations("Crm");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(moveCustomerBranch, undefined);
+  const hydrated = useHydrated();
+  const others = branches.filter((b) => b.id !== branchId);
+  return (
+    <form action={action} aria-label={t("write.moveBranch")} className="flex flex-col gap-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="customerId" value={customerId} />
+      <WriteAlert error={state?.error} />
+      <p className="text-sm text-muted-foreground">{t("write.moveBranchHint")}</p>
+      <Field>
+        <FieldLabel htmlFor="branchId">{t("write.newBranch")}</FieldLabel>
+        <NativeSelect id="branchId" name="branchId" required defaultValue={state?.values.branchId ?? ""} className="w-full sm:w-80">
+          <NativeSelectOption value="" disabled>
+            {t("write.choose")}
+          </NativeSelectOption>
+          {others.map((b) => (
+            <NativeSelectOption key={b.id} value={b.id}>
+              {b.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? t("write.pending") : t("write.moveBranch")}
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * A customer's or a lead's tags. Whoever may change them sees every tag as a button, pressed when it is on; everyone
+ * else sees the ones that are on.
+ */
+export function Tags({ on, id, tags, codes, mayChange }: { on: "customer" | "lead"; id: string; tags: string[]; codes: string[]; mayChange: boolean }) {
+  const t = useTranslations("Crm");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(setTag, undefined);
+  const hydrated = useHydrated();
+  // A tag that is on but no longer offered can still be taken off.
+  const all = [...codes, ...tags.filter((tag) => !codes.includes(tag))];
+  if (!mayChange) {
+    return tags.length === 0 ? (
+      <p className="text-sm text-muted-foreground">{t("noTags")}</p>
+    ) : (
+      <ul aria-label={t("tags")} className="flex flex-wrap gap-2">
+        {tags.map((tag) => (
+          <li key={tag}>
+            <Badge variant="secondary">{codeLabel(t, "tag", tag)}</Badge>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <form action={action} aria-label={t("tags")} className="flex flex-col gap-3">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="on" value={on} />
+      <input type="hidden" name="id" value={id} />
+      <WriteAlert error={state?.error} />
+      <div className="flex flex-wrap gap-2">
+        {all.map((tag) => {
+          const isOn = tags.includes(tag);
+          return (
+            <Button key={tag} type="submit" name="tag" value={`${isOn ? "remove" : "add"}:${tag}`} variant={isOn ? "default" : "outline"} size="sm" aria-pressed={isOn} disabled={!hydrated || pending} className="rounded-full">
+              {isOn ? <CheckMark aria-hidden /> : <Plus aria-hidden />}
+              {codeLabel(t, "tag", tag)}
+            </Button>
+          );
+        })}
+      </div>
+    </form>
+  );
+}
+
 export function NoteForm({ customerId, idempotencyKey }: { customerId: string; idempotencyKey: string }) {
   const t = useTranslations("Crm");
   const locale = useLocale();
@@ -600,7 +684,7 @@ export function NoteForm({ customerId, idempotencyKey }: { customerId: string; i
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("write.addNote")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("write.addNote")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="customerId" value={customerId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
@@ -630,7 +714,7 @@ export function ConsentForm({ customerId, idempotencyKey, channels }: { customer
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("write.recordConsent")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("write.recordConsent")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="customerId" value={customerId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
@@ -689,7 +773,7 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("tasks.new")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("tasks.new")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="back" value={back} />
@@ -870,7 +954,7 @@ export function CampaignForm({ since, platforms }: { since: string; platforms: s
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("new")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <FieldGroup>
@@ -944,7 +1028,7 @@ export function ConversionForm({ leadId, since, options, clickLinked }: { leadId
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("recordTitle")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("recordTitle")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="leadId" value={leadId} />
       <input type="hidden" name="since" value={since} />
@@ -1009,7 +1093,7 @@ export function QuotationForm({ since, customer, lead, currency }: { since: stri
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
+    <form action={action} aria-label={t("new")} className="surface p-4 sm:p-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="customerId" value={customer.id} />
@@ -1048,7 +1132,7 @@ export function QuotationItemForm({ quotationId, since, services, currency }: { 
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("addItem")} className="rounded-xl border bg-background p-4 shadow-xs">
+    <form action={action} aria-label={t("addItem")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="quotationId" value={quotationId} />
@@ -1096,7 +1180,7 @@ export function QuotationMoves({ quotationId, from, keys, hasItems }: { quotatio
   if (!moves.length && !needsItem) return null;
   const tone = (to: string) => (to === "sent" || to === "accepted" ? "default" : to === "rejected" || to === "cancelled" ? "destructive" : "outline");
   return (
-    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs">
+    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="quotationId" value={quotationId} />
       <input type="hidden" name="from" value={from} />
@@ -1121,35 +1205,27 @@ export function QuotationMoves({ quotationId, from, keys, hasItems }: { quotatio
   );
 }
 
-/** Country codes in the person's language, sorted by the name they read; the code is what the form sends. */
-function useCountries(codes: readonly string[]) {
-  const locale = useLocale();
-  return useMemo(() => {
-    const names = new Intl.DisplayNames([locale], { type: "region" });
-    return codes.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, locale));
-  }, [codes, locale]);
-}
-
-/** A country select; `id` is unique on the page, `name` is the field the parser reads. */
-function CountrySelect({ id, name, label, codes, value }: { id: string; name: string; label: string; codes: readonly string[]; value?: string }) {
+/** A country select, named and sorted by the server; `id` is unique on the page, `name` is the field the parser reads. */
+function CountrySelect({ id, name, label, countries, value }: { id: string; name: string; label: string; countries: readonly Country[]; value?: string }) {
   const t = useTranslations("Crm.write");
-  const countries = useCountries(codes);
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <NativeSelect id={id} name={name} defaultValue={value ?? ""} className="w-full">
         <NativeSelectOption value="">{t("notSpecified")}</NativeSelectOption>
-        {countries.map((c) => (
-          <NativeSelectOption key={c.code} value={c.code}>
-            {c.name}
-          </NativeSelectOption>
-        ))}
+        {countries.map((c) =>
+          c.active ? (
+            <NativeSelectOption key={c.code} value={c.code}>
+              {c.name}
+            </NativeSelectOption>
+          ) : null,
+        )}
       </NativeSelect>
     </Field>
   );
 }
 
-export type BookingFormOptions = { places: Place[]; defaultPlace: string | null; countries: string[] };
+export type BookingFormOptions = { places: Place[]; defaultPlace: string | null; countries: Country[] };
 
 /**
  * A new draft booking for one customer: direct, from their accepted quotation or from their lead. The reference is the
@@ -1177,7 +1253,7 @@ export function BookingForm({
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
+    <form action={action} aria-label={t("new")} className="surface p-4 sm:p-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="customerId" value={customer.id} />
@@ -1225,7 +1301,7 @@ export function BookingForm({
             <FieldLabel htmlFor="travelEnd">{t("travelEnd")}</FieldLabel>
             <Input id="travelEnd" name="travelEnd" type="date" dir="ltr" defaultValue={v?.travelEnd} />
           </Field>
-          <CountrySelect id="country" name="country" label={t("country")} codes={options.countries} value={v?.country} />
+          <CountrySelect id="country" name="country" label={t("country")} countries={options.countries} value={v?.country} />
           <Field>
             <FieldLabel htmlFor="city">{t("city")}</FieldLabel>
             <Input id="city" name="city" maxLength={100} autoComplete="off" defaultValue={v?.city} />
@@ -1252,7 +1328,7 @@ export function BookingMoves({ bookingId, from, moves }: { bookingId: string; fr
   if (!moves.length) return null;
   const tone = (to: string) => (to === "cancelled" || to === "void" || to === "refunded" ? "destructive" : to === "reissue" ? "outline" : "default");
   return (
-    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-xs">
+    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="bookingId" value={bookingId} />
       <input type="hidden" name="from" value={from} />
@@ -1287,7 +1363,7 @@ export function BookingItemForm({ bookingId, since, services, currency, supplier
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("addItem")} className="rounded-xl border bg-background p-4 shadow-xs">
+    <form action={action} aria-label={t("addItem")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="bookingId" value={bookingId} />
@@ -1329,7 +1405,8 @@ export function BookingItemForm({ bookingId, since, services, currency, supplier
 
 /**
  * One service's moves (advance_booking_item, UPDATE_BOOKING_ITEM_STATUS): a cancel carries its reason code, which the
- * database demands. A service waiting for finance cannot start; the form says so and leaves the refusal to the database.
+ * database demands. A service waiting for finance cannot start, so nor can it be done: the form says so and offers
+ * neither move until finance approves.
  * Ids carry the item, so several services' forms share a page.
  */
 export function BookingItemMoves({ bookingId, itemId, from, reasons, waitsForFinance }: { bookingId: string; itemId: string; from: string; reasons: string[]; waitsForFinance: boolean }) {
@@ -1339,7 +1416,9 @@ export function BookingItemMoves({ bookingId, itemId, from, reasons, waitsForFin
   const locale = useLocale();
   const [state, action, pending] = useActionState(advanceBookingItem, undefined);
   const hydrated = useHydrated();
-  const moves = BOOKING_ITEM_MOVES[from] ?? [];
+  const held = waitsForFinance && from !== "in_progress" ? ["in_progress", "completed"] : [];
+  const all = BOOKING_ITEM_MOVES[from] ?? [];
+  const moves = all.filter((to) => !held.includes(to));
   if (!moves.length) return null;
   const tone = (to: string) => (to === "cancelled" || to === "no_show" ? "destructive" : to === "pending" ? "outline" : "default");
   const id = (name: string) => `${itemId}-${name}`;
@@ -1350,7 +1429,7 @@ export function BookingItemMoves({ bookingId, itemId, from, reasons, waitsForFin
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="from" value={from} />
       <WriteAlert error={state?.error} />
-      {waitsForFinance && moves.includes("in_progress") ? <p className="text-sm text-muted-foreground">{t("financeBlocked")}</p> : null}
+      {moves.length < all.length ? <p className="text-sm text-muted-foreground">{t("financeBlocked")}</p> : null}
       {moves.includes("cancelled") ? (
         <Field>
           <FieldLabel htmlFor={id("cancellationReason")}>{t("cancellationReason")}</FieldLabel>
@@ -1376,7 +1455,7 @@ export function BookingItemMoves({ bookingId, itemId, from, reasons, waitsForFin
   );
 }
 
-export type PassengerFormOptions = { passengers: { id: string; full_name: string }[]; types: string[]; countries: string[] };
+export type PassengerFormOptions = { passengers: { id: string; full_name: string }[]; types: string[]; countries: Country[] };
 
 /**
  * A traveller on one service: someone already on the customer's file, or a new person named here with an optional
@@ -1439,7 +1518,7 @@ export function PassengerForm({ bookingId, itemId, customerId, since, options }:
               <FieldLabel htmlFor={id("birthDate")}>{t("birthDate")}</FieldLabel>
               <Input id={id("birthDate")} name="birthDate" type="date" dir="ltr" defaultValue={v?.birthDate} />
             </Field>
-            <CountrySelect id={id("nationality")} name="nationality" label={t("nationality")} codes={options.countries} value={v?.nationality} />
+            <CountrySelect id={id("nationality")} name="nationality" label={t("nationality")} countries={options.countries} value={v?.nationality} />
             <Field>
               <FieldLabel htmlFor={id("passportNumber")}>{t("passport")}</FieldLabel>
               <Input id={id("passportNumber")} name="passportNumber" maxLength={20} autoComplete="off" dir="ltr" defaultValue={v?.passportNumber} />
@@ -1472,7 +1551,7 @@ export function SupplierForm({ since, options }: { since: string; options: Suppl
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("new")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <FieldGroup>
@@ -1528,7 +1607,7 @@ export function DocumentForm({ since, options }: { since: string; options: Docum
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className="rounded-lg border bg-background p-4">
+    <form action={action} aria-label={t("new")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="targetType" value={options.target} />
@@ -1939,7 +2018,7 @@ export function NotificationRead({ id, view, about }: { id?: string; view: "all"
   );
 }
 
-export type ServiceDetailOptions = { countries: string[]; catalogs: Record<DetailCatalog, string[]>; travellers: { id: string; full_name: string }[] };
+export type ServiceDetailOptions = { countries: Country[]; catalogs: Record<DetailCatalog, string[]>; travellers: { id: string; full_name: string }[] };
 
 /**
  * The typed details of one booked service (G7): the live ones listed with their labelled values, and while the service
@@ -1992,7 +2071,6 @@ function ServiceDetailRow({ bookingId, detail, options, mayEdit }: { bookingId: 
   const format = useFormatter();
   const [state, action, pending] = useActionState(removeServiceDetail, undefined);
   const hydrated = useHydrated();
-  const regions = useMemo(() => new Intl.DisplayNames([locale], { type: "region" }), [locale]);
   const kindName = t(`serviceDetails.kinds.${detail.kind}`);
   const shown = (field: DetailField, value: string | number): React.ReactNode => {
     switch (field.type) {
@@ -2001,7 +2079,7 @@ function ServiceDetailRow({ bookingId, detail, options, mayEdit }: { bookingId: 
       case "date":
         return <time dateTime={String(value)}>{format.dateTime(new Date(`${value}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" })}</time>;
       case "country":
-        return regions.of(String(value)) ?? String(value);
+        return options.countries.find((country) => country.code === value)?.name ?? String(value);
       case "code":
         return codeLabel(crm, DETAIL_CATALOGS[field.catalog], String(value));
       case "passenger":
@@ -2058,7 +2136,7 @@ function ServiceDetailForm({ bookingId, itemId, kind, since, options }: { bookin
     const value = v?.[f.name];
     switch (f.type) {
       case "country":
-        return <CountrySelect key={f.name} id={id(f.name)} name={f.name} label={label} codes={options.countries} value={value} />;
+        return <CountrySelect key={f.name} id={id(f.name)} name={f.name} label={label} countries={options.countries} value={value} />;
       case "code":
       case "passenger": {
         const choices = f.type === "code" ? options.catalogs[f.catalog].map((code) => ({ value: code, label: codeLabel(crm, DETAIL_CATALOGS[f.catalog], code) })) : options.travellers.map((p) => ({ value: p.id, label: p.full_name }));

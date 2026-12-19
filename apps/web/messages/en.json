@@ -109,7 +109,8 @@
     "mySales": "My sales",
     "adminUsers": "Team",
     "adminBranches": "Branches",
-    "adminRoles": "Roles"
+    "adminRoles": "Roles",
+    "teamSales": "Team sales"
   },
   "NotFound": {
     "title": "Not found",
@@ -200,6 +201,7 @@
     "noNotes": "No notes.",
     "interactions": "Interactions",
     "noInteractions": "No interactions yet.",
+    "interactionsBy": "Only the lead's handler, or a manager who assigns leads, can log an interaction on it.",
     "timeline": "Timeline",
     "noEvents": "No activity yet.",
     "earlierEvents": "{count, plural, one {# earlier event} other {# earlier events}}",
@@ -430,7 +432,8 @@
       "service_request_awaiting_supplier": "Service request awaiting supplier",
       "service_request_resolved": "Service request resolved",
       "service_request_closed": "Service request closed",
-      "service_request_reopened": "Service request reopened"
+      "service_request_reopened": "Service request reopened",
+      "customer_branch_reassigned": "Customer moved to another branch"
     },
     "closureReasonLabel": "Closure reason",
     "unconvertible": "Amounts in {currencies} are not included: no exchange rate.",
@@ -460,7 +463,8 @@
         "failed": "Could not save right now. Try again.",
         "stale": "This record changed since the page loaded. Reload to see it.",
         "duplicate": "A customer with these details already exists.",
-        "noHandler": "Nobody in this lead's branch and department can take it right now."
+        "noHandler": "Nobody in this lead's branch and department can take it right now.",
+        "noCurrency": "The company's currency is not set yet, so amounts cannot be saved. Ask ORVION support to set it."
       },
       "newCustomer": "New customer",
       "createCustomer": "Create customer",
@@ -486,7 +490,10 @@
         "whatsapp": "WhatsApp",
         "passport_number": "Passport number",
         "official_document_number": "Official document number"
-      }
+      },
+      "moveBranch": "Move to another branch",
+      "moveBranchHint": "The customer's record moves to the branch you choose. Their leads, quotations and bookings stay where they are.",
+      "newBranch": "New branch"
     },
     "work": {
       "title": "Work",
@@ -850,7 +857,13 @@
       "finance": "Finance",
       "customer_service": "Customer service",
       "administration": "Administration",
-      "management": "Management"
+      "management": "Management",
+      "visa": "Visa",
+      "tourism": "Tourism",
+      "hotels": "Hotels",
+      "umrah_hajj": "Umrah and Hajj",
+      "marketing": "Marketing",
+      "human_resources": "Human resources"
     },
     "transferType": {
       "temporary": "Temporary",
@@ -890,6 +903,15 @@
       "economy": "Economy",
       "standard": "Standard",
       "premium": "Premium"
+    },
+    "tags": "Tags",
+    "noTags": "No tags yet.",
+    "tag": {
+      "family": "Family",
+      "repeat": "Repeat customer",
+      "corporate": "Corporate",
+      "group": "Group",
+      "vip": "VIP"
     }
   },
   "Quotations": {
@@ -1275,11 +1297,11 @@
     "groupCrm": "CRM",
     "groupBooking": "Bookings",
     "groupDocuments": "Documents",
-    "theme": "Choose a look",
     "groupMarketing": "Marketing",
     "home": "Home",
     "groupFinance": "Finance",
-    "groupAdmin": "Company"
+    "groupAdmin": "Company",
+    "close": "Close"
   },
   "Kpi": {
     "heading": "At a glance",
@@ -1312,12 +1334,21 @@
   },
   "Appearance": {
     "title": "Appearance",
-    "hint": "Kept on this device. System follows your device's setting. Dim is a softer dark; high contrast makes text and borders stronger.",
+    "hint": "Kept on this device.",
+    "theme": "Theme",
+    "themeHint": "The style of the whole app: Fluent is crisp and layered, Glass uses see-through panes over a soft sky, Material is tonal and rounded, Graphite is plain and compact.",
+    "fluent": "Fluent",
+    "glass": "Glass",
+    "material": "Material",
+    "graphite": "Graphite",
+    "lighting": "Lighting",
+    "lightingHint": "Device follows your computer or phone. Dim is a softer dark. High contrast strengthens text and borders and looks the same in every theme.",
     "light": "Light",
     "dark": "Dark",
-    "system": "System",
     "dim": "Dim",
-    "contrast": "High contrast"
+    "contrast": "High contrast",
+    "system": "Device",
+    "switch": "Switch light and dark"
   },
   "Marketing": {
     "title": "Marketing",
@@ -1403,6 +1434,20 @@
     "preferences": "Preferences",
     "language": "Language",
     "searchEverywhere": "Search everywhere for “{q}”"
+  },
+  "Help": {
+    "title": "Help",
+    "description": "How to use the page you are on, and the rest of the app.",
+    "thisPage": "This page",
+    "tips": "Good to know",
+    "topics": "All topics",
+    "failed": "The guide could not be loaded. Check your connection and open it again.",
+    "topic": {
+      "start": "First steps",
+      "search": "Find anything",
+      "notifications": "Notifications",
+      "import": "Import a list"
+    }
   },
   "Search": {
     "title": "Search",
@@ -1676,6 +1721,7 @@
     "reasonHint": "Saved with the change in the invoice's history.",
     "voidReason": "Reason (required to void)",
     "voidHint": "A void needs its reason; it is kept in the invoice's history.",
+    "voidPaid": "This invoice has a payment on it, so it cannot be voided. Correct it with a refund.",
     "payments": "Payments",
     "noPayments": "No payments yet.",
     "pay": "Record payment",
@@ -1807,6 +1853,8 @@
     "scopeHint": "This limits which records the role reaches, not which actions it allows.",
     "grant": "Grant role",
     "assignRole": "Grant a role",
+    "outOfReach": "You can look, but not change this member: only a manager above them, in their part of the company, can.",
+    "ownMembership": "You cannot change your own roles, placement or account here; a manager above you can.",
     "revoke": "End",
     "revokeLabel": "End the {role} role",
     "ended": "Ended",
@@ -1870,7 +1918,19 @@
       "rateLimited": "Too many account changes in a short time. Wait a few minutes and try again.",
       "noEmail": "This member has no email to send a reset to.",
       "failed": "The change could not be applied right now. Try again."
-    }
+    },
+    "editMember": "Edit name and phone",
+    "keepHint": "An empty field keeps what is there.",
+    "saveChanges": "Save changes",
+    "endPlacementLabel": "End the placement in {place}",
+    "editNamed": "Edit {name}",
+    "close": "Close",
+    "reopen": "Reopen",
+    "closeNamed": "Close {name}",
+    "reopenNamed": "Reopen {name}",
+    "closeBranchHint": "Nobody new can be placed here once it is closed. Its departments, people and records stay, and you can reopen it.",
+    "closeDepartmentHint": "Nobody new can be placed here once it is closed. Its people and records stay, and you can reopen it.",
+    "reopenHint": "It is closed now. Reopen it to place people here again."
   },
   "Import": {
     "action": "Import",
@@ -1927,9 +1987,33 @@
       "duplicate": "Already exists",
       "repeat": "Repeats an earlier row",
       "invalid": "A value is missing or not accepted",
+      "noCurrency": "The company's currency is not set yet",
       "denied": "Not allowed",
       "conflict": "Conflicts with an earlier import",
       "failed": "Could not save right now; send the file again"
     }
+  },
+  "TeamSales": {
+    "title": "Team sales",
+    "intro": "What each seller sold, cost and earned for a month or a period you choose. Cancelled items are left out.",
+    "noKey": "Your roles do not include the company's sales figures.",
+    "empty": "No sales in this period.",
+    "sellers": "{count, plural, one {# seller} other {# sellers}}",
+    "unassigned": "No seller recorded",
+    "totalIn": "Totals in {currency}",
+    "items": "Items",
+    "sales": "Sales",
+    "cost": "Cost",
+    "grossProfit": "Gross profit",
+    "commission": "Commission",
+    "companyProfit": "Company profit",
+    "seller": "Seller",
+    "currency": "Currency",
+    "tableLabel": "Sales by seller"
+  },
+  "BranchView": {
+    "label": "Branch shown",
+    "all": "All branches",
+    "hint": "Lists, boards, team sales and the workspace figures show this branch only. Finance, suppliers, documents and search always cover the whole company."
   }
 }

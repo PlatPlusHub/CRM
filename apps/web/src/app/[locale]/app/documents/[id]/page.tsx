@@ -18,7 +18,7 @@ import { requireStaff } from "@/lib/dal";
 export default function DocumentPage({ params }: PageProps<"/[locale]/app/documents/[id]">) {
   return (
     <Page accent="documents">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <DocumentRecord params={params} />
       </Suspense>
     </Page>
@@ -50,7 +50,7 @@ async function DocumentRecord({ params }: { params: Promise<{ locale: string; id
         title={doc.title}
         description={
           <>
-            <span className={`${badge} bg-mod/10 text-mod`}>{codeLabel(crm, "documentType", doc.document_type_code)}</span>
+            <span className={`${badge} bg-mod/10 text-foreground`}>{codeLabel(crm, "documentType", doc.document_type_code)}</span>
             {doc.is_confidential ? (
               <span data-testid="document-confidential" className={badge}>
                 <Lock aria-hidden className="size-3" />
@@ -131,7 +131,7 @@ async function DocumentRecord({ params }: { params: Promise<{ locale: string; id
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="font-medium tabular-nums">{d("version", { number: v.version_number })}</span>
                     <bdi className="truncate">{v.file_name}</bdi>
-                    {v.is_current ? <span className={`${badge} bg-mod/10 text-mod`}>{d("current")}</span> : null}
+                    {v.is_current ? <span className={`${badge} bg-mod/10 text-foreground`}>{d("current")}</span> : null}
                   </div>
                   <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                     {size ? <span>{size}</span> : null}

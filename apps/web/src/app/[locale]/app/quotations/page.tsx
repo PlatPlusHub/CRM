@@ -2,6 +2,7 @@ import { FileText, Plus, SquareKanban } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty } from "@/components/crm/display";
@@ -11,6 +12,7 @@ import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { QuotationList } from "@/components/crm/quotation-list";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listQuotations } from "@/lib/crm";
 import { pageNumber, QUOTATION_STATUSES, quotationStatus, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -34,12 +36,14 @@ export default function QuotationsPage({ params, searchParams }: PageProps<"/[lo
                 {t("board")}
               </Link>
             </Button>
-            <Button asChild>
-              <Link href="/app/quotations/new">
-                <Plus aria-hidden />
-                {t("new")}
-              </Link>
-            </Button>
+            <Allowed needs="CREATE_QUOTATION">
+              <Button asChild>
+                <Link href="/app/quotations/new">
+                  <Plus aria-hidden />
+                  {t("new")}
+                </Link>
+              </Button>
+            </Allowed>
           </>
         }
       />
@@ -57,8 +61,9 @@ async function Quotations({ locale, searchParams }: { locale: string; searchPara
   const page = pageNumber(query.page);
   const term = searchTerm(query.q);
   const sort = sortOf("quotations", query.sort);
+  const branch = (await getBranchView())?.id;
   const [{ rows, total }, q, crm, format] = await Promise.all([
-    listQuotations({ status, page, q: term, sort }),
+    listQuotations({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "Quotations" }),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),

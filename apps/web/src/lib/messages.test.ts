@@ -6,7 +6,8 @@ import en from "../../messages/en.json";
 
 // Every message the app ships is one it can show: knip finds dead code, this finds dead words. A key counts as read when
 // the source names it under a namespace it opens (`useTranslations("Ns")` then `t("a.b")`), builds it from a literal
-// prefix (`t(\`move.${code}\`)`), or names its parent as a group (`codeLabel(t, "invoiceStatus", code)`).
+// prefix (`t(\`move.${code}\`)`), or names its parent as a group (`codeLabel(t, "invoiceStatus", code)`), or
+// names the whole key (`label: "Shell.groupCrm"`).
 
 /** Keys the database names at run time, never the source: a function's refusal signal is shown by its own code, and a
  * capability group (Modules.<group>) by the permission catalog the admin pages list. */
@@ -32,7 +33,7 @@ const prefixes = [...new Set([...code.matchAll(/`([\w.]+)\$\{/g)].map((m) => m[1
 
 function read(segments: string[]): boolean {
   const key = segments.join(".");
-  if (FROM_THE_DATABASE.some((p) => key.startsWith(p))) return true;
+  if (FROM_THE_DATABASE.some((p) => key.startsWith(p)) || literals.has(key)) return true;
   for (let i = 1; i < segments.length; i++) {
     if (!literals.has(segments.slice(0, i).join("."))) continue;
     const rest = segments.slice(i);

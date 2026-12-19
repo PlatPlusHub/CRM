@@ -20,7 +20,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default function NewBookingPage({ params, searchParams }: PageProps<"/[locale]/app/bookings/new">) {
   return (
     <Page accent="bookings" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewBooking params={params} searchParams={searchParams} />
       </Suspense>
     </Page>
@@ -33,7 +33,7 @@ async function NewBooking({ params, searchParams }: { params: Promise<{ locale: 
   await requireStaff(locale);
   const query = await searchParams;
   const customerId = one(query.customer);
-  const [options, b, crm] = await Promise.all([getBookingOptions(), getTranslations({ locale, namespace: "Bookings" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, b, crm] = await Promise.all([getBookingOptions(locale), getTranslations({ locale, namespace: "Bookings" }), getTranslations({ locale, namespace: "Crm" })]);
   const header = (
     <PageHeader title={b("new")}>
       <BackLink href="/app/bookings">{b("title")}</BackLink>

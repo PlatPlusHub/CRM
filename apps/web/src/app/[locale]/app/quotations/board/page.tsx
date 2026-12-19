@@ -2,12 +2,14 @@ import { Building2, CalendarClock, FileText, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Board, type BoardCard, type BoardColumn } from "@/components/crm/board";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Detail, money, QuotationStatusBadge, When } from "@/components/crm/display";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listQuotations } from "@/lib/crm";
 import { QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, QUOTATION_STATUSES } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -35,12 +37,14 @@ export default function QuotationBoardPage({ params }: PageProps<"/[locale]/app/
                 {board("list")}
               </Link>
             </Button>
-            <Button asChild>
-              <Link href="/app/quotations/new">
-                <Plus aria-hidden />
-                {t("new")}
-              </Link>
-            </Button>
+            <Allowed needs="CREATE_QUOTATION">
+              <Button asChild>
+                <Link href="/app/quotations/new">
+                  <Plus aria-hidden />
+                  {t("new")}
+                </Link>
+              </Button>
+            </Allowed>
           </>
         }
       />
@@ -53,8 +57,9 @@ export default function QuotationBoardPage({ params }: PageProps<"/[locale]/app/
 
 async function QuotationBoard({ locale }: { locale: string }) {
   await requireStaff(locale);
+  const branch = (await getBranchView())?.id;
   const [lists, keys, q, crm, format] = await Promise.all([
-    Promise.all(QUOTATION_STATUSES.map((status) => listQuotations({ status, page: 1 }))),
+    Promise.all(QUOTATION_STATUSES.map((status) => listQuotations({ status, page: 1, branch }))),
     getPermissionKeys(),
     getTranslations({ locale, namespace: "Quotations" }),
     getTranslations({ locale, namespace: "Crm" }),

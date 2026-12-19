@@ -119,7 +119,7 @@ async function Month({ locale, searchParams }: { locale: string; searchParams: P
                 data-date={day}
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-col gap-1 rounded-xl border bg-background p-2 md:min-h-28",
+                  "flex min-w-0 flex-col gap-1 surface p-2 md:min-h-28",
                   isToday && "border-primary ring-1 ring-primary",
                   !entries.length && "max-md:hidden",
                 )}
@@ -147,7 +147,7 @@ async function Month({ locale, searchParams }: { locale: string; searchParams: P
                           >
                             <Icon aria-hidden className="size-3.5 shrink-0 text-mod" />
                             <span className="sr-only">{t(e.kind)}: </span>
-                            <span className="min-w-0 flex-1 truncate">{e.title}</span>
+                            <span dir="auto" className="min-w-0 flex-1 truncate text-align-parent">{e.title}</span>
                             {e.at ? (
                               <time dateTime={e.at} className="shrink-0 text-muted-foreground tabular-nums">
                                 {format.dateTime(new Date(e.at), { timeStyle: "short" })}

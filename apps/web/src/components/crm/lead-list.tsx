@@ -20,7 +20,7 @@ export function LeadList({ t, format, rows, showCustomer }: { t: Labels; format:
             <li
               key={lead.id}
               data-testid="lead-row"
-              className="relative flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-muted/60 has-[a:focus-visible]:bg-muted/60 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset sm:flex-row sm:items-center sm:gap-4 md:px-5"
+              className="surface-row flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 md:px-5"
             >
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Link href={`/app/leads/${lead.id}`} className="font-medium break-words outline-none after:absolute after:inset-0 hover:underline hover:underline-offset-4">

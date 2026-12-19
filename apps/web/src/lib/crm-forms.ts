@@ -29,9 +29,10 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
 
 /**
  * What a refused write shows: a field the database rejected, a refusal, a replayed key with other data, a record that
- * changed since the page showed it, a value another record already holds, no one eligible to take a lead, or anything else.
+ * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
+ * currency is not set, or anything else.
  */
-export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "failed";
+export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
@@ -1156,6 +1157,78 @@ export function parseDepartmentForm(fields: Fields, now = Date.now()): Parsed<De
   const name = line(fields, "departmentName", 200);
   if (!branchId || !typeCode || !name) return { ok: false };
   return { ok: true, value: { branchId, typeCode, name, since: replaySince(fields, now) } };
+}
+
+/**
+ * A member's own details (update_tenant_user). The database keeps the old phone when the new one is blank, so a blank
+ * phone here means "leave it", never "clear it"; the form says so.
+ */
+export type MemberEditInput = { userId: string; fullName: string; phone: string };
+
+export function parseMemberEditForm(fields: Fields): Parsed<MemberEditInput> {
+  const userId = uuid(fields, "userId");
+  const fullName = line(fields, "fullName", 200);
+  const phone = line(fields, "phone", 40);
+  if (!userId || !fullName || phone === undefined) return { ok: false };
+  return { ok: true, value: { userId, fullName, phone: phone ?? "" } };
+}
+
+/** A branch's name, phone and address (update_branch); blank phone or address keeps what is there, as above. */
+export type BranchEditInput = { branchId: string; name: string; phone: string; address: string };
+
+export function parseBranchEditForm(fields: Fields): Parsed<BranchEditInput> {
+  const branchId = uuid(fields, "branchId");
+  const name = line(fields, "branchName", 200);
+  const phone = line(fields, "phone", 40);
+  const address = line(fields, "address", 500);
+  if (!branchId || !name || phone === undefined || address === undefined) return { ok: false };
+  return { ok: true, value: { branchId, name, phone: phone ?? "", address: address ?? "" } };
+}
+
+/** A department's name and type (update_department). */
+export type DepartmentEditInput = { departmentId: string; name: string; typeCode: string };
+
+export function parseDepartmentEditForm(fields: Fields): Parsed<DepartmentEditInput> {
+  const departmentId = uuid(fields, "departmentId");
+  const name = line(fields, "departmentName", 200);
+  const typeCode = code(fields, "departmentType");
+  if (!departmentId || !name || !typeCode) return { ok: false };
+  return { ok: true, value: { departmentId, name, typeCode } };
+}
+
+/** Closing or reopening a branch or department (set_branch_active, set_department_active); both repeat safely. */
+export type StructureActiveInput = { kind: "branch" | "department"; id: string; active: boolean };
+
+export function parseStructureActiveForm(fields: Fields): Parsed<StructureActiveInput> {
+  const kind = text(fields, "kind");
+  const id = uuid(fields, "id");
+  const active = text(fields, "active");
+  if ((kind !== "branch" && kind !== "department") || !id || (active !== "true" && active !== "false")) return { ok: false };
+  return { ok: true, value: { kind, id, active: active === "true" } };
+}
+
+/**
+ * One tag put on or taken off a customer or a lead. The pressed button says both, as "add:<code>" or "remove:<code>",
+ * so a resend asks for the same end state instead of toggling it back.
+ */
+export type TagInput = { on: "customer" | "lead"; id: string; tagCode: string; add: boolean };
+
+export function parseTagForm(fields: Fields): Parsed<TagInput> {
+  const on = text(fields, "on");
+  const id = uuid(fields, "id");
+  const [, change, tagCode] = /^(add|remove):([a-z0-9_]{1,60})$/.exec(text(fields, "tag")) ?? [];
+  if ((on !== "customer" && on !== "lead") || !id || !change || !tagCode) return { ok: false };
+  return { ok: true, value: { on, id, tagCode, add: change === "add" } };
+}
+
+/** The branch a customer belongs to (reassign_customer_branch). */
+export type CustomerBranchInput = { customerId: string; branchId: string };
+
+export function parseCustomerBranchForm(fields: Fields): Parsed<CustomerBranchInput> {
+  const customerId = uuid(fields, "customerId");
+  const branchId = uuid(fields, "branchId");
+  if (!customerId || !branchId) return { ok: false };
+  return { ok: true, value: { customerId, branchId } };
 }
 
 export function echo(fields: Fields, names: readonly string[]) {

@@ -60,9 +60,9 @@ export function Disclosure({ title, need, open, remember, className, children }:
     if (now !== shown) set(remember, now);
   } : undefined;
   return (
-    <details className={cn("group rounded-xl border bg-background shadow-xs", className)} open={shown} onToggle={onToggle} ref={openOnInvalid}>
+    <details className={cn("group surface", className)} open={shown} onToggle={onToggle} ref={openOnInvalid}>
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 group-open:rounded-b-none [&::-webkit-details-marker]:hidden">
-        <Plus aria-hidden className="size-4 shrink-0 text-mod transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+        <Plus aria-hidden className="size-4 shrink-0 text-mod transition-transform group-open:rotate-45" />
         {title}
         {need ? <NeedBadge need={need} /> : null}
       </summary>

@@ -12,7 +12,7 @@ import { requireStaff } from "@/lib/dal";
 export default function NewSupplierPaymentPage({ params }: PageProps<"/[locale]/app/supplier-payments/new">) {
   return (
     <Page accent="finance" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewSupplierPayment params={params} />
       </Suspense>
     </Page>

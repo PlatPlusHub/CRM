@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/dal";
 export default function ComplaintPage({ params }: PageProps<"/[locale]/app/complaints/[id]">) {
   return (
     <Page accent="service">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Complaint params={params} />
       </Suspense>
     </Page>

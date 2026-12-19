@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the My sales page and its CSV export: totals per currency and CSV text. No database access;
+ * Pure helpers for the My sales and Team sales pages and their CSV exports: totals per currency and CSV text. No database access;
  * unit-tested in sales.test.ts.
  */
 
@@ -25,6 +25,26 @@ export function salesTotals(rows: readonly SaleFigures[], fallback = "") {
   }
   return [...totals]
     .map(([currency, t]): SalesTotal => ({ currency, items: t.items, sales: t.sales / 100, commission: t.commission / 100 }))
+    .sort((a, b) => b.sales - a.sales || a.currency.localeCompare(b.currency));
+}
+
+export type TeamFigures = { currency_code: string | null; item_count: Amount; selling_total: Amount; cost_total: Amount; gross_profit: Amount; commission_total: Amount; company_profit: Amount };
+export type TeamTotal = { currency: string; items: number; sales: number; cost: number; grossProfit: number; commission: number; companyProfit: number };
+
+/** The sellers' rows added up per currency, by salesTotals' rules: in cents, never mixed, largest sales first. */
+export function teamTotals(rows: readonly TeamFigures[], fallback = "") {
+  const totals = new Map<string, number[]>();
+  for (const row of rows) {
+    const currency = row.currency_code ?? fallback;
+    const parts = [Number(row.item_count ?? 0) * 100, ...[row.selling_total, row.cost_total, row.gross_profit, row.commission_total, row.company_profit].map(cents)];
+    const before = totals.get(currency);
+    totals.set(currency, before ? before.map((sum, i) => sum + parts[i]) : parts);
+  }
+  return [...totals]
+    .map(([currency, sums]): TeamTotal => {
+      const [items, sales, cost, grossProfit, commission, companyProfit] = sums.map((sum) => sum / 100);
+      return { currency, items, sales, cost, grossProfit, commission, companyProfit };
+    })
     .sort((a, b) => b.sales - a.sales || a.currency.localeCompare(b.currency));
 }
 

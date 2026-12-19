@@ -108,7 +108,7 @@ describe("the small helpers", () => {
 
   it("names only the three entities and writes each template's header", () => {
     expect(["customers", "leads", "suppliers", "bookings", null].map(importEntity)).toEqual(["customers", "leads", "suppliers", null, null]);
-    expect(csvTemplate("suppliers")).toBe("supplierName,supplierType,phone,email,paymentTerm,creditLimit\r\n");
+    expect(csvTemplate(IMPORT_COLUMNS.suppliers.columns)).toBe("supplierName,supplierType,phone,email,paymentTerm,creditLimit\r\n");
   });
 });
 

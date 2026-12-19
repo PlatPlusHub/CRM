@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/dal";
 export default function ConversationPage({ params }: PageProps<"/[locale]/app/conversations/[id]">) {
   return (
     <Page accent="service">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Conversation params={params} />
       </Suspense>
     </Page>

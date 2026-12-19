@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { countryList } from "./countries";
 import { DETAIL_CATALOGS, DETAIL_KINDS, DETAIL_TABLES, type DetailCatalog, type ServiceDetail, SERVICE_DETAILS } from "./service-details";
 import {
   BOOKING_MOVE_PERMISSION,
@@ -32,7 +33,8 @@ import {
 } from "@/lib/crm-params";
 import { dailySeries, totalsBy, utcDays } from "@/lib/charts";
 import { everyRow } from "@/lib/rows";
-import { getPermissionKeys, getSession, getStaff } from "@/lib/dal";
+import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
+import { managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
 
 /**
  * CRM reads for FE-2. Like dal.ts, every read runs as the signed-in user: RLS, customer_credit's may_view and the
@@ -67,13 +69,14 @@ export const getTenantCurrency = cache(async () => {
 const CUSTOMER_MATCH = ["full_name", "primary_phone", "primary_email"] as const;
 
 /** Customers by name (or last contact, or newest), optionally those whose name, phone or email holds `q`. */
-export async function listCustomers({ q, page, sort = "name" }: { q: string; page: number; sort?: SortOf<"customers"> }) {
+export async function listCustomers({ q, page, sort = "name", branch }: { q: string; page: number; sort?: SortOf<"customers">; branch?: string }) {
   const supabase = await database();
   const { from, to } = pageRange(page);
   let query = supabase
     .from("customers")
     .select("id, full_name, customer_type_code, primary_phone, primary_email, last_interaction_at", { count: "exact" })
     .eq("is_archived", false);
+  if (branch) query = query.eq("branch_id", branch);
   if (q) query = query.or(ilikeAny(CUSTOMER_MATCH, q));
   if (sort === "recent") query = query.order("last_interaction_at", { ascending: false, nullsFirst: false }).order("full_name");
   else if (sort === "newest") query = query.order("created_at", { ascending: false });
@@ -107,13 +110,13 @@ export const getCustomer360 = cache(async (id: string) => {
   const supabase = await database();
   const { data: customer, error } = await supabase
     .from("customers")
-    .select("id, full_name, customer_type_code, primary_phone, primary_email, preferred_contact_method_code, marketing_opt_in, last_interaction_at, created_at")
+    .select("id, full_name, customer_type_code, primary_phone, primary_email, preferred_contact_method_code, marketing_opt_in, last_interaction_at, created_at, branch_id, branch:branches!customers_branch_id_fkey(name)")
     .eq("id", id)
     .eq("is_archived", false)
     .maybeSingle();
   if (error) fail("the customer", error);
   if (!customer) return null;
-  const [contacts, consents, notes, leads, credit, timeline] = await Promise.all([
+  const [contacts, consents, notes, leads, credit, timeline, tags] = await Promise.all([
     supabase
       .from("customer_contact_methods")
       .select("id, contact_method_type_code, value, is_primary, is_verified")
@@ -131,7 +134,9 @@ export const getCustomer360 = cache(async (id: string) => {
     supabase.from("leads").select(LEAD_ROW).eq("customer_id", id).eq("is_archived", false).order("created_at", { ascending: false }),
     supabase.rpc("customer_credit", { p_customer_id: id }).maybeSingle(),
     supabase.rpc("customer_timeline", { p_customer_id: id }),
+    supabase.from("customer_tags").select("tag_code").eq("customer_id", id).eq("is_active", true),
   ]);
+  if (tags.error) fail("the tags", tags.error);
   if (contacts.error) fail("contact methods", contacts.error);
   if (consents.error) fail("consents", consents.error);
   if (notes.error) fail("notes", notes.error);
@@ -146,6 +151,7 @@ export const getCustomer360 = cache(async (id: string) => {
     notes: notes.data,
     leads: leads.data,
     credit: credit.data,
+    tags: tags.data.map((row) => row.tag_code),
     timeline: events,
     actors: await actorNames(events.map((e) => e.actor_user_id)),
   };
@@ -157,12 +163,14 @@ export async function listLeads({
   page,
   q = "",
   sort = "follow_up",
+  branch,
 }: {
   status: StatusView;
   priority: Priority | null;
   page: number;
   q?: string;
   sort?: SortOf<"leads">;
+  branch?: string;
 }) {
   const supabase = await database();
   const { from, to } = pageRange(page);
@@ -171,6 +179,7 @@ export async function listLeads({
   else if (status === "closed") query = query.in("lead_status_code", [...CLOSED_STATUSES]);
   else if (status !== "all") query = query.eq("lead_status_code", status);
   if (priority) query = query.eq("priority_code", priority);
+  if (branch) query = query.eq("branch_id", branch);
   if (q) query = query.or(ilikeAny(["title", "customer_name_snapshot", "customer_phone_snapshot"], q));
   if (sort === "value") query = query.order("expected_value", { ascending: false, nullsFirst: false });
   else if (sort === "follow_up") query = query.order("next_follow_up_at", { ascending: true, nullsFirst: false });
@@ -192,18 +201,28 @@ export const getLead = cache(async (id: string) => {
     .maybeSingle();
   if (error) fail("the lead", error);
   if (!lead) return null;
-  const [interactions, timeline] = await Promise.all([
+  const [interactions, timeline, tags, tagCodes] = await Promise.all([
     supabase
       .from("lead_interactions")
       .select("id, interaction_type_code, interaction_at, summary, user:users!lead_interactions_user_id_fkey(full_name)")
       .eq("lead_id", id)
       .order("interaction_at", { ascending: false }),
     supabase.rpc("lead_timeline", { p_lead_id: id }),
+    supabase.from("lead_tags").select("tag_code").eq("lead_id", id).eq("is_active", true),
+    catalogCodes(["record_tag"]),
   ]);
+  if (tags.error) fail("the tags", tags.error);
   if (interactions.error) fail("interactions", interactions.error);
   if (timeline.error) fail("the timeline", timeline.error);
   const events = [...timeline.data].sort((a, b) => b.seq - a.seq);
-  return { lead, interactions: interactions.data, timeline: events, actors: await actorNames(events.map((e) => e.actor_user_id)) };
+  return {
+    lead,
+    interactions: interactions.data,
+    timeline: events,
+    actors: await actorNames(events.map((e) => e.actor_user_id)),
+    tags: tags.data.map((row) => row.tag_code),
+    tagCodes: tagCodes.get("record_tag") ?? [],
+  };
 });
 
 /**
@@ -295,7 +314,6 @@ async function catalogCodes(types: string[]) {
   return byType;
 }
 
-/** What the new-lead form offers: the catalog codes, the active departments with their branch, and the caller's own placement. */
 /** The active branch and department pairs a record can be placed in, and the caller's own when it is one of them. */
 async function placeOptions() {
   const supabase = await database();
@@ -316,9 +334,11 @@ async function placeOptions() {
   return { places, defaultPlace: places.some((p) => p.value === own) ? own : null };
 }
 
+/** What the new-lead form offers: the catalog codes, the places above and the caller's own, and whether they may create one. */
 export async function getLeadFormOptions() {
-  const [codes, place] = await Promise.all([catalogCodes(["lead_source", "service_type", "priority_code"]), placeOptions()]);
+  const [keys, codes, place] = await Promise.all([getPermissionKeys(), catalogCodes(["lead_source", "service_type", "priority_code"]), placeOptions()]);
   return {
+    mayCreate: keys.has("CREATE_LEAD") && place.places.length > 0,
     leadSources: codes.get("lead_source") ?? [],
     serviceTypes: codes.get("service_type") ?? [],
     priorities: codes.get("priority_code") ?? [],
@@ -332,12 +352,13 @@ export async function getInteractionTypes() {
 
 /** What the customer forms offer: the catalog codes the database checks them against. */
 export async function getCustomerFormOptions() {
-  const codes = await catalogCodes(["customer_type", "preferred_contact_method_code", "contact_method_type", "channel_code"]);
+  const codes = await catalogCodes(["customer_type", "preferred_contact_method_code", "contact_method_type", "channel_code", "record_tag"]);
   return {
     customerTypes: codes.get("customer_type") ?? [],
     preferredContacts: codes.get("preferred_contact_method_code") ?? [],
     contactTypes: codes.get("contact_method_type") ?? [],
     channels: codes.get("channel_code") ?? [],
+    tags: codes.get("record_tag") ?? [],
   };
 }
 
@@ -403,9 +424,10 @@ async function relatedNames(rows: { related_entity_type: string | null; related_
 /** One list shows at most this many tasks; the page says so when there are more. */
 const TASK_PAGE = 100;
 
-export async function listTasks({ view }: { view: TaskView }) {
+export async function listTasks({ view, branch }: { view: TaskView; branch?: string }) {
   const staff = await getStaff();
   let query = (await database()).from("tasks").select(TASK_ROW, { count: "exact" }).eq("is_archived", false);
+  if (branch) query = query.eq("owner_branch_id", branch);
   if (view === "done") query = query.in("task_status_code", ["completed", "cancelled"]).order("updated_at", { ascending: false });
   else {
     query = query.in("task_status_code", [...OPEN_TASK_STATUSES]);
@@ -528,6 +550,37 @@ export const countMyOpenTasks = cache(async () => {
 });
 
 /**
+ * Who a task may go to. A task takes its owner's branch and department (create_task needs both, from an open-ended
+ * primary placement) and the tasks policy then asks that the caller reaches them: everyone with VIEW_ALL_BRANCHES, the
+ * caller's own branches with VIEW_BRANCH_DATA, else the caller's own departments. Anyone else would only be refused.
+ */
+async function taskOwners(keys: ReadonlySet<string>, staffId: string) {
+  const supabase = await database();
+  const now = new Date().toISOString();
+  const current = `ends_at.is.null,ends_at.gt.${now}`;
+  const [placed, placements, roles] = await Promise.all([
+    supabase
+      .from("user_branch_assignments")
+      .select("branch_id, department_id, user:users!user_branch_assignments_user_id_fkey!inner(id, full_name, email)")
+      .eq("is_primary", true)
+      .is("ends_at", null)
+      .not("department_id", "is", null)
+      .eq("user.is_active", true),
+    supabase.from("user_branch_assignments").select("branch_id, department_id").eq("user_id", staffId).lte("starts_at", now).or(current),
+    supabase.from("user_role_assignments").select("branch_id, department_id").eq("user_id", staffId).eq("is_active", true).lte("starts_at", now).or(current),
+  ]);
+  if (placed.error || placements.error || roles.error) fail("staff", placed.error || placements.error || roles.error);
+  const mine = [...placements.data, ...roles.data];
+  const owners = placed.data.filter(
+    (p) =>
+      keys.has("VIEW_ALL_BRANCHES") ||
+      (mine.some((m) => m.branch_id === p.branch_id) && (keys.has("VIEW_BRANCH_DATA") || mine.some((m) => m.department_id === p.department_id))),
+  );
+  const people = new Map(owners.map((p) => [p.user.id, p.user]));
+  return [...people.values()].sort((a, b) => a.full_name.localeCompare(b.full_name) || (a.email ?? "").localeCompare(b.email ?? ""));
+}
+
+/**
  * What the task forms offer, by the caller's permission keys: create (CREATE_TASK), move (COMPLETE_TASK) and hand over
  * (ASSIGN_TASK, which alone brings the staff list). Offering a control is a hint; create_task, advance_task and
  * assign_task decide.
@@ -535,12 +588,6 @@ export const countMyOpenTasks = cache(async () => {
 export async function getTaskOptions() {
   const [codes, keys, staff] = await Promise.all([catalogCodes(["task_type_code", "priority_code"]), getPermissionKeys(), getStaff()]);
   const mayAssign = keys.has("ASSIGN_TASK");
-  let assignees: { id: string; full_name: string; email: string | null }[] = [];
-  if (mayAssign) {
-    const { data, error } = await (await database()).from("users").select("id, full_name, email").eq("is_active", true).order("full_name").order("email");
-    if (error) fail("staff", error);
-    assignees = data;
-  }
   return {
     types: codes.get("task_type_code") ?? [],
     priorities: codes.get("priority_code") ?? [],
@@ -548,7 +595,7 @@ export async function getTaskOptions() {
     mayMove: keys.has("COMPLETE_TASK"),
     mayAssign,
     staffId: staff?.id ?? null,
-    assignees,
+    assignees: mayAssign && staff ? await taskOwners(keys, staff.id) : [],
   };
 }
 
@@ -574,9 +621,9 @@ export const CHART_DAYS = 30;
  * `lead` per status (count, the caller's count, expected value), `sale` per currency (the caller's items since the
  * month start, my_sales_performance's filter), `booking` per status and `activity` per UTC day. The client keeps its own
  * month start (business zone) and chart days and passes them. Cached per request: the KPI cards and the booking charts
- * share the one read.
+ * share the one read. With a branch chosen in the top bar, branchRows answers in place of all but the caller's own sales.
  */
-const dashboardRows = cache(async () => {
+const dashboardRows = cache(async (branch?: string) => {
   const now = new Date();
   const days = utcDays(now, CHART_DAYS);
   const { data, error } = await (await database()).rpc("workspace_dashboard", {
@@ -584,13 +631,50 @@ const dashboardRows = cache(async () => {
     p_activity_since: days[0],
   });
   if (error) fail("the workspace figures", error);
-  const rows = data ?? [];
-  return { days, of: (section: "lead" | "sale" | "booking" | "activity") => rows.filter((r) => r.section === section) };
+  const rows: DashboardRow[] = branch ? [...data.filter((r) => r.section === "sale"), ...(await branchRows(branch, days[0]))] : data;
+  return { days, of: (section: DashboardRow["section"]) => rows.filter((r) => r.section === section) };
 });
 
+type DashboardRow = { section: string; code: string; day: string | null; item_count: number; mine_count: number; amount: number };
+
+/**
+ * One branch's lead, booking and activity rows, shaped as workspace_dashboard's. The booking figures come from the
+ * reporting views, which group by owner too, so a status or a day has several rows: the readers add them up. Open leads
+ * are read whole for their value (everyRow refuses past its cap rather than show a part); closed ones are only counted.
+ */
+async function branchRows(branch: string, since: string): Promise<DashboardRow[]> {
+  const supabase = await database();
+  const closed = async (code: string, codes: readonly string[]) => {
+    const { count, error } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("branch_id", branch).in("lead_status_code", codes);
+    if (error) fail("the branch's closed leads", error);
+    return { section: "lead", code, day: null, item_count: count ?? 0, mine_count: 0, amount: 0 };
+  };
+  const [staff, open, won, lost, bookings, activity] = await Promise.all([
+    getStaff(),
+    everyRow("the branch's open leads", (from, to) =>
+      supabase.from("leads").select("lead_status_code, owner_user_id, expected_value", { count: "exact" }).eq("branch_id", branch).in("lead_status_code", OPEN_STATUSES).order("id").range(from, to),
+    ),
+    closed("won", ["won", "converted"]),
+    closed("lost", ["lost"]),
+    everyRow("the branch's bookings", (from, to) =>
+      supabase.from("booking_pipeline").select("booking_status_code, booking_count", { count: "exact" }).eq("branch_id", branch).order("booking_status_code").order("owner_user_id").range(from, to),
+    ),
+    everyRow("the branch's new bookings", (from, to) =>
+      supabase.from("sales_activity").select("activity_date, bookings_created", { count: "exact" }).eq("branch_id", branch).gte("activity_date", since).order("activity_date").order("owner_user_id").range(from, to),
+    ),
+  ]);
+  return [
+    ...open.map((r) => ({ section: "lead", code: r.lead_status_code, day: null, item_count: 1, mine_count: r.owner_user_id === staff?.id ? 1 : 0, amount: Number(r.expected_value ?? 0) })),
+    won,
+    lost,
+    ...bookings.map((r) => ({ section: "booking", code: r.booking_status_code ?? "", day: null, item_count: Number(r.booking_count ?? 0), mine_count: 0, amount: 0 })),
+    ...activity.map((r) => ({ section: "activity", code: "", day: r.activity_date, item_count: Number(r.bookings_created ?? 0), mine_count: 0, amount: 0 })),
+  ];
+}
+
 /** The workspace's four figures and its open-lead chart. Sales are summed per currency, never mixed. */
-export async function getWorkspaceKpis() {
-  const [{ of }, currency] = await Promise.all([dashboardRows(), getTenantCurrency()]);
+export async function getWorkspaceKpis(branch?: string) {
+  const [{ of }, currency] = await Promise.all([dashboardRows(branch), getTenantCurrency()]);
   const open: readonly string[] = OPEN_STATUSES;
   let openLeads = 0;
   let mine = 0;
@@ -625,8 +709,8 @@ export async function getWorkspaceKpis() {
  * The workspace's booking charts: open bookings by status, and bookings created on each of the last CHART_DAYS days.
  * A day is the UTC day: workspace_dashboard groups by created_at::date in a database kept in UTC (FE-SPEC S3 decisions).
  */
-export async function getBookingCharts() {
-  const { days, of } = await dashboardRows();
+export async function getBookingCharts(branch?: string) {
+  const { days, of } = await dashboardRows(branch);
   return {
     byStatus: totalsBy(BOOKING_STATUSES, of("booking"), (r) => r.code, (r) => Number(r.item_count)),
     daily: dailySeries(days, of("activity"), (r) => r.day, (r) => Number(r.item_count)),
@@ -728,6 +812,7 @@ export async function listQuotations({
   customerId,
   q = "",
   sort = "newest",
+  branch,
 }: {
   status: QuotationStatus | null;
   page: number;
@@ -735,12 +820,14 @@ export async function listQuotations({
   customerId?: string;
   q?: string;
   sort?: SortOf<"quotations">;
+  branch?: string;
 }) {
   const { from, to } = pageRange(page);
   let query = (await database()).from("quotations").select(QUOTATION_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("quotation_status_code", status);
   if (leadId) query = query.eq("lead_id", leadId);
   if (customerId) query = query.eq("customer_id", customerId);
+  if (branch) query = query.eq("owner_branch_id", branch);
   if (q) query = query.or(ilikeAny(["quotation_number"], q) + (await customerClause(q)));
   if (sort === "value") query = query.order("total_amount", { ascending: false });
   else if (sort === "valid_until") query = query.order("valid_until", { ascending: true, nullsFirst: false });
@@ -842,14 +929,15 @@ const COMPLAINT_ROW =
 const CONVERSATION_ROW =
   "id, channel_code, conversation_status_code, started_at, closed_at, created_at, updated_at, customer:customers!conversations_customer_id_fkey(id, full_name), owner:users!conversations_owner_user_id_fkey(full_name)";
 
-type DeskList<S> = { status: S | null; page: number; customerId?: string; q?: string };
+type DeskList<S> = { status: S | null; page: number; customerId?: string; q?: string; branch?: string };
 
 /** Service requests as the caller may see them, newest first (or last changed); `q` matches the title or the customer. */
-export async function listServiceRequests({ status, page, customerId, q = "", sort = "newest" }: DeskList<ServiceRequestStatus> & { sort?: SortOf<"service_requests"> }) {
+export async function listServiceRequests({ status, page, customerId, q = "", sort = "newest", branch }: DeskList<ServiceRequestStatus> & { sort?: SortOf<"service_requests"> }) {
   const { from, to } = pageRange(page);
   let query = (await database()).from("service_requests").select(SERVICE_REQUEST_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("service_request_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
+  if (branch) query = query.eq("owner_branch_id", branch);
   if (q) query = query.or(ilikeAny(["title"], q) + (await customerClause(q)));
   query = query.order(sort === "updated" ? "updated_at" : "created_at", { ascending: false });
   const { data, count, error } = await query.order("id").range(from, to);
@@ -858,11 +946,12 @@ export async function listServiceRequests({ status, page, customerId, q = "", so
 }
 
 /** Complaints as the caller may see them, newest first (or last changed); `q` matches the title or the customer. */
-export async function listComplaints({ status, page, customerId, q = "", sort = "newest" }: DeskList<ComplaintStatus> & { sort?: SortOf<"complaints"> }) {
+export async function listComplaints({ status, page, customerId, q = "", sort = "newest", branch }: DeskList<ComplaintStatus> & { sort?: SortOf<"complaints"> }) {
   const { from, to } = pageRange(page);
   let query = (await database()).from("complaints").select(COMPLAINT_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("complaint_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
+  if (branch) query = query.eq("owner_branch_id", branch);
   if (q) query = query.or(ilikeAny(["title"], q) + (await customerClause(q)));
   query = query.order(sort === "updated" ? "updated_at" : "created_at", { ascending: false });
   const { data, count, error } = await query.order("id").range(from, to);
@@ -874,11 +963,12 @@ export async function listComplaints({ status, page, customerId, q = "", sort = 
  * Conversations as the caller may see them, last active first (a message moves its conversation up) or newest; `q`
  * matches the customer. Conversations are never archived.
  */
-export async function listConversations({ status, page, customerId, q = "", sort = "updated" }: DeskList<ConversationStatus> & { sort?: SortOf<"conversations"> }) {
+export async function listConversations({ status, page, customerId, q = "", sort = "updated", branch }: DeskList<ConversationStatus> & { sort?: SortOf<"conversations"> }) {
   const { from, to } = pageRange(page);
   let query = (await database()).from("conversations").select(CONVERSATION_ROW, { count: "exact" });
   if (status) query = query.eq("conversation_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
+  if (branch) query = query.eq("owner_branch_id", branch);
   if (q) {
     const customers = (await customerClause(q)).slice(1);
     // No customer matches: an empty page, not every conversation.
@@ -1065,6 +1155,7 @@ export async function listBookings({
   quotationId,
   q = "",
   sort = "newest",
+  branch,
 }: {
   status: BookingStatus | null;
   page: number;
@@ -1073,6 +1164,7 @@ export async function listBookings({
   quotationId?: string;
   q?: string;
   sort?: SortOf<"bookings">;
+  branch?: string;
 }) {
   const { from, to } = pageRange(page);
   let query = (await database()).from("bookings").select(BOOKING_ROW, { count: "exact" }).eq("is_archived", false);
@@ -1080,6 +1172,7 @@ export async function listBookings({
   if (customerId) query = query.eq("customer_id", customerId);
   if (leadId) query = query.eq("lead_id", leadId);
   if (quotationId) query = query.eq("quotation_id", quotationId);
+  if (branch) query = query.eq("branch_id", branch);
   if (q) query = query.or(ilikeAny(["title", "booking_reference", "destination_city"], q) + (await customerClause(q)));
   if (sort === "travel") query = query.order("travel_start_date", { ascending: true, nullsFirst: false });
   const { data, count, error } = await query.order("created_at", { ascending: false }).order("id").range(from, to);
@@ -1249,14 +1342,14 @@ export async function getServiceDetails(itemIds: string[]) {
  * What the booking screens offer: the codes, the company currency, the places, the countries, the suppliers and the
  * caller's booking permissions. The database still checks every one.
  */
-export async function getBookingOptions() {
+export async function getBookingOptions(locale: string) {
   const supabase = await database();
   const [keys, codes, currency, place, countries, suppliers, staff] = await Promise.all([
     getPermissionKeys(),
     catalogCodes(["service_type", "booking_cancellation_reason_code", "passenger_type", ...DETAIL_CATALOG_TYPES]),
     getTenantCurrency(),
     placeOptions(),
-    supabase.from("countries").select("code").eq("is_active", true).order("code"),
+    supabase.from("countries").select("code, is_active"),
     supabase.from("suppliers").select("id, name").eq("is_archived", false).order("name").order("id"),
     supabase.from("users").select("id, full_name, email").eq("is_active", true).order("full_name").order("email"),
   ]);
@@ -1271,7 +1364,7 @@ export async function getBookingOptions() {
     cancellationReasons: codes.get("booking_cancellation_reason_code") ?? [],
     passengerTypes: codes.get("passenger_type") ?? [],
     detailCatalogs: Object.fromEntries(DETAIL_CATALOG_TYPES.map((t) => [t, codes.get(t) ?? []])) as Record<DetailCatalog, string[]>,
-    countries: countries.data.map((c) => c.code),
+    countries: countryList(locale, countries.data),
     suppliers: suppliers.data,
     mayCreate: keys.has("CREATE_BOOKING"),
     mayAddItem: keys.has("CREATE_BOOKING_ITEM"),
@@ -1945,6 +2038,20 @@ export async function listMySales({ from, to }: { from: string; to: string }) {
   return { rows, currency };
 }
 
+/**
+ * What each seller sold in [from, to), per currency, largest first: the company's, or one branch's. The database
+ * function adds up and authorises it (VIEW_FINANCIAL_DOCUMENTS); cancelled and archived items are left out there.
+ */
+export async function listTeamSales({ from, to, branch }: { from: string; to: string; branch?: string }) {
+  const supabase = await database();
+  const [{ data, error }, currency] = await Promise.all([
+    supabase.rpc("team_sales_performance", { p_from: from, p_to: to, ...(branch ? { p_branch_id: branch } : {}) }),
+    getTenantCurrency(),
+  ]);
+  if (error) fail("team sales", error);
+  return { rows: data, currency };
+}
+
 /*
  * Company admin (FE-9): staff, their roles and placements, branches and departments, and the role catalog. RLS lets
  * every member of the company read its staff and structure; the writes need MANAGE_USERS, MANAGE_BRANCHES or
@@ -1990,8 +2097,8 @@ export async function listStaff() {
   }));
 }
 
-/** The company's branches by name, each with its departments; inactive ones are kept and marked. */
-export async function listBranches() {
+/** The company's branches by name, each with its departments; inactive ones are kept and marked. Cached per request. */
+export const listBranches = cache(async () => {
   const { data, error } = await (await database())
     .from("branches")
     .select("id, name, slug, primary_phone, address, is_active, departments:departments!departments_branch_id_fkey(id, name, department_type_code, is_active)")
@@ -1999,7 +2106,7 @@ export async function listBranches() {
     .order("id");
   if (error) fail("branches", error);
   return data.map((b) => ({ ...b, departments: [...b.departments].sort((x, y) => x.name.localeCompare(y.name)) }));
-}
+});
 
 /** The active branches and their active departments, for the scope of a role and the place of a placement. */
 async function structureChoices() {
@@ -2069,45 +2176,83 @@ export async function getPermissionSaveState(id: string) {
   return { permissions: rows, changeable: new Set(rows.filter((p) => mayChangePermission(p, keys)).map((p) => p.key)), grantIds, denyIds };
 }
 
+const roleGrant = (g: { scope_type: string; branch_id: string | null; department_id: string | null; role: { code: string } | null }) => ({
+  role: g.role?.code ?? "",
+  scope: g.scope_type === "branch" || g.scope_type === "department" ? (g.scope_type as "branch" | "department") : ("tenant" as const),
+  branchId: g.branch_id,
+  departmentId: g.department_id,
+});
+
+/** A person's role grants in force now, with the part of the company each one covers. */
+async function roleGrants(userId: string) {
+  const { data, error } = await (await database())
+    .from("user_role_assignments")
+    .select("scope_type, branch_id, department_id, is_active, starts_at, ends_at, role:roles!user_role_assignments_role_id_fkey(code)")
+    .eq("user_id", userId);
+  if (error) fail("the role grants", error);
+  const now = Date.now();
+  return data.filter((g) => live(g, now)).map(roleGrant);
+}
+
 /**
  * One member as the admin pages show them: every role grant and placement (ended ones kept, newest first), the choices
- * the assign forms offer, and, with MANAGE_PERMISSIONS, their itemised permissions as the database computes them.
+ * the assign forms offer, what the viewer may change about this member (reach.ts: people below them, in the parts of
+ * the company they run), and, with MANAGE_PERMISSIONS, their itemised permissions as the database computes them.
  * Null when RLS hides the member (another company) or the id is not one.
  */
 export const getStaffDetail = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const supabase = await database();
-  const [options, user, grants, placements, roles, structure] = await Promise.all([
+  const [viewer, keys, held, options, user, grants, placements, roles, structure] = await Promise.all([
+    getStaff(),
+    getPermissionKeys(),
+    getHeldKeys(),
     getAdminOptions(),
     supabase.from("users").select("id, full_name, email, phone, is_active, auth_user_id, created_at").eq("id", id).maybeSingle(),
     supabase
       .from("user_role_assignments")
       .select(
-        "id, scope_type, starts_at, ends_at, is_active, role:roles!user_role_assignments_role_id_fkey(code), branch:branches!user_role_assignments_branch_id_fkey(name), department:departments!user_role_assignments_department_id_fkey(name)",
+        "id, scope_type, branch_id, department_id, starts_at, ends_at, is_active, role:roles!user_role_assignments_role_id_fkey(code), branch:branches!user_role_assignments_branch_id_fkey(name), department:departments!user_role_assignments_department_id_fkey(name)",
       )
       .eq("user_id", id)
       .order("created_at", { ascending: false }),
     supabase
       .from("user_branch_assignments")
       .select(
-        "id, is_primary, transfer_type_code, starts_at, ends_at, branch:branches!user_branch_assignments_branch_id_fkey(name), department:departments!user_branch_assignments_department_id_fkey(name)",
+        "id, is_primary, transfer_type_code, branch_id, department_id, starts_at, ends_at, branch:branches!user_branch_assignments_branch_id_fkey(name), department:departments!user_branch_assignments_department_id_fkey(name)",
       )
       .eq("user_id", id)
       .order("created_at", { ascending: false }),
-    supabase.from("roles").select("code").eq("is_active", true).order("code"),
+    listRoles(),
     structureChoices(),
   ]);
-  if (user.error || grants.error || placements.error || roles.error) fail("the staff member", user.error || grants.error || placements.error || roles.error);
-  if (!user.data) return null;
+  if (user.error || grants.error || placements.error) fail("the staff member", user.error || grants.error || placements.error);
+  if (!user.data || !viewer) return null;
   const now = Date.now();
   const u = user.data;
+  const notEnded = (row: { ends_at: string | null }) => row.ends_at === null || Date.parse(row.ends_at) > now;
+  const manager = { id: viewer.id, grants: await roleGrants(viewer.id) };
+  const position = {
+    grants: grants.data.filter((g) => g.is_active && notEnded(g)).map(roleGrant),
+    placements: placements.data.filter(notEnded).map((p) => ({ scope: "branch" as const, branchId: p.branch_id, departmentId: p.department_id })),
+  };
+  const mayManageMember = options.mayManageUsers && managesMember(manager, id, position);
+  const roleKeys = roles.filter((r) => r.isActive).map((r) => ({ code: r.code, keys: r.permissions.map((p) => p.key) }));
+  const grantable = new Set(roleKeys.filter((r) => managesRole(manager, held, r)).map((r) => r.code));
   let permissions: (MemberPermission & { mayChange: boolean })[] | null = null;
   if (options.mayReadPermissions) {
-    const [rows, keys] = await Promise.all([memberPermissions(id), getPermissionKeys()]);
-    permissions = rows.map((p) => ({ ...p, mayChange: mayChangePermission(p, keys) }));
+    const reached = reaches(manager, id, position);
+    permissions = (await memberPermissions(id)).map((p) => ({ ...p, mayChange: reached && mayChangePermission(p, keys) }));
   }
   return {
     options,
+    isSelf: viewer.id === id,
+    mayManageMember,
+    // The account itself: suspend or restore it, reset its password or authenticator (request_user_security_action).
+    maySecure: options.mayManageUsers && u.auth_user_id !== null && reaches(manager, id, position),
+    // Suspending a member ends what their roles allow, so it takes every one of those roles (guard_membership_authority).
+    maySuspend: position.grants.every((g) => grantable.has(g.role)),
+    mayGrantWholeCompany: managesUnit(manager, { scope: "tenant", branchId: null, departmentId: null }),
     user: { id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, isActive: u.is_active, invited: u.auth_user_id === null, createdAt: u.created_at },
     grants: grants.data.map((g) => ({
       id: g.id,
@@ -2117,6 +2262,7 @@ export const getStaffDetail = cache(async (id: string) => {
       startsAt: g.starts_at,
       endsAt: g.ends_at,
       live: live(g, now),
+      mayEnd: mayManageMember && live(g, now) && grantable.has(g.role?.code ?? ""),
     })),
     placements: placements.data.map((p) => ({
       id: p.id,
@@ -2126,10 +2272,15 @@ export const getStaffDetail = cache(async (id: string) => {
       transferType: p.transfer_type_code,
       startsAt: p.starts_at,
       endsAt: p.ends_at,
-      open: p.ends_at === null || Date.parse(p.ends_at) > now,
+      open: notEnded(p),
+      mayEnd: mayManageMember && notEnded(p),
     })),
-    roles: roles.data.map((r) => r.code),
-    structure,
+    roles: roleKeys.flatMap((r) => (grantable.has(r.code) ? [r.code] : [])),
+    structure: structure.flatMap((b) => {
+      const whole = managesUnit(manager, { scope: "branch", branchId: b.id, departmentId: null });
+      const departments = b.departments.filter((d) => managesUnit(manager, { scope: "department", branchId: b.id, departmentId: d.id }));
+      return whole || departments.length > 0 ? [{ ...b, whole, departments }] : [];
+    }),
     permissions,
   };
 });

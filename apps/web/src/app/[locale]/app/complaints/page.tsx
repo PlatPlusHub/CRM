@@ -2,6 +2,7 @@ import { MessageSquareWarning, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { ComplaintList } from "@/components/crm/desk-list";
@@ -11,6 +12,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { listComplaints } from "@/lib/crm";
 import { COMPLAINT_STATUSES, complaintStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -27,12 +29,14 @@ export default function ComplaintsPage({ params, searchParams }: PageProps<"/[lo
         title={t("title")}
         description={t("intro")}
         actions={
-          <Button asChild>
-            <Link href="/app/complaints/new">
-              <Plus aria-hidden />
-              {t("new")}
-            </Link>
-          </Button>
+          <Allowed needs="CREATE_COMPLAINT">
+            <Button asChild>
+              <Link href="/app/complaints/new">
+                <Plus aria-hidden />
+                {t("new")}
+              </Link>
+            </Button>
+          </Allowed>
         }
       />
       <Suspense fallback={<Busy />}>
@@ -49,8 +53,9 @@ async function Complaints({ locale, searchParams }: { locale: string; searchPara
   const page = pageNumber(query.page);
   const term = searchTerm(query.q);
   const sort = sortOf("complaints", query.sort);
+  const branch = (await getBranchView())?.id;
   const [{ rows, total }, t, crm, format] = await Promise.all([
-    listComplaints({ status, page, q: term, sort }),
+    listComplaints({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "Complaints" }),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),

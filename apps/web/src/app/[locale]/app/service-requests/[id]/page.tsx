@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/dal";
 export default function ServiceRequestPage({ params }: PageProps<"/[locale]/app/service-requests/[id]">) {
   return (
     <Page accent="service">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <ServiceRequest params={params} />
       </Suspense>
     </Page>

@@ -54,7 +54,7 @@ function byService<T extends { service_type_code: string }>(items: readonly T[])
 export default function BookingPage({ params }: PageProps<"/[locale]/app/bookings/[id]">) {
   return (
     <Page accent="bookings">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Booking params={params} />
       </Suspense>
     </Page>
@@ -67,7 +67,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
   await requireStaff(locale);
   const [data, options, b, crm, format] = await Promise.all([
     getBooking(id),
-    getBookingOptions(),
+    getBookingOptions(locale),
     getTranslations({ locale, namespace: "Bookings" }),
     getTranslations({ locale, namespace: "Crm" }),
     getFormatter({ locale }),
@@ -133,7 +133,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                     <Badge variant="secondary" className="tabular-nums">
                       {format.number(group.length)}
                     </Badge>
-                    <ChevronDown aria-hidden className="ms-auto size-4 text-muted-foreground transition-transform group-open/service:rotate-180 motion-reduce:transition-none" />
+                    <ChevronDown aria-hidden className="ms-auto size-4 text-muted-foreground transition-transform group-open/service:rotate-180" />
                   </summary>
                   <ul className="mt-3 flex flex-col gap-3">
                     {group.map((item) => {

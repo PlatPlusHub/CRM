@@ -13,7 +13,7 @@ export function AuthShell({ title, description, children }: { title: string; des
         <LocaleSwitch />
       </div>
       <div className="relative flex flex-1 items-center justify-center px-4 pt-6 pb-16">
-        <Card className="w-full max-w-sm rounded-2xl shadow-lg">
+        <Card className="w-full max-w-sm rounded-2xl">
           <CardHeader>
             <CardTitle>
               <h1 className="text-xl font-semibold tracking-tight">{title}</h1>

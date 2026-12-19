@@ -18,7 +18,7 @@ import { requireStaff } from "@/lib/dal";
 export default function InvoicePage({ params }: PageProps<"/[locale]/app/invoices/[id]">) {
   return (
     <Page accent="finance">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Invoice params={params} />
       </Suspense>
     </Page>
@@ -67,7 +67,12 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
         <BackLink href="/app/invoices">{t("title")}</BackLink>
       </PageHeader>
 
-      <InvoiceMoves key={status} invoiceId={invoice.id} from={status} mayInvoice={options.mayInvoice} mayVoid={options.mayVoid} />
+      <InvoiceMoves key={status} invoiceId={invoice.id} from={status} mayInvoice={options.mayInvoice} mayVoid={options.mayVoid && payments.length === 0} />
+      {options.mayVoid && payments.length > 0 && status !== "voided" ? (
+        <p className="text-sm text-muted-foreground" data-testid="void-note" data-print="hide">
+          {t("voidPaid")}
+        </p>
+      ) : null}
 
       <Section id="details" title={t("details")}>
         <Facts
@@ -96,7 +101,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
         {payments.length === 0 ? (
           <Empty>{t("noPayments")}</Empty>
         ) : (
-          <ul className="divide-y rounded-xl border bg-background">
+          <ul className="divide-y surface">
             {payments.map((p) => (
               <li key={p.id} data-testid="payment-row" className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">

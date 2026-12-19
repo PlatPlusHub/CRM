@@ -8,7 +8,7 @@ import { cn } from "cn";
  * loading states say so). A client part, so it reads the messages the locale layout already sends and needs no locale
  * of its own in a Suspense fallback.
  */
-export function Busy({ className = "h-40 rounded-lg border bg-background" }: { className?: string }) {
+export function Busy({ className = "h-40 surface" }: { className?: string }) {
   const t = useTranslations("App");
   return (
     <div role="status" aria-busy="true" className={cn(className)}>

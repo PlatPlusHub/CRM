@@ -21,8 +21,8 @@ export function FilterLinks({ label, pathname, options, look }: { label: string;
           className={cn(
             "inline-flex min-h-8 items-center justify-center text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             look === "segmented"
-              ? "rounded-md px-3 text-muted-foreground hover:text-foreground aria-[current]:bg-background aria-[current]:text-foreground aria-[current]:shadow-sm"
-              : "rounded-full border bg-background px-3 text-muted-foreground hover:border-foreground/20 hover:text-foreground aria-[current]:border-mod/40 aria-[current]:bg-mod/10 aria-[current]:text-foreground",
+              ? "rounded-md px-3 text-muted-foreground hover:text-foreground aria-[current]:bg-field aria-[current]:text-foreground aria-[current]:shadow-sm"
+              : "rounded-full border bg-field px-3 text-muted-foreground hover:border-foreground/20 hover:text-foreground aria-[current]:border-mod/40 aria-[current]:bg-mod/10 aria-[current]:text-foreground",
           )}
         >
           {o.label}

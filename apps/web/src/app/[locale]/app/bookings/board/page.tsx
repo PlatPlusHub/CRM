@@ -2,6 +2,7 @@ import { Building2, CalendarRange, List, Plane, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
+import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
 import { Board, type BoardCard, type BoardColumn } from "@/components/crm/board";
 import { tripDays } from "@/components/crm/booking-list";
@@ -9,6 +10,7 @@ import { Busy } from "@/components/crm/busy";
 import { BookingStatusBadge, codeLabel, Detail } from "@/components/crm/display";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getBranchView } from "@/lib/branch-view";
 import { bookingMoves, listBookings } from "@/lib/crm";
 import { BOOKING_MOVES, BOOKING_STATUSES } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -36,12 +38,14 @@ export default function BookingBoardPage({ params }: PageProps<"/[locale]/app/bo
                 {board("list")}
               </Link>
             </Button>
-            <Button asChild>
-              <Link href="/app/bookings/new">
-                <Plus aria-hidden />
-                {t("new")}
-              </Link>
-            </Button>
+            <Allowed needs="CREATE_BOOKING">
+              <Button asChild>
+                <Link href="/app/bookings/new">
+                  <Plus aria-hidden />
+                  {t("new")}
+                </Link>
+              </Button>
+            </Allowed>
           </>
         }
       />
@@ -54,8 +58,9 @@ export default function BookingBoardPage({ params }: PageProps<"/[locale]/app/bo
 
 async function BookingBoard({ locale }: { locale: string }) {
   await requireStaff(locale);
+  const branch = (await getBranchView())?.id;
   const [lists, keys, b, crm, format] = await Promise.all([
-    Promise.all(BOOKING_STATUSES.map((status) => listBookings({ status, page: 1 }))),
+    Promise.all(BOOKING_STATUSES.map((status) => listBookings({ status, page: 1, branch }))),
     getPermissionKeys(),
     getTranslations({ locale, namespace: "Bookings" }),
     getTranslations({ locale, namespace: "Crm" }),

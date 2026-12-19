@@ -3,11 +3,11 @@ import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
 import en from "../messages/en.json";
 import { accountEmail, place } from "../scripts/local-fixture.mjs";
-import { readSession, signIn } from "./support";
+import { type api, readSession, signIn } from "./support";
 
 // The staff write tests' shared helpers. The writers are Sinai Trips staff, so nothing they write changes what the read
 // tests count.
-type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger" | "keeper" | "steward" | "cashier" | "admin";
+type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger" | "keeper" | "steward" | "cashier" | "admin" | "director";
 const email = (who: Who) => accountEmail(test.info().project.name, who);
 export const SINAI = { branch: place("c", "b1"), sales: place("c", "d1") };
 
@@ -76,4 +76,39 @@ export async function capture(page: Page, send: () => Promise<void>) {
   // Each send on its own connection: Playwright pools keep-alive sockets and the server closes an idle one after 5 s, so
   // a send landing on that close is reset (ECONNRESET) before it reaches the action. A replay test proves the write, not reuse.
   return (request: APIRequestContext) => request.post(url, { headers: { ...keep, connection: "close" }, data: body ?? undefined, maxRedirects: 0 });
+}
+
+/** Opens the folded form of this name inside `scope` (a closed <details> hides its form from the accessibility tree). */
+export async function unfold(page: Page, name: string, scope = page.locator("body")) {
+  const details = scope.locator("details").filter({ visible: true }).filter({ has: page.locator(`form[aria-label="${name}"]`) });
+  if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+  const form = scope.getByRole("form", { name });
+  await expect(form).toBeVisible();
+  return form;
+}
+
+export const SELLING = 4321.5;
+
+/** One sold item, made through the RPCs the app writes with; `cleanup` cancels it, which takes it off every sales page. */
+export async function sell(db: ReturnType<typeof api>) {
+  const ok = async (made: Awaited<ReturnType<typeof db.rpc>>) => {
+    expect(made.status(), await made.text()).toBe(200);
+    return (await made.json()) as string;
+  };
+  const title = unique("Siwa oasis retreat");
+  const customerId = await ok(await db.rpc("create_customer", { p_customer_type_code: "person", p_full_name: unique("Hana Fawzy"), p_branch_id: SINAI.branch }));
+  const bookingId = await ok(
+    await db.rpc("create_booking", { p_customer_id: customerId, p_title: title, p_branch_id: SINAI.branch, p_department_id: SINAI.sales }),
+  );
+  const itemId = await ok(
+    await db.rpc("create_booking_item", { p_booking_id: bookingId, p_service_type_code: "hotel", p_currency_code: "EGP", p_cost_amount: 1000, p_selling_amount: SELLING }),
+  );
+  const reference = sql(`select booking_reference from public.bookings where id = '${bookingId}'`);
+  const cancelItem = () =>
+    db.rpc("advance_booking_item", { p_booking_item_id: itemId, p_to_status: "cancelled", p_reason: "e2e cleanup", p_cancellation_reason_code: "customer_cancelled" });
+  const cleanup = async () => {
+    await cancelItem();
+    await db.rpc("advance_booking", { p_booking_id: bookingId, p_to_status: "cancelled", p_reason: "e2e cleanup" });
+  };
+  return { title, bookingId, itemId, reference, cancelItem, cleanup };
 }

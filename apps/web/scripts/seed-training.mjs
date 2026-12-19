@@ -41,15 +41,16 @@ export const TRAINING_ACCOUNTS = {
 };
 
 const n = (who) => (Object.keys(TRAINING_ACCOUNTS).indexOf(who) + 1).toString(16).padStart(2, "0");
-const authId = (who) => `fe9e0000-0000-0000-0000-0000000000${n(who)}`;
-const staffId = (who) => `fe950000-0000-0000-0000-0000000000${n(who)}`;
+// The fed prefix is the training company's own: scripts/local-fixture.mjs gives every other one to the demo and browser-test staff.
+const authId = (who) => `fede0000-0000-0000-0000-0000000000${n(who)}`;
+const staffId = (who) => `fed50000-0000-0000-0000-0000000000${n(who)}`;
 export const trainingEmail = (who) => `${who.replace("_", ".")}@training.test`;
 
 function worldSql() {
   const staff = Object.entries(TRAINING_ACCOUNTS);
   const scoped = ([, a]) => (a.scope === "tenant" ? "null, null" : a.scope === "branch" ? `'${a.branch}'::uuid, null` : `'${a.branch}'::uuid, '${unit(a.dept)}'::uuid`);
   return `
-insert into public.tenants (id, name, slug, status) values ('${TENANT}', 'Horizon Gate Travel', 'training-horizon', 'active')
+insert into public.tenants (id, name, slug, status, default_currency_code) values ('${TENANT}', 'Horizon Gate Travel', 'training-horizon', 'active', 'EGP')
 on conflict do nothing;
 insert into public.subscriptions (tenant_id, subscription_plan_id, subscription_status_code)
 select '${TENANT}', sp.id, 'active' from public.subscription_plans sp

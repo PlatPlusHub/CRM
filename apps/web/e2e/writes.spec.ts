@@ -19,7 +19,7 @@ async function fillLead(page: Page, title: string, placement = SALES_PLACE) {
   await page.locator("#placement").selectOption(placement);
 }
 
-test("a seller creates a lead, may not log on it, and their manager logs an interaction", async ({ page, browser }) => {
+test("a seller creates a lead, may not log on it, and their manager logs an interaction", async ({ page, browser, request }) => {
   await as(page, "seller");
   await page.goto("/en/app/leads");
   await page.getByRole("link", { name: en.Crm.newLead }).click();
@@ -43,10 +43,16 @@ test("a seller creates a lead, may not log on it, and their manager logs an inte
   expect(leadsTitled(title)).toBe(1);
 
   // A seller's lead starts unassigned, and only its handler or a holder of ASSIGN_LEAD may log on it (the database's rule).
-  await logInteraction(page, "Asked for the March price list.");
-  await expect(writeError(page)).toHaveAttribute("data-error", "denied");
-  await expect(page.getByLabel(W.summary)).toHaveValue("Asked for the March price list.");
+  // The page says so instead of offering the form, and the same request made past the page is still refused.
+  await expect(page.getByText(en.Crm.interactionsBy)).toBeVisible();
+  await expect(page.getByRole("button", { name: W.logInteraction })).toHaveCount(0);
   await expectAccessible(page);
+  const logging = await api(request, await tokenOf(page.context())).rpc("record_lead_interaction", {
+    p_lead_id: leadId,
+    p_interaction_type_code: "phone_call",
+    p_summary: "Asked for the March price list.",
+  });
+  expect(logging.ok(), await logging.text()).toBe(false);
   expect(interactionsOn(leadId)).toBe(0);
 
   const managerContext = await browser.newContext();

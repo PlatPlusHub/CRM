@@ -20,7 +20,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default function NewRefundPage({ params, searchParams }: PageProps<"/[locale]/app/refunds/new">) {
   return (
     <Page accent="finance" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewRefund params={params} searchParams={searchParams} />
       </Suspense>
     </Page>

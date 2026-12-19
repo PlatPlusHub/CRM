@@ -20,7 +20,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default function NewQuotationPage({ params, searchParams }: PageProps<"/[locale]/app/quotations/new">) {
   return (
     <Page accent="quotations" width="narrow">
-      <Suspense fallback={<Busy className="h-96 rounded-lg border bg-background" />}>
+      <Suspense fallback={<Busy className="h-96 surface" />}>
         <NewQuotation params={params} searchParams={searchParams} />
       </Suspense>
     </Page>

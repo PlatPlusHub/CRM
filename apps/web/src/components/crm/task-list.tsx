@@ -28,7 +28,7 @@ export function TaskList({ t, format, rows, names, back, options }: { t: Labels;
         const open = OPEN.includes(task.task_status_code);
         const linked = names && task.related_entity_type && task.related_entity_id ? { type: task.related_entity_type, id: task.related_entity_id, name: names.get(task.related_entity_id) } : null;
         return (
-          <li key={task.id} data-testid="task-row" data-status={task.task_status_code} className="flex flex-col gap-3 rounded-lg border bg-background p-3 sm:p-4">
+          <li key={task.id} data-testid="task-row" data-status={task.task_status_code} className="flex flex-col gap-3 surface p-3 sm:p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-1">
                 <p className={open ? "font-medium break-words" : "font-medium break-words text-muted-foreground line-through"}>{task.title}</p>

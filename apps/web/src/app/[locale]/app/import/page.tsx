@@ -23,7 +23,7 @@ export default function ImportPage({ params, searchParams }: PageProps<"/[locale
     <Suspense
       fallback={
         <Page accent="workspace" width="narrow">
-          <Busy className="h-96 rounded-lg border bg-background" />
+          <Busy className="h-96 surface" />
         </Page>
       }
     >
@@ -46,7 +46,7 @@ async function Import({ params, searchParams }: { params: Promise<{ locale: stri
     getTranslations({ locale, namespace: "Crm" }),
     getTranslations({ locale, namespace: "Suppliers" }),
   ]);
-  const allowed = ENTITIES.filter((e) => (e === "customers" ? keys.has("CREATE_CUSTOMER") : e === "leads" ? lead.places.length > 0 : supplier.mayCreate));
+  const allowed = ENTITIES.filter((e) => (e === "customers" ? keys.has("CREATE_CUSTOMER") : e === "leads" ? lead.mayCreate : supplier.mayCreate));
   const asked = importEntity(typeof query.type === "string" ? query.type : null);
   const entity = asked && allowed.includes(asked) ? asked : (allowed[0] ?? null);
   const names: Record<ImportEntity, string> = { customers: crm("customers"), leads: crm("leads"), suppliers: s("title") };
@@ -68,6 +68,8 @@ async function Import({ params, searchParams }: { params: Promise<{ locale: stri
     paymentTerm: { group: "supplierPaymentTerm", codes: supplier.terms },
   };
   const spec = IMPORT_COLUMNS[entity];
+  // As on the supplier form: a credit limit is offered only to who may set one, in a company that has a currency.
+  const columns = spec.columns.filter((column) => column !== "creditLimit" || (supplier.mayManageCredit && supplier.currency));
   const hint = (column: string) => {
     if (codes[column]) return null;
     if (column === "marketingOptIn") return t("hint.flag");
@@ -95,7 +97,7 @@ async function Import({ params, searchParams }: { params: Promise<{ locale: stri
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">{t("columns")}</h2>
           <Button asChild size="sm" variant="outline">
-            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csvTemplate(entity)}`)}`} download={`${entity}-template.csv`}>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csvTemplate(columns)}`)}`} download={`${entity}-template.csv`}>
               <Download aria-hidden />
               {t("template")}
             </a>
@@ -109,7 +111,7 @@ async function Import({ params, searchParams }: { params: Promise<{ locale: stri
             </TableRow>
           </TableHeader>
           <TableBody>
-            {spec.columns.map((column) => (
+            {columns.map((column) => (
               <TableRow key={column}>
                 <TableCell className="align-top">
                   <div className="flex flex-col gap-0.5">

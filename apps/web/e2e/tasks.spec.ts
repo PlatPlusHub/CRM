@@ -88,10 +88,17 @@ test("a manager sees and hands over a seller's task; another company sees and mo
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
   await as(manager, "manager");
+  // A member with no place in the company yet: a new task cannot be theirs, so they are not among the people offered.
+  const placing = api(request, await tokenOf(managerContext));
+  const member = await placing.rpc("create_tenant_user", { p_full_name: unique("Unplaced member"), p_email: `member-${randomUUID().slice(0, 8)}@example.test` });
+  expect(member.status()).toBe(200);
+  const unplaced: string = await member.json();
+  expect((await placing.rpc("create_task", { p_title: unique("Nobody's desk"), p_task_type_code: "follow_up", p_owner_user_id: unplaced })).status()).toBeGreaterThanOrEqual(400);
   await manager.goto("/en/app/tasks?view=all");
   await expect(row(manager, title)).toBeVisible();
   await expectAccessible(manager);
   await row(manager, title).locator("summary", { hasText: T.handOver }).click();
+  await expect(row(manager, title).getByLabel(T.handOverTo).locator(`option[value="${unplaced}"]`)).toHaveCount(0);
   await row(manager, title).getByLabel(T.handOverTo).selectOption(userId("manager"));
   await row(manager, title).getByRole("button", { name: T.handOver }).click();
   await expect.poll(() => ownerOf(taskId)).toBe(userId("manager"));

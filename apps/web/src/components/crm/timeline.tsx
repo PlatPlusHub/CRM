@@ -40,14 +40,14 @@ export function Timeline({ t, format, events, actors }: { t: Labels; format: For
           </span>
         </div>
         {from && to && from !== to ? <span>{t("transition", { from, to })}</span> : null}
-        {e.reason ? <span className="text-muted-foreground">{codeLabel(t, "closureReason", e.reason)}</span> : null}
+        {e.reason ? <span className="text-muted-foreground">{codeLabel(t, e.entity_type === "refund" ? "refundReason" : "closureReason", e.reason)}</span> : null}
         <span className="text-xs text-muted-foreground">{actor ? t("by", { name: actor }) : t("system")}</span>
       </li>
     );
   };
   return (
     <div className="flex flex-col gap-3">
-      <ol className="flex flex-col rounded-lg border bg-background">{row(latest)}</ol>
+      <ol className="flex flex-col surface">{row(latest)}</ol>
       {earlier.length ? (
         <Disclosure title={t("earlierEvents", { count: earlier.length })} remember="timeline-earlier" className="shadow-none">
           <ol className="-m-4 flex flex-col">{earlier.map(row)}</ol>

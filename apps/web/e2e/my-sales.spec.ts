@@ -1,37 +1,13 @@
 import { expect, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
-import { as, SINAI, sql, tokenOf, unique } from "./staff";
+import { as, sell, SELLING, sql, tokenOf } from "./staff";
 import { api, expectAccessible } from "./support";
 
 // S5 G5: the employee's own sales and commission. my_sales_performance returns only the caller's sold items (sold_at is
 // the item's creation, so an item made now falls in this Cairo month); each test sells one item through the RPCs the app
 // writes with, reads it back on the page and in the CSV, and cancels it, which takes it off the page.
 const M = en.MySales;
-const SELLING = 4321.5;
-
-async function sell(db: ReturnType<typeof api>) {
-  const ok = async (made: Awaited<ReturnType<typeof db.rpc>>) => {
-    expect(made.status(), await made.text()).toBe(200);
-    return (await made.json()) as string;
-  };
-  const title = unique("Siwa oasis retreat");
-  const customerId = await ok(await db.rpc("create_customer", { p_customer_type_code: "person", p_full_name: unique("Hana Fawzy"), p_branch_id: SINAI.branch }));
-  const bookingId = await ok(
-    await db.rpc("create_booking", { p_customer_id: customerId, p_title: title, p_branch_id: SINAI.branch, p_department_id: SINAI.sales }),
-  );
-  const itemId = await ok(
-    await db.rpc("create_booking_item", { p_booking_id: bookingId, p_service_type_code: "hotel", p_currency_code: "EGP", p_cost_amount: 1000, p_selling_amount: SELLING }),
-  );
-  const reference = sql(`select booking_reference from public.bookings where id = '${bookingId}'`);
-  const cancelItem = () =>
-    db.rpc("advance_booking_item", { p_booking_item_id: itemId, p_to_status: "cancelled", p_reason: "e2e cleanup", p_cancellation_reason_code: "customer_cancelled" });
-  const cleanup = async () => {
-    await cancelItem();
-    await db.rpc("advance_booking", { p_booking_id: bookingId, p_to_status: "cancelled", p_reason: "e2e cleanup" });
-  };
-  return { title, bookingId, itemId, reference, cancelItem, cleanup };
-}
 
 test("a seller sees their sold item and totals this month, exports it and loses it once cancelled", async ({ page, request }) => {
   test.setTimeout(90_000);

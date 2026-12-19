@@ -42,6 +42,23 @@ test("an English browser still lands on Arabic", async ({ browser }) => {
   await context.close();
 });
 
+test("Arabic is drawn in its own font, Latin text and digits in theirs", async ({ page }) => {
+  // Asked of the engine, glyph by glyph: a stack can name the right font and still draw another one first.
+  const drawn = async (path: string) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const { root } = await cdp.send("DOM.getDocument");
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: "h1" });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    return [...new Set(fonts.map((f) => f.familyName))];
+  };
+  await expect.poll(() => drawn("/ar")).toEqual(["Noto Sans Arabic"]);
+  await expect.poll(() => drawn("/en")).toEqual(["Inter"]);
+});
+
 for (const c of cases) {
   test.describe(c.locale, () => {
     test("sets lang and dir and renders its own text", async ({ page }) => {

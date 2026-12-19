@@ -1,7 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
+import { BRANCH_VIEW_COOKIE } from "@/lib/branch-view";
 import { getMfaState, getRecovery, getSession } from "@/lib/dal";
 import { passwordFits } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";
@@ -28,6 +30,8 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   // One generic answer for every failure, so the form never reveals which part was wrong.
   if (error) return { error: "invalid" };
+  // A branch chosen by whoever used this browser before is never carried into a new sign-in.
+  (await cookies()).delete(BRANCH_VIEW_COOKIE);
   return redirect({ href: "/app", locale: localeOf(formData) });
 }
 

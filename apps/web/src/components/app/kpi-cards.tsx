@@ -38,7 +38,7 @@ export function KpiCards({ kpis, t, format }: { kpis: WorkspaceKpis; t: Labels; 
                 </span>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <p className="text-sm text-muted-foreground">{label}</p>
-                  <p className="text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl" data-testid={`kpi-${id}`}>
+                  <p className="text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl xl:text-xl 2xl:text-2xl" data-testid={`kpi-${id}`}>
                     {value}
                   </p>
                   <p className="text-xs text-muted-foreground">{hint}</p>

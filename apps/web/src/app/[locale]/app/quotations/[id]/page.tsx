@@ -17,7 +17,7 @@ import { requireStaff } from "@/lib/dal";
 export default function QuotationPage({ params }: PageProps<"/[locale]/app/quotations/[id]">) {
   return (
     <Page accent="quotations">
-      <Suspense fallback={<Busy className="h-64 rounded-xl border bg-background" />}>
+      <Suspense fallback={<Busy className="h-64 surface" />}>
         <Quotation params={params} />
       </Suspense>
     </Page>
