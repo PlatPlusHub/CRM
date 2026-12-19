@@ -1,8 +1,8 @@
 # Change Request — SPEC-364
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -440,6 +440,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-19 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-364 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), carrying out the live order "Next: SPEC-363 Draft and Gate 1, then the hosted run, then press every control in all roles." (owner-2026-12-19-spec363-draft-gate1-hosted-press.txt, SHA-256 5976E0C1FB0B38484988015FA27704D34E79A57B8141359006D6F4267A0D265D) after hosted Web CI run 50497146995 stopped at 265 of 268 with nothing promoted; no new security or isolation layer (owner-2026-12-19-set-aside-heavy-keep-simple.txt, SHA-256 7E7F3E15EC3FC897CAC6623953E7E33C98107722C4ACB7291406FE5A9E4C5932). Record GATE1-SPEC-364-DELEGATED.md SHA-256 10BCA1009EB9CE3EDBF04BE215F29E26CFD3D1A1A76936E144AEDBDA8D2C722C; design decisions DECISION-SPEC-364.md SHA-256 1D4107052434720E9992D94D788FE499A1EDA1569B4BE742EA4B1DE842A3A308. Exact Draft SHA-256 44FFD23A8A9236F14E6C5F492322A8D2E9BE3E38D2711F6DBBE29196D09DAAA7, Git blob 122c08a61e9f9f6325c66f4d427208e08e87a0a9, CRM baseline 0f4115c (SPEC-363 Complete, pending candidate with its bound record; origin main 712976d). Language cookie saved only on a page load, plus two test order and timing fixes: 8 modified files under apps/web, no package, migration, grant, policy, key, hosting or deployment change. On target tree a587985e, all local: 218 unit and 270 end-to-end tests (proto364-checks.log SHA-256 FB5F3485F1593A8FFE98B1E449BB6E14A4D1633E4A15CA1466F7A5C95350C506), account security 0 failed (proto364-account-security.log SHA-256 ECE482916D46F1C5776EE8A5E1650EE45708F02B13329330C274C27F3AABE8D6), consistency CLEAN; native isolated Approve b026319, implement a3443d5, criterion checks 22 with 0 failed (sandbox-criteria.log SHA-256 B20D218F5D5EFFF5BF37ED1F587477F9AF3D3F68E4B0DFBE35E56C668E41C4AB), range gate READY on a3443d5 (range-gate.log SHA-256 50E519B3F229F544ACA5CBCC6B4FEEE294ECF1860909223607AD8A6EB55F1A2B). Gate 1 only; no Gate 2 in this contract. Immediately before allocation the hash, the Draft blob 122c08a61e9f9f6325c66f4d427208e08e87a0a9, all 8 source anchors, the baseline HEAD 0f4115c601a7282de521899462057eed045d17d4 against refreshed origin/main 712976d12918719a51ea273a39508256f063dfe3 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 4f6fced. No implementation performed before this transition.
 
 ## Review Gate
 
