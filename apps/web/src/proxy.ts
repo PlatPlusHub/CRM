@@ -16,7 +16,7 @@ function pathLocale(pathname: string) {
 /**
  * Language: the URL prefix decides, and the proxy remembers the last one the user opened in LOCALE_COOKIE. An
  * unprefixed path goes to the remembered language; with none it falls to next-intl (the Arabic default). The browser
- * language never decides (FE-0 choice, routing.localeDetection false).
+ * language never decides (FE-0 choice, routing.localeDetection false). A language change is therefore a full page load.
  */
 export default async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -31,7 +31,11 @@ export default async function proxy(request: NextRequest) {
   } else {
     response = handleI18nRouting(request);
   }
-  if (current && current !== saved) {
+  // Only a page the browser opens is remembered (Fetch Metadata; an old browser without it counts as opening). Next
+  // strips its router headers before the proxy runs, so a router fetch, a prefetch from a hidden route copy among them,
+  // is known only by its mode: it once turned the user's Arabic back to English (SPEC-364, CI and local repro).
+  const opened = (request.headers.get("sec-fetch-mode") ?? "navigate") === "navigate";
+  if (current && current !== saved && opened) {
     response.cookies.set(LOCALE_COOKIE, current, { path: "/", maxAge: ONE_YEAR, sameSite: "lax" });
   }
   return updateSession(request, response);

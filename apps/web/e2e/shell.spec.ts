@@ -26,12 +26,25 @@ test("the language opened last is remembered", async ({ page }) => {
   await expect(page).toHaveURL(/\/ar$/);
   await page.goto("/sign-in");
   await expect(page).toHaveURL(/\/ar\/sign-in$/);
-  // The page links to the other language. Next strips the router's prefetch headers before the proxy runs, so a
-  // prefetch of that link would be remembered as an opening; the switch is never prefetched, and the cookie stays.
+  // The pages left behind still prefetch their English links; only a page the browser opens is remembered.
   await page.waitForLoadState("networkidle");
   expect((await page.context().cookies()).find((c) => c.name === "orvion-locale")?.value).toBe("ar");
   await page.goto("/sign-in");
   await expect(page).toHaveURL(/\/ar\/sign-in$/);
+});
+
+test("only a page the browser opens changes the remembered language, never a router fetch", async ({ request }) => {
+  const remembered = async (mode: string) => {
+    const response = await request.get("/en/sign-in", { headers: { cookie: "orvion-locale=ar", "sec-fetch-mode": mode }, maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    return response.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith("orvion-locale="));
+  };
+  // A prefetch or a client navigation: Next has already stripped its own headers, the browser's mode remains.
+  expect(await remembered("cors")).toHaveLength(0);
+  expect(await remembered("same-origin")).toHaveLength(0);
+  const opened = await remembered("navigate");
+  expect(opened).toHaveLength(1);
+  expect(opened[0].value).toMatch(/^orvion-locale=en;/);
 });
 
 test("an English browser still lands on Arabic", async ({ browser }) => {

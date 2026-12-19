@@ -10,7 +10,7 @@ import { codeLabel, Ltr } from "@/components/crm/display";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { activeRoleCodes, getMemberships, getMfaState, getSession, getStaff, requireStaff } from "@/lib/dal";
 import { cn } from "cn";
 
@@ -136,9 +136,9 @@ function LanguageChoice({ locale }: { locale: string }) {
 
 function SettingsLink({ code, name, current }: { code: string; name: string; current: boolean }) {
   return (
-    <Link
-      href="/app/settings"
-      locale={code}
+    // A plain anchor: a language change is a page the browser opens, the only request the proxy remembers (proxy.ts).
+    <a
+      href={getPathname({ href: "/app/settings", locale: code })}
       hrefLang={code}
       lang={code}
       aria-current={current ? "true" : undefined}
@@ -146,6 +146,6 @@ function SettingsLink({ code, name, current }: { code: string; name: string; cur
       className={cn(buttonVariants({ variant: current ? "default" : "outline", size: "sm" }))}
     >
       {name}
-    </Link>
+    </a>
   );
 }

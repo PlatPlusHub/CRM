@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { defaultFilter } from "cmdk";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { getPathname, usePathname, useRouter } from "@/i18n/navigation";
 
 /** What the menu can start, by heading, each offered to a holder of its key; `words` finds it in English too. */
 const CREATE = [
@@ -156,7 +156,9 @@ export function CommandMenu({ modules, keys }: { modules: readonly string[]; key
               </CommandItem>
               <CommandItem
                 value={`language ${NAMES[target]}`}
-                onSelect={() => run(() => router.replace(`${pathname}${window.location.search}`, { locale: target }))}
+                // A full page load on purpose: only a page the browser opens is remembered as the choice (proxy.ts).
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                onSelect={() => run(() => window.location.assign(`${getPathname({ href: pathname, locale: target })}${window.location.search}`))}
               >
                 <Languages aria-hidden />
                 <span lang={target}>{NAMES[target]}</span>

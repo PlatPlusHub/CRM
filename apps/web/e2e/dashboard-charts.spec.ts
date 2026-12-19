@@ -29,8 +29,15 @@ async function arrange(db: ReturnType<typeof api>) {
 /** The figures table of a chart, read as { row label: number }. */
 async function figures(page: Page, id: string) {
   const chart = shown(page, `chart-${id}`);
-  await chart.locator("summary").click();
+  const details = chart.locator("details");
   const rows = chart.getByTestId(`chart-${id}-table`).locator("tbody tr");
+  // Opened once and read only when open: in CI a closed table read as no rows at all (SPEC-364). The click is made
+  // only while it is closed, since a second click would close it, and is retried if the chart renders anew.
+  await expect(async () => {
+    if ((await details.getAttribute("open")) === null) await chart.locator("summary").click();
+    await expect(details).toHaveAttribute("open", "", { timeout: 2_000 });
+    await expect(rows.first()).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   const read: Record<string, number> = {};
   for (const row of await rows.all()) read[(await row.locator("th").innerText()).trim()] = Number((await row.locator("td").innerText()).replace(/[^\d]/g, ""));
   return read;

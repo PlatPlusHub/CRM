@@ -116,12 +116,16 @@ test("a seller has no branch to choose and no team figures, and a forged choice 
   await expect(page.getByTestId("seller-row")).toHaveCount(0);
   const month = new Date().toISOString().slice(0, 7);
   expect((await page.request.get(`/en/app/team-sales/export?month=${month}`)).status()).toBe(403);
-  const refused = await api(request, await tokenOf(page.context())).rpc("team_sales_performance", { p_from: `${month}-01`, p_to: `${month}-02` });
+  const seller = api(request, await tokenOf(page.context()));
+  const refused = await seller.rpc("team_sales_performance", { p_from: `${month}-01`, p_to: `${month}-02` });
   expect(refused.status()).toBe(403);
 
   // Another branch written into the cookie by hand neither brings the control nor hides this branch's customers.
-  const own = sql(`select id from public.customers where branch_id = '${SINAI.branch}' and primary_email is not null limit 1`);
-  const ownEmail = sql(`select primary_email from public.customers where id = '${own}'`);
+  // The test makes its own Sinai customer: a shared one may have been moved by another test in the same run.
+  const ownEmail = `own-${randomUUID().slice(0, 8)}@example.test`;
+  const made = await seller.rpc("create_customer", { p_customer_type_code: "person", p_full_name: unique("Salma Fathy"), p_primary_email: ownEmail, p_branch_id: SINAI.branch });
+  expect(made.status()).toBe(200);
+  const own: string = await made.json();
   const elsewhere = sql(`select id from public.branches where id <> '${SINAI.branch}' limit 1`);
   await page.context().addCookies([{ name: "branch", value: elsewhere, url: new URL(page.url()).origin }]);
   await page.goto(`/en/app/customers?q=${encodeURIComponent(ownEmail)}`);

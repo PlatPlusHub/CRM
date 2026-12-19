@@ -2,8 +2,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -78,7 +78,7 @@ Every `supabase/` file, migrations, grants and policies, any Primary write, Foun
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -436,6 +436,22 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 ## Execution Log
 
 None.
+
+
+### 2026-12-19 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 0f4115c601a7282de521899462057eed045d17d4 and every source anchor matched there; Draft allocated as 4f6fced and approved as 84390b2 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `apps/web/e2e/branches.spec.ts` edited exactly as the step states; blob 188a7c8e92b572f699cbf6ad3c3fef19358be10b (7 insertions, 3 deletions).
+- Step 3 Applied: `apps/web/e2e/dashboard-charts.spec.ts` edited exactly as the step states; blob f44014d4b38e929830f8b31b6c29c57a833e1e30 (8 insertions, 1 deletions).
+- Step 4 Applied: `apps/web/e2e/shell.spec.ts` edited exactly as the step states; blob bbdcc8a82ae1ac9055f9dd434e69e8e31bea2eae (15 insertions, 2 deletions).
+- Step 5 Applied: `apps/web/e2e/support.ts` edited exactly as the step states; blob 7e67eaf378c38688c821b54d168b1a37dcdb3d57 (2 insertions, 0 deletions).
+- Step 6 Applied: `apps/web/src/app/[locale]/app/settings/page.tsx` edited exactly as the step states; blob 2ca671dbec5cb34862733cd2dc5a59bc9a16ae34 (5 insertions, 5 deletions).
+- Step 7 Applied: `apps/web/src/components/app/command-menu.tsx` edited exactly as the step states; blob 71405e4a4c34dd267b1691d5262776808626542a (4 insertions, 2 deletions).
+- Step 8 Applied: `apps/web/src/components/app/locale-switch.tsx` edited exactly as the step states; blob 0c5c5a2a05b416da3355ed7bd767f780f2496461 (6 insertions, 8 deletions).
+- Step 9 Applied: `apps/web/src/proxy.ts` edited exactly as the step states; blob b42eba6af0c98f58a5b3b96792c882482687a70b (6 insertions, 2 deletions).
+- Step 10 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

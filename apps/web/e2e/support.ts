@@ -84,6 +84,8 @@ export async function expectAccessible(page: Page) {
  * call closeNav after.
  */
 export async function navLink(page: Page, name: string) {
+  // A sheet still closing from the last click is not a menu to read.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const visible = page.getByRole("link", { name, exact: true }).filter({ visible: true });
   const more = page.getByTestId("nav-more").filter({ visible: true });
   await expect(visible.or(more).first()).toBeVisible();
