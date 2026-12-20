@@ -241,8 +241,8 @@ reset role;
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relkind='r' and c.relrowsecurity and not c.relforcerowsecurity),
-  87,  -- 81 -> 87: SPEC-357 (G7, 2026-12-12) added the six booking_item_* service detail tables, each RLS-enabled
-  'PRIVILEGE (measured, not a defect): all 87 tables enable RLS and none FORCES it, so every SECURITY DEFINER function bypasses RLS -- the premise the next assertion exists to bound');
+  89,  -- 88 -> 89: F1 (20261220110000) added sales_targets, RLS-enabled; 87 -> 88: F1 (20261219110000) added pilgrimage_price_caps, RLS-enabled; 81 -> 87: SPEC-357 (G7, 2026-12-12) added the six booking_item_* service detail tables, each RLS-enabled
+  'PRIVILEGE (measured, not a defect): all 89 tables enable RLS and none FORCES it, so every SECURITY DEFINER function bypasses RLS -- the premise the next assertion exists to bound');
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace

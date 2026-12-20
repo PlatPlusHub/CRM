@@ -324,7 +324,7 @@ reset role;
 select set_config('request.jwt.claims', null, true);
 
 select lives_ok(
-  $$select app.provision_tenant('Gate Test Agency','gate-test-agency','owner@gate.test','Gate Owner')$$,
+  $$select app.provision_tenant('Gate Test Agency','gate-test-agency','owner@gate.test','Gate Owner', p_default_currency_code => 'EGP')$$,
   'a brand-new tenant provisions cleanly, session-less, exactly as service_role calls it');
 
 select ok(

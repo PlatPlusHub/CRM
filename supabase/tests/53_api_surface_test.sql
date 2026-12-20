@@ -157,6 +157,33 @@ insert into _expected_endpoints (name) values
 insert into _expected_endpoints (name) values
     ('reassign_customer_branch'),
     ('request_user_security_action');
+-- F1 (2026-12-20): one account statement per customer or supplier. The wrapper is SECURITY INVOKER over an
+-- app function that needs an active tenant, VIEW_FINANCIAL_DOCUMENTS with MFA, and a party in the caller's tenant.
+insert into _expected_endpoints (name) values
+    ('account_statement');
+-- F1 (2026-12-20): a read-only daily cash summary per branch and currency. SECURITY INVOKER wrapper over an app
+-- function that needs an active tenant and VIEW_FINANCIAL_DOCUMENTS with MFA; nothing is stored.
+insert into _expected_endpoints (name) values
+    ('daily_cash_summary');
+-- F1 (2026-12-20): monthly sales targets and the margin and commission report. SECURITY INVOKER wrappers over
+-- app functions that need an active tenant: the target writer needs MANAGE_USERS with MFA and reach over the
+-- employee; progress shows the caller's own row unless they manage users or hold the finance key; the margin
+-- report needs VIEW_FINANCIAL_DOCUMENTS with MFA.
+insert into _expected_endpoints (name) values
+    ('margin_report'),
+    ('sales_target_progress'),
+    ('set_sales_target');
+
+insert into _expected_endpoints (name) values
+    ('booking_payment_schedule'),
+    ('create_instalment_plan');
+
+-- F1 (2026-12-20): one cancellation with the customer and supplier refunds, and its settlement read. SECURITY
+-- INVOKER wrappers: the action needs RECORD_REFUND with MFA and cancels through advance_booking_item with its own
+-- key; the read masks cost, penalty and result for a caller who may not see cost.
+insert into _expected_endpoints (name) values
+    ('cancel_with_supplier_penalty'),
+    ('cancellation_settlement');
 
 -- =============================================================================================
 -- 1-3. THE EXPOSED SET IS EXACTLY THE CLASSIFIED SET.
@@ -178,11 +205,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  101,
+  110,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 101 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 110 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

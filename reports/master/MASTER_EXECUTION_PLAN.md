@@ -2,7 +2,9 @@
 
 Status: **Permanent cumulative execution plan.** Never recreate; evolve. Batches are ordered by *foundation-reopen risk first*, not by roadmap phase. Implementation timing is the owner's; this plan states the safest order and dependencies so any batch can be executed directly from the Master documents. Cross-reference: `MASTER_GAP_REGISTER.md`, `MASTER_DEPENDENCY_GRAPH.md`.
 
-Last updated: 2026-12-13 (CRM SPEC-361, under the owner's order of 2026-12-08 (G24) and the standing Gate 2 of 2026-11-30: a fictional training company (local and rehearsal only) and BRANCH-4, which closes the branch leaks it exposed in approval requests, passengers with no customer, the ledger and the accounts. Migration `20261213100000`, guard test 213.)
+Last updated: 2026-12-20 (CRM SPEC-365, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F1 finance group (Hajj and Umrah price cap, account statements, daily cash summary, sales targets and margin report, instalment plans, cancellation with supplier penalty) and BOOK-14 and TENANT-2. Migrations `20261219100000` to `20261220130000`, guard tests 214 to 220.)
+
+Previously: 2026-12-13 (CRM SPEC-361, under the owner's order of 2026-12-08 (G24) and the standing Gate 2 of 2026-11-30: a fictional training company (local and rehearsal only) and BRANCH-4, which closes the branch leaks it exposed in approval requests, passengers with no customer, the ledger and the accounts. Migration `20261213100000`, guard test 213.)
 
 Previously: 2026-12-13 (CRM SPEC-360, under the owner's order of 2026-12-08 (G23) and the standing Gate 2 of 2026-11-30: company assets gain a kind (digital or physical), renewal dates, branch scope and cost privacy (CA-3). Migration `20261211100000`, guard test 212.)
 

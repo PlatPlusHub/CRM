@@ -6,7 +6,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(74);
+select plan(83);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('c3380000-0000-0000-0000-0000000000a1','former@spec338.test', now());
@@ -27,6 +27,7 @@ select is(current_user::text,'authenticated','the probe really runs as authentic
 select is(auth.uid(),'c3380000-0000-0000-0000-0000000000a1'::uuid,'the JWT is the deactivated member');
 select is(app.current_tenant_id(),null::uuid,'a deactivated member has no active tenant');
 
+select throws_ok($q$select app.account_statement(null::text, null::uuid, null::text, null::date, null::date)$q$,'P0001','no active tenant for caller','app.account_statement refuses a caller with no active tenant');
 select throws_ok($q$select app.add_customer_contact_method(null::uuid, null::text, null::text, null::boolean)$q$,'P0001','no active tenant for caller','app.add_customer_contact_method refuses a caller with no active tenant');
 select throws_ok($q$select app.add_customer_note(null::uuid, null::text, null::boolean, null::boolean)$q$,'P0001','no active tenant for caller','app.add_customer_note refuses a caller with no active tenant');
 select throws_ok($q$select app.add_document_version(null::uuid, null::text, null::text, null::bigint)$q$,'P0001','no active tenant for caller','app.add_document_version refuses a caller with no active tenant');
@@ -48,6 +49,9 @@ select throws_ok($q$select app.assign_task(null::uuid, null::uuid, null::uuid, n
 select throws_ok($q$select app.assign_user_branch(null::uuid, null::uuid, null::uuid, null::boolean, null::text)$q$,'P0001','no active tenant for caller','app.assign_user_branch refuses a caller with no active tenant');
 select throws_ok($q$select app.assign_user_role(null::uuid, null::text, null::text, null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.assign_user_role refuses a caller with no active tenant');
 select throws_ok($q$select * from app.booking_item_profit(null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.booking_item_profit refuses a caller with no active tenant');
+select throws_ok($q$select * from app.booking_payment_schedule(null::uuid)$q$,'P0001','no active tenant for caller','app.booking_payment_schedule refuses a caller with no active tenant');
+select throws_ok($q$select app.cancel_with_supplier_penalty(null::uuid, null::numeric, null::numeric, null::text, null::text, null::text)$q$,'P0001','no active tenant for caller','app.cancel_with_supplier_penalty refuses a caller with no active tenant');
+select throws_ok($q$select * from app.cancellation_settlement(null::uuid)$q$,'P0001','no active tenant for caller','app.cancellation_settlement refuses a caller with no active tenant');
 select throws_ok($q$select app.convert_lead(null::uuid, null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.convert_lead refuses a caller with no active tenant');
 select throws_ok($q$select app.correct_passenger_manifest(null::uuid, null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.correct_passenger_manifest refuses a caller with no active tenant');
 select throws_ok($q$select app.create_booking(null::uuid, null::uuid, null::text, null::uuid, null::uuid, null::date, null::date, null::text, null::text, null::text, null::uuid)$q$,'P0001','no active tenant for caller','app.create_booking refuses a caller with no active tenant');
@@ -56,6 +60,7 @@ select throws_ok($q$select app.create_branch(null::text, null::text, null::text,
 select throws_ok($q$select app.create_complaint(null::uuid, null::text, null::text, null::text, null::text, null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.create_complaint refuses a caller with no active tenant');
 select throws_ok($q$select app.create_customer(null::text, null::text, null::text, null::text, null::text, null::text, null::text, null::text, null::text, null::text, null::boolean, null::uuid, null::boolean)$q$,'P0001','no active tenant for caller','app.create_customer refuses a caller with no active tenant');
 select throws_ok($q$select app.create_department(null::uuid, null::text, null::text)$q$,'P0001','no active tenant for caller','app.create_department refuses a caller with no active tenant');
+select throws_ok($q$select app.create_instalment_plan(null::uuid, null::text, null::jsonb)$q$,'P0001','no active tenant for caller','app.create_instalment_plan refuses a caller with no active tenant');
 select throws_ok($q$select app.create_invoice(null::uuid, null::text, null::numeric, null::uuid, null::uuid, null::date, null::date)$q$,'P0001','no active tenant for caller','app.create_invoice refuses a caller with no active tenant');
 select throws_ok($q$select app.create_journal_entry(null::text, null::date, null::text, null::jsonb, null::uuid)$q$,'P0001','no active tenant for caller','app.create_journal_entry refuses a caller with no active tenant');
 select throws_ok($q$select app.create_lead(null::uuid, null::uuid, null::text, null::text, null::text, null::text, null::uuid, null::text, null::text, null::numeric, null::jsonb)$q$,'P0001','no active tenant for caller','app.create_lead refuses a caller with no active tenant');
@@ -68,6 +73,7 @@ select throws_ok($q$select app.create_task(null::text, null::text, null::uuid, n
 select throws_ok($q$select app.create_tenant_user(null::text, null::text, null::text, null::uuid)$q$,'P0001','no active tenant for caller','app.create_tenant_user refuses a caller with no active tenant');
 select throws_ok($q$select * from app.customer_balance(null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.customer_balance refuses a caller with no active tenant');
 select throws_ok($q$select * from app.customer_credit(null::uuid)$q$,'P0001','no active tenant for caller','app.customer_credit refuses a caller with no active tenant');
+select throws_ok($q$select * from app.daily_cash_summary(null::date)$q$,'P0001','no active tenant for caller','app.daily_cash_summary refuses a caller with no active tenant');
 select throws_ok($q$select * from app.expiring_documents(null::integer)$q$,'P0001','no active tenant for caller','app.expiring_documents refuses a caller with no active tenant');
 select throws_ok($q$select * from app.financial_documents()$q$,'P0001','no active tenant for caller','app.financial_documents refuses a caller with no active tenant');
 select throws_ok($q$select app.issue_invoice(null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.issue_invoice refuses a caller with no active tenant');
@@ -75,6 +81,7 @@ select throws_ok($q$select app.issue_receipt(null::uuid)$q$,'P0001','no active t
 select throws_ok($q$select * from app.lead_booking_readiness(null::uuid)$q$,'P0001','no active tenant for caller','app.lead_booking_readiness refuses a caller with no active tenant');
 select throws_ok($q$select app.link_internal_supplier(null::uuid, null::uuid, null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.link_internal_supplier refuses a caller with no active tenant');
 select throws_ok($q$select app.link_passenger_to_booking_item(null::uuid, null::uuid, null::numeric, null::numeric)$q$,'P0001','no active tenant for caller','app.link_passenger_to_booking_item refuses a caller with no active tenant');
+select throws_ok($q$select * from app.margin_report(null::text, null::timestamptz, null::timestamptz, null::uuid)$q$,'P0001','no active tenant for caller','app.margin_report refuses a caller with no active tenant');
 select throws_ok($q$select app.merge_customer_identity(null::uuid, null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.merge_customer_identity refuses a caller with no active tenant');
 select throws_ok($q$select app.reassign_booking_item(null::uuid, null::text, null::uuid, null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.reassign_booking_item refuses a caller with no active tenant');
 select throws_ok($q$select app.reassign_lead(null::uuid, null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.reassign_lead refuses a caller with no active tenant');
@@ -88,9 +95,11 @@ select throws_ok($q$select app.redeem_license_token(null::text)$q$,'P0001','no a
 select throws_ok($q$select app.request_finance_approval(null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.request_finance_approval refuses a caller with no active tenant');
 select throws_ok($q$select app.review_finance_approval(null::uuid, null::text, null::text)$q$,'P0001','no active tenant for caller','app.review_finance_approval refuses a caller with no active tenant');
 select throws_ok($q$select app.revoke_user_role(null::uuid)$q$,'P0001','no active tenant for caller','app.revoke_user_role refuses a caller with no active tenant');
+select throws_ok($q$select * from app.sales_target_progress(null::date)$q$,'P0001','no active tenant for caller','app.sales_target_progress refuses a caller with no active tenant');
 select throws_ok($q$select app.seed_default_chart_of_accounts()$q$,'P0001','no active tenant for caller','app.seed_default_chart_of_accounts refuses a caller with no active tenant');
 select throws_ok($q$select app.send_conversation_message(null::uuid, null::text, null::text, null::text)$q$,'P0001','no active tenant for caller','app.send_conversation_message refuses a caller with no active tenant');
 select throws_ok($q$select app.set_document_legal_hold(null::uuid, null::boolean, null::text)$q$,'P0001','no active tenant for caller','app.set_document_legal_hold refuses a caller with no active tenant');
+select throws_ok($q$select app.set_sales_target(null::uuid, null::date, null::text, null::numeric)$q$,'P0001','no active tenant for caller','app.set_sales_target refuses a caller with no active tenant');
 select throws_ok($q$select app.start_conversation(null::text, null::uuid, null::uuid, null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.start_conversation refuses a caller with no active tenant');
 select throws_ok($q$select * from app.supplier_balance(null::uuid, null::uuid)$q$,'P0001','no active tenant for caller','app.supplier_balance refuses a caller with no active tenant');
 select throws_ok($q$select * from app.supplier_credit(null::uuid)$q$,'P0001','no active tenant for caller','app.supplier_credit refuses a caller with no active tenant');

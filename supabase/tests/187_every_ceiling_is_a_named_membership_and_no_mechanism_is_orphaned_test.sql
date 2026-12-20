@@ -9,8 +9,8 @@
 --   here by name; the numeric bounds in Tests 07 and 10 stay and this test is their exact membership:
 --     Test 07 `<= 42`  -- 38 `event_type` codes named by no `app` function and no trigger (reserved vocabulary;
 --                         39 until SPEC-356 began emitting `password_reset` from the account security door);
---     Test 10 `<= 60`  -- 60 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`; SPEC-357 the six
---                         `booking_item_*` service detail tables) `authenticated` may INSERT into;
+--     Test 10 `<= 61`  -- 61 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`; SPEC-357 the six
+--                         `booking_item_*` service detail tables; F1 `pilgrimage_price_caps`) `authenticated` may INSERT into;
 --     Test 10 `<= 20`  -- 5 of them with no capability-checking INSERT trigger;
 --     Test 10 `<= 3`   -- 2 of those with no capability-naming INSERT policy either (the identity tables, whose
 --                         policies name `auth.uid()` -- Test 186 basis IDENTITY).
@@ -88,11 +88,11 @@ select set_eq(
            ('document_retention_policies'),('document_versions'),('documents'),('exchange_rate_adjustments'),
            ('exchange_rates'),('financial_accounts'),('holidays'),('internal_supplier_links'),('invoices'),
            ('lead_assignments'),('lead_interactions'),('lead_tags'),('leads'),('marketing_campaigns'),('offline_conversions'),
-           ('passengers'),('payment_allocations'),('payments'),('quotation_items'),('quotations'),('receipts'),
+           ('passengers'),('payment_allocations'),('payments'),('pilgrimage_price_caps'),('quotation_items'),('quotations'),('receipts'),
            ('refunds'),('service_requests'),('subscription_payment_proofs'),('subscriptions'),('suppliers'),('tasks'),
            ('tenants'),('totp_enrollments'),('trusted_devices'),('user_branch_assignments'),('user_permission_grants'),
            ('user_role_assignments'),('users')$$,
-  'EC-7: the 60 member-insertable tables are named (Test 10 <= 60)'
+  'EC-7: the 61 member-insertable tables are named (Test 10 <= 61)'
 );
 
 -- 3. Test 10 ceiling as membership: insertable with no capability-checking INSERT trigger.

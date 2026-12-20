@@ -6,7 +6,9 @@
 -- invoice and leaves `payments.booking_id` NULL, and the mapper found a payment's lead only through
 -- that column, so `payment_received` -- the one conversion that carries revenue -- never fired on the
 -- sanctioned path. `20260928140000` follows the invoice named by the event instead. A mutation installs
--- the pre-repair resolution in a savepoint and watches `payment_received` vanish.
+-- the pre-repair resolution in a savepoint and watches `payment_received` vanish. `20261220120000` makes
+-- `app.record_payment` carry the invoice's booking; payments recorded before it keep `booking_id` NULL,
+-- and the fixture recreates such a payment so the invoice resolution stays proven on that data.
 -- CONV-8: a handler's direct qualification and an employee's direct booking emitted no source event,
 -- so they produced no conversion; assertions 15-16 pinned that and were written to FAIL on repair.
 -- `20260928160000` gave each event a trigger as its single producer, and 15-16 now assert the
@@ -91,6 +93,8 @@ values ('13700000-0000-0000-0000-000000000001','13700000-0000-0000-0000-00000000
         '13700000-0000-0000-0000-0000000000d1','13700000-0000-0000-0000-0000000000e6','draft','Door booking','CV137-DOOR');
 reset role;
 select set_config('request.jwt.claims','',true);
+insert into s137 select 'paybk', booking_id::text from public.payments where id = (select v from s137 where k='pay')::uuid;
+update public.payments set booking_id = null where id = (select v from s137 where k='pay')::uuid;
 
 -- ================================================================================================
 -- 1-3. The population, and the premise the defect rests on.
@@ -106,8 +110,9 @@ select is((select array_agg(c order by t) from (select e.event_type_code t, coun
             group by 1) x),
   array[2, 1, 4, 1],
   'CONTROL: the sanctioned paths emitted booking_created, booking_issued, three lead_qualified and payment_recorded -- and the table door one more booking_created and lead_qualified (CONV-8)');
-select is((select booking_id from public.payments where id = (select v from s137 where k='pay')::uuid), null,
-  'CONTROL: app.record_payment pays the invoice and leaves payments.booking_id NULL -- the premise of CONV-7');
+select is((select (select v from s137 where k='paybk') = (select v from s137 where k='bk') and p.booking_id is null
+             from public.payments p where p.id = (select v from s137 where k='pay')::uuid), true,
+  'CONTROL: app.record_payment carries the invoice''s booking; the fixture clears it to recreate a payment recorded before 20261220120000 -- the premise of CONV-7');
 
 -- ================================================================================================
 -- 4-6. Mutation: the pre-repair resolution (payments.booking_id only) in a savepoint.

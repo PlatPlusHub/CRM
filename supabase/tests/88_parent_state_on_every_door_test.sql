@@ -360,7 +360,15 @@ select is(
   -- refused the obligation when the lead moved would suppress the very alert the lead moving
   -- is the reason for. Run down against the schema and the triggers, as this detector's own
   -- header demands, rather than accepted because it matched a known shape.
-  'process_lead_sla -> notification_deliveries (leads), process_lead_sla -> notifications (leads), record_lead_interaction -> lead_interactions (leads), record_payment -> payments (invoices), upload_document -> document_links (documents), upload_subscription_payment_proof -> document_links (documents), upload_subscription_payment_proof -> subscription_payment_proofs (documents)',
+  -- EIGHTH VERIFIED NON-DEFECT, added 2026-12-20 with F1 item 19 (`20261220130000`).
+  -- `cancel_with_supplier_penalty -> refunds (booking_items)` reads the item's status only to decide
+  -- whether to cancel it first; it never writes a refund against an item that is not cancelled or
+  -- no_show, because it moves the item to cancelled itself through app.advance_booking_item in the
+  -- same transaction, under a per-item advisory lock, and both states are terminal in
+  -- app.status_transitions (no row leaves them), so the state it saw cannot change under it. A
+  -- table-door guard on refunds requiring a cancelled item would be wrong: app.record_refund
+  -- legitimately refunds part of a live item. Run down against the catalog, not matched by shape.
+  'cancel_with_supplier_penalty -> refunds (booking_items), process_lead_sla -> notification_deliveries (leads), process_lead_sla -> notifications (leads), record_lead_interaction -> lead_interactions (leads), record_payment -> payments (invoices), upload_document -> document_links (documents), upload_subscription_payment_proof -> document_links (documents), upload_subscription_payment_proof -> subscription_payment_proofs (documents)',
   'CLASS GUARD (PARENT-1): the only app functions that read a registered parent status and write another table WITHOUT a matching table-door guard are the five verified non-defects. Fails in BOTH directions -- a new unguarded pair fails it, and so does removing one of the four guards this migration added.');
 
 select * from finish();

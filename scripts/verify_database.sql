@@ -5,7 +5,7 @@
 -- freshly reset database: raises an exception on the first broken invariant, otherwise prints
 -- "ALL CHECKS PASSED". CI-able: a non-zero exit signals a regression.
 --   docker exec -i <db> psql -U postgres -d postgres -f - < scripts/verify_database.sql
--- Expected values track the frozen baseline: 87 public base tables, 82 catalog types, 686 catalog
+-- Expected values track the frozen baseline: 89 public base tables, 82 catalog types, 686 catalog
 -- (the counts below this line are history; the CHECK constants and their comments are current).
 -- Earlier baseline: 77 public base tables, 71 catalog types, 626 catalog
 -- values (565 + 4 refund lifecycle events registered by 202607049800, audit 2026-08-10; + 14
@@ -45,7 +45,11 @@ begin
     -- 87 since 20261210100000 (SPEC-357, G7): six booking_item_* service-detail tables (flight segments,
     -- hotel stays, visa applications, transfer legs, insurance policies, pilgrimages) hold the typed
     -- details of a booking item, each scoped through its item and guarded by app.guard_service_detail_change.
-    if n <> 87 then raise exception 'CHECK 2 FAILED: expected 87 public tables, found %', n; end if;
+    -- 88 since 20261219110000 (F1 item 2): `pilgrimage_price_caps` holds the ministry price cap per season,
+    -- service and category that a hajj or umrah quotation line is checked against.
+    -- 89 since 20261220110000 (F1 items 11+16): `sales_targets` holds one monthly sales target per employee,
+    -- month and currency, written only through app.set_sales_target.
+    if n <> 89 then raise exception 'CHECK 2 FAILED: expected 89 public tables, found %', n; end if;
 
     -- 3. RLS enabled on every public base table
     select count(*) into n from pg_class c join pg_namespace ns on ns.oid = c.relnamespace
@@ -216,6 +220,6 @@ begin
           and not has_schema_privilege(g.grantee, ns.oid, 'USAGE');
     if bad is not null then raise exception 'CHECK 10 FAILED: role(s) hold function EXECUTE without schema USAGE (unusable grant): %', bad; end if;
 
-    raise notice 'ALL CHECKS PASSED (87 tables, RLS + policies, resolver + read-scope model, 82/686 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
+    raise notice 'ALL CHECKS PASSED (89 tables, RLS + policies, resolver + read-scope model, 82/686 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
 end
 $$;
