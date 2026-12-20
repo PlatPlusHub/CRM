@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -4226,6 +4226,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-20 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-365 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner order to add the features before the hosted launch (owner-2026-12-19-features-before-hosted-launch.txt, SHA-256 4E1D906D07B9315BC811F7210550B4CDD1CE28050D4B46CB58091149BC6D0823) with more-features (SHA-256 87621D048C529B44363C2167C845508E23F5B2BBB547F1B5D03E7EC2F827EC0F), more-features-worth-it (SHA-256 CBC9D8346B4E9829DA927FF30172FCEA1FBC7AFC145B0E8FA04D8B20A6230763), features-improve-refine (SHA-256 FDE568863F1D7E3B9EA88CFAB61B52A3933826C0077AD37AF705DC2EF8703A95), ok-go-ahead (SHA-256 924D9DE2D86DC28AEC4FE7EBAC913F9D7C6138A868283A0D7C1FEB14BAC1BB41) and the simplicity rule set-aside-heavy-keep-simple (SHA-256 7E7F3E15EC3FC897CAC6623953E7E33C98107722C4ACB7291406FE5A9E4C5932), then the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); design decisions DECISION-SPEC-365.md (SHA-256 456B0F9527C777B0B50E251F30112B8E2AD9472D6C33DBDF5287BFA5D24185A8). Exact Draft SHA-256 6163AD7EDE517EA563DD556EF2C388E5D8F19FF38C3299E491ABFF48E2198F63, Git blob 1b411ba911e44ff94dabfed516862f6d305d64d8, CRM baseline 4adba84 (SPEC-364 Complete). Seven migrations 20261219100000 to 20261220130000: finance gate on every door and tenant currency required, Hajj/Umrah price cap at quotation, customer and supplier account statement, daily cash summary per branch, sales targets and margin report, booking instalment plans, cancellation with supplier penalty; record_payment sets payments.booking_id; no new permission key, no secret. Fresh-reset suite 220 files 4635 assertions twice; verify_database PASS; verify_api_end_to_end 86 of 86; final-tree consistency RECOVER-1 and two named pointer lines accepted as SPEC-357; native isolated Approve 671fb82, implement refused only by RECOVER-1, criterion checks 41 of 41 on the rehearsal tree (sandbox-criteria.log SHA-256 8AF374B26958F79A08B4A8804A26E6FA4222AAE6266093B28283F488D31643F2). Gate 1 only; Gate 2 is decided in its own record under the standing Gate 2 words (SHA-256 A90AEFD261050BED9F8D813871350407D6098963FC0F6D62928DCA95DF8445EE) only after the Step 14 readiness passes. Immediately before allocation the hash, the Draft blob 1b411ba911e44ff94dabfed516862f6d305d64d8, all 16 source anchors, the baseline HEAD 4adba84ae72f759416635827f4970fd3e7e8ecce against refreshed origin/main 4adba84ae72f759416635827f4970fd3e7e8ecce and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as a963d7d. No implementation performed before this transition.
 
 ## Review Gate
 
