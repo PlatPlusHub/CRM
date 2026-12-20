@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -4176,48 +4176,48 @@ Post-Implementation Proof Obligation: All of the following must hold:
 34. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 32. Set `Last Completed: **SPEC-365: Finance gates, price caps, statements and instalments.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] The finance gate holds on every door into execution, and a tenant is created only with its currency. `check: blob supabase/migrations/20261219100000_finance_gate_on_every_door_and_tenant_currency_required.sql a400a872236dc741664b58314baf9829cad2b640`
-- [ ] A Hajj or Umrah quotation line above the active ministry cap is refused by the database. `check: blob supabase/migrations/20261219110000_pilgrimage_price_cap_at_quotation.sql d132db3ea7723f2a2687c2ce75d35b807fcfbda7`
-- [ ] A finance holder reads one account statement per customer or supplier. `check: blob supabase/migrations/20261220090000_account_statement_for_customer_and_supplier.sql 86d7d9870802d09d4fb562002f8e2866b9fbd77b`
-- [ ] A finance holder reads the money that moved on one Cairo day, per branch. `check: blob supabase/migrations/20261220100000_daily_cash_summary_per_branch.sql 3617b27cab469ee9f28306b1562985228c0f106d`
-- [ ] A manager sets monthly sales targets; target against actual and the margin report read correctly. `check: blob supabase/migrations/20261220110000_sales_targets_and_margin_report.sql 97ea5852ea2cb33d43c51d3649a599a67328682c`
-- [ ] A finance holder splits a booking into dated instalments, and a recorded payment carries its booking. `check: blob supabase/migrations/20261220120000_booking_instalment_plans.sql dacb60be5e0c677c60b0e46b348eaa5f432c04a6`
-- [ ] One action cancels a booking item with the customer refund and the supplier penalty. `check: blob supabase/migrations/20261220130000_cancellation_with_supplier_penalty.sql 717270f38c6e70255079591741e3538a68ddbdf4`
-- [ ] Test 214 proves the finance gate and the required tenant currency. `check: blob supabase/tests/214_finance_gate_on_every_door_and_tenant_currency_required_test.sql 44d021f03d78992f1167b55e3fbf79e33c877267`
-- [ ] Test 215 proves the price cap, its refusals and its tenancy. `check: blob supabase/tests/215_pilgrimage_price_cap_at_quotation_test.sql 92d2f2d3f09e31ad3331a458c64bef1c82049f63`
-- [ ] Test 216 proves the account statement and its refusals. `check: blob supabase/tests/216_account_statement_test.sql 4770db768d42b96f45100ba43ca55e84596784f2`
-- [ ] Test 217 proves the daily cash summary and its refusals. `check: blob supabase/tests/217_daily_cash_summary_test.sql feac68d7d7914e8323d3d1cecbc38057a2de6f3c`
-- [ ] Test 218 proves the targets, the margin report and their refusals. `check: blob supabase/tests/218_sales_targets_and_margin_report_test.sql 6c00e25e1bcfd931f7e1bb103846af8c932fb375`
-- [ ] Test 219 proves the instalment plans and their refusals. `check: blob supabase/tests/219_booking_instalment_plans_test.sql 90957393793d8e33407af7fd574c18d6ab500279`
-- [ ] Test 220 proves the cancellation settlement and its refusals. `check: blob supabase/tests/220_cancellation_with_supplier_penalty_test.sql b8c5f73346d529cc0106c1a2173b4f04372881a6`
-- [ ] The generated database types match the migrations. `check: blob apps/web/src/lib/database.types.ts 952c9e2dbef9bbe8fd77c0efd02b1554318ef0f1`
-- [ ] The generated API contract matches the migrations. `check: blob reports/master/MASTER_API_CONTRACT.md ebc0c9d1d6804add75a53e668d86714354bef8ea`
-- [ ] The plan records SPEC-365. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 962c88cb1b5da40fc516fe2f638676041fe20561`
-- [ ] BOOK-14 and TENANT-2 are recorded fixed. `check: blob reports/master/MASTER_GAP_REGISTER.md 47d126c8fe68790e0b119e3c68d2de41a747bc7e`
-- [ ] The disposition records 89 of 89 surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 7025157ac8543b03887ea29e69572fa183b8218d`
-- [ ] The DATABASE smoke expects 89 public tables. `check: blob scripts/verify_database.sql 75f98ff2ab27fb6d5e46ac66f08b40ea6cbdb3b6`
-- [ ] Test 102 counts 89 tables with RLS. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql a719a5f00d574f13a77bb75f3cc1e524ed9dc7e8`
-- [ ] Test 10 holds the INSERT ceiling at 61 with pilgrimage_price_caps named. `check: blob supabase/tests/10_grant_model_test.sql b4ea847325ffc0dac92a1eb07750bbf68f36898b`
-- [ ] Test 137 follows a payment that carries its booking. `check: blob supabase/tests/137_conversion_sources_reach_the_pipeline_test.sql f606b069b793add17a225913fd583e51dca9868e`
-- [ ] Test 187 names 61 member-insertable tables. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 387710db4af13236411550402e8bfb932922655a`
-- [ ] Test 195 refuses a caller with no active tenant on the nine new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql b6faa7ecc714413ca10e5d86b3df10b3ac645531`
-- [ ] Test 35 provisions its tenant with a currency. `check: blob supabase/tests/35_subscription_write_gate_test.sql e1104c4d8756d8bcbee249a42a19e86690f73226`
-- [ ] Test 53 lists the nine new endpoints. `check: blob supabase/tests/53_api_surface_test.sql 93fc2a8cf919e3d6aca0f300b2f9b715d47d5cbd`
-- [ ] Test 88 records the cancellation door as a verified non-defect. `check: blob supabase/tests/88_parent_state_on_every_door_test.sql eccc1db18e618ecbc4ece8bd0a608fca480a2d1b`
-- [ ] Test 89 records the cancellation door in the finance periphery. `check: blob supabase/tests/89_finance_periphery_parent_state_test.sql a3318015fcfd24a21b276116d0d348574054e671`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The root package manifest is unchanged. `check: same package.json @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **220 files / 4635 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; BOOK-14 and TENANT-2 are fixed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] The finance gate holds on every door into execution, and a tenant is created only with its currency. `check: blob supabase/migrations/20261219100000_finance_gate_on_every_door_and_tenant_currency_required.sql a400a872236dc741664b58314baf9829cad2b640`
+- [x] A Hajj or Umrah quotation line above the active ministry cap is refused by the database. `check: blob supabase/migrations/20261219110000_pilgrimage_price_cap_at_quotation.sql d132db3ea7723f2a2687c2ce75d35b807fcfbda7`
+- [x] A finance holder reads one account statement per customer or supplier. `check: blob supabase/migrations/20261220090000_account_statement_for_customer_and_supplier.sql 86d7d9870802d09d4fb562002f8e2866b9fbd77b`
+- [x] A finance holder reads the money that moved on one Cairo day, per branch. `check: blob supabase/migrations/20261220100000_daily_cash_summary_per_branch.sql 3617b27cab469ee9f28306b1562985228c0f106d`
+- [x] A manager sets monthly sales targets; target against actual and the margin report read correctly. `check: blob supabase/migrations/20261220110000_sales_targets_and_margin_report.sql 97ea5852ea2cb33d43c51d3649a599a67328682c`
+- [x] A finance holder splits a booking into dated instalments, and a recorded payment carries its booking. `check: blob supabase/migrations/20261220120000_booking_instalment_plans.sql dacb60be5e0c677c60b0e46b348eaa5f432c04a6`
+- [x] One action cancels a booking item with the customer refund and the supplier penalty. `check: blob supabase/migrations/20261220130000_cancellation_with_supplier_penalty.sql 717270f38c6e70255079591741e3538a68ddbdf4`
+- [x] Test 214 proves the finance gate and the required tenant currency. `check: blob supabase/tests/214_finance_gate_on_every_door_and_tenant_currency_required_test.sql 44d021f03d78992f1167b55e3fbf79e33c877267`
+- [x] Test 215 proves the price cap, its refusals and its tenancy. `check: blob supabase/tests/215_pilgrimage_price_cap_at_quotation_test.sql 92d2f2d3f09e31ad3331a458c64bef1c82049f63`
+- [x] Test 216 proves the account statement and its refusals. `check: blob supabase/tests/216_account_statement_test.sql 4770db768d42b96f45100ba43ca55e84596784f2`
+- [x] Test 217 proves the daily cash summary and its refusals. `check: blob supabase/tests/217_daily_cash_summary_test.sql feac68d7d7914e8323d3d1cecbc38057a2de6f3c`
+- [x] Test 218 proves the targets, the margin report and their refusals. `check: blob supabase/tests/218_sales_targets_and_margin_report_test.sql 6c00e25e1bcfd931f7e1bb103846af8c932fb375`
+- [x] Test 219 proves the instalment plans and their refusals. `check: blob supabase/tests/219_booking_instalment_plans_test.sql 90957393793d8e33407af7fd574c18d6ab500279`
+- [x] Test 220 proves the cancellation settlement and its refusals. `check: blob supabase/tests/220_cancellation_with_supplier_penalty_test.sql b8c5f73346d529cc0106c1a2173b4f04372881a6`
+- [x] The generated database types match the migrations. `check: blob apps/web/src/lib/database.types.ts 952c9e2dbef9bbe8fd77c0efd02b1554318ef0f1`
+- [x] The generated API contract matches the migrations. `check: blob reports/master/MASTER_API_CONTRACT.md ebc0c9d1d6804add75a53e668d86714354bef8ea`
+- [x] The plan records SPEC-365. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 962c88cb1b5da40fc516fe2f638676041fe20561`
+- [x] BOOK-14 and TENANT-2 are recorded fixed. `check: blob reports/master/MASTER_GAP_REGISTER.md 47d126c8fe68790e0b119e3c68d2de41a747bc7e`
+- [x] The disposition records 89 of 89 surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 7025157ac8543b03887ea29e69572fa183b8218d`
+- [x] The DATABASE smoke expects 89 public tables. `check: blob scripts/verify_database.sql 75f98ff2ab27fb6d5e46ac66f08b40ea6cbdb3b6`
+- [x] Test 102 counts 89 tables with RLS. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql a719a5f00d574f13a77bb75f3cc1e524ed9dc7e8`
+- [x] Test 10 holds the INSERT ceiling at 61 with pilgrimage_price_caps named. `check: blob supabase/tests/10_grant_model_test.sql b4ea847325ffc0dac92a1eb07750bbf68f36898b`
+- [x] Test 137 follows a payment that carries its booking. `check: blob supabase/tests/137_conversion_sources_reach_the_pipeline_test.sql f606b069b793add17a225913fd583e51dca9868e`
+- [x] Test 187 names 61 member-insertable tables. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 387710db4af13236411550402e8bfb932922655a`
+- [x] Test 195 refuses a caller with no active tenant on the nine new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql b6faa7ecc714413ca10e5d86b3df10b3ac645531`
+- [x] Test 35 provisions its tenant with a currency. `check: blob supabase/tests/35_subscription_write_gate_test.sql e1104c4d8756d8bcbee249a42a19e86690f73226`
+- [x] Test 53 lists the nine new endpoints. `check: blob supabase/tests/53_api_surface_test.sql 93fc2a8cf919e3d6aca0f300b2f9b715d47d5cbd`
+- [x] Test 88 records the cancellation door as a verified non-defect. `check: blob supabase/tests/88_parent_state_on_every_door_test.sql eccc1db18e618ecbc4ece8bd0a608fca480a2d1b`
+- [x] Test 89 records the cancellation door in the finance periphery. `check: blob supabase/tests/89_finance_periphery_parent_state_test.sql a3318015fcfd24a21b276116d0d348574054e671`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The root package manifest is unchanged. `check: same package.json @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @4adba84ae72f759416635827f4970fd3e7e8ecce`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **220 files / 4635 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; BOOK-14 and TENANT-2 are fixed with evidence; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -4277,12 +4277,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 6163AD7EDE517EA563DD556EF2C388E5D8F19FF38C3299E491ABFF48E2198F63, allocated blob 1b411ba911e44ff94dabfed516862f6d305d64d8, the 30 literal outputs (seven F1 migrations: the finance gate on every door and tenant currency required, the Hajj/Umrah price cap at quotation, the account statement, the daily cash summary, sales targets and the margin report, booking instalment plans and cancellation with a supplier penalty; the seven new pgTAP tests 214 to 220 and the nine updated tests 10, 35, 53, 88, 89, 102, 137, 187 and 195; scripts/verify_database.sql; the regenerated database types and the regenerated generated API contract; the four master registers and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 11 unchanged files and the declared scope verified; the seven migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guards, the readiness self-test, the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt f680695c5f535711aa6704790185eb9243a42c18240a841715b04c311452934b, finishHead cffa975ea99fd285d076222dc8ff71d45ad4454f, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt f680695c5f535711aa6704790185eb9243a42c18240a841715b04c311452934b and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
