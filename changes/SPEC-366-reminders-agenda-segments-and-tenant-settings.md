@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -3852,43 +3852,43 @@ Post-Implementation Proof Obligation: All of the following must hold:
 29. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 27. Set `Last Completed: **SPEC-366: Reminders, agenda, segments and tenant settings.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] A company keeps its own settings, and each employee turns each reminder kind on or off. `check: blob supabase/migrations/20261221090000_tenant_settings_and_reminder_choices.sql 814703ef98b584bdef095d921ded1381cb84515f`
-- [ ] Staff are reminded once per window before a date costs them something, and a sent quotation is renewed in one action. `check: blob supabase/migrations/20261221100000_reminder_engine_and_quotation_renewal.sql 9752803b7bebc440fd33aa8acdab0ffffc9e1885`
-- [ ] Staff read the agenda, the departure checklist and the visa board; management reads the conversion report and keeps customer segments. `check: blob supabase/migrations/20261221110000_agenda_checklist_visa_board_conversion_and_segments.sql dfa3af0a59657de4b023c2d0eaef728bf3e1eeed`
-- [ ] Test 221 proves the settings, the reminder choices and their refusals. `check: blob supabase/tests/221_tenant_settings_and_reminder_choices_test.sql 61b93e6e5052fa859f3563eb5ffa411801b62f87`
-- [ ] Test 222 proves each reminder kind, its window, its recipient and quotation renewal. `check: blob supabase/tests/222_staff_reminders_fire_once_per_window_test.sql 08927506bd0a0c2a390dce1c56194fc8954de160`
-- [ ] Test 223 proves the five reads, the segments and their refusals. `check: blob supabase/tests/223_staff_agenda_checklist_board_conversion_and_segments_test.sql feaf13730dda2932c04822bfb58fa62910d3a012`
-- [ ] Canon 10 records the employee's reminder choice. `check: blob _ORVION_CANONICAL/10_notifications_model.md 365f94a1324ac7351ec170b4e45c986048ffd2c6`
-- [ ] Canon 25 lists the three new reminder kinds. `check: blob _ORVION_CANONICAL/25_catalog_registry.md f878a951dab6361480b27b26df3b929a454fefef`
-- [ ] Canon 26 lists the quotation renewal event. `check: blob _ORVION_CANONICAL/26_state_machines.md 97890844814de75f271d37cacf84f87c17081a22`
-- [ ] Canon 27 defines the quotation_renewed event. `check: blob _ORVION_CANONICAL/27_event_catalog.md fc99930ebce9d829a2395bcdeaa62af933fc3bed`
-- [ ] The Arabic messages label the new catalog codes. `check: blob apps/web/messages/ar.json a60bc8b6323d4ff2a8175f084de2701c2331cbd7`
-- [ ] The English messages label the new catalog codes. `check: blob apps/web/messages/en.json e1ba9c954dd11df83c2cb7516f285108eab98ade`
-- [ ] The generated database types match the migrations. `check: blob apps/web/src/lib/database.types.ts 7865b2e0e0470fd76e19af7e7ded42daf8cd57e3`
-- [ ] The generated API contract matches the migrations. `check: blob reports/master/MASTER_API_CONTRACT.md cd3c699748bf38af8fe06810f9ed6470d3cbb39d`
-- [ ] The plan records SPEC-366. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 6374c8cf14333e45fb654ef10f1cf83fc4da3d7c`
-- [ ] PERM-1 and RPC-1 record the first advanced dashboard. `check: blob reports/master/MASTER_GAP_REGISTER.md 586938e9f913d4a45a622f9b01c570a91b994c8a`
-- [ ] The disposition records 93 of 93 surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 4579e78d7f8a1ca6aeeca69498c56d620a1cbaef`
-- [ ] The DATABASE smoke expects 93 public tables. `check: blob scripts/verify_database.sql 85502a081c4ed4a463a4b54b2598cdcb742e21fd`
-- [ ] Test 102 counts 93 tables with RLS. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 62065493c8ae53987bed65bbb4b19d8703a9920e`
-- [ ] Test 104 names the three invoker functions of the passenger manifest. `check: blob supabase/tests/104_booking_item_passenger_manifest_surface_test.sql 1a060b9d0953d15b0ff0f915e44b3d8124a70541`
-- [ ] Test 186 holds the unenforced permissions at three and names reminder_log. `check: blob supabase/tests/186_every_permission_is_enforced_and_every_table_states_its_isolation_basis_test.sql 5026d92203851f1679aaf35af3e61a942feb102d`
-- [ ] Test 187 names 36 reserved event codes. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 09f0157ca1f6446745b11300e0fe9b3b087b1a1a`
-- [ ] Test 195 refuses a caller with no active tenant on the ten new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 6c38b0a84a03f36bc2ea54afd93bf43deb7ec989`
-- [ ] Test 53 lists the ten new endpoints. `check: blob supabase/tests/53_api_surface_test.sql 59ce81d9e7b9406c3303b093fc7806a5657856a8`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The root package manifest is unchanged. `check: same package.json @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **223 files / 4864 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; PERM-1 and RPC-1 record the first advanced dashboard; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] A company keeps its own settings, and each employee turns each reminder kind on or off. `check: blob supabase/migrations/20261221090000_tenant_settings_and_reminder_choices.sql 814703ef98b584bdef095d921ded1381cb84515f`
+- [x] Staff are reminded once per window before a date costs them something, and a sent quotation is renewed in one action. `check: blob supabase/migrations/20261221100000_reminder_engine_and_quotation_renewal.sql 9752803b7bebc440fd33aa8acdab0ffffc9e1885`
+- [x] Staff read the agenda, the departure checklist and the visa board; management reads the conversion report and keeps customer segments. `check: blob supabase/migrations/20261221110000_agenda_checklist_visa_board_conversion_and_segments.sql dfa3af0a59657de4b023c2d0eaef728bf3e1eeed`
+- [x] Test 221 proves the settings, the reminder choices and their refusals. `check: blob supabase/tests/221_tenant_settings_and_reminder_choices_test.sql 61b93e6e5052fa859f3563eb5ffa411801b62f87`
+- [x] Test 222 proves each reminder kind, its window, its recipient and quotation renewal. `check: blob supabase/tests/222_staff_reminders_fire_once_per_window_test.sql 08927506bd0a0c2a390dce1c56194fc8954de160`
+- [x] Test 223 proves the five reads, the segments and their refusals. `check: blob supabase/tests/223_staff_agenda_checklist_board_conversion_and_segments_test.sql feaf13730dda2932c04822bfb58fa62910d3a012`
+- [x] Canon 10 records the employee's reminder choice. `check: blob _ORVION_CANONICAL/10_notifications_model.md 365f94a1324ac7351ec170b4e45c986048ffd2c6`
+- [x] Canon 25 lists the three new reminder kinds. `check: blob _ORVION_CANONICAL/25_catalog_registry.md f878a951dab6361480b27b26df3b929a454fefef`
+- [x] Canon 26 lists the quotation renewal event. `check: blob _ORVION_CANONICAL/26_state_machines.md 97890844814de75f271d37cacf84f87c17081a22`
+- [x] Canon 27 defines the quotation_renewed event. `check: blob _ORVION_CANONICAL/27_event_catalog.md fc99930ebce9d829a2395bcdeaa62af933fc3bed`
+- [x] The Arabic messages label the new catalog codes. `check: blob apps/web/messages/ar.json a60bc8b6323d4ff2a8175f084de2701c2331cbd7`
+- [x] The English messages label the new catalog codes. `check: blob apps/web/messages/en.json e1ba9c954dd11df83c2cb7516f285108eab98ade`
+- [x] The generated database types match the migrations. `check: blob apps/web/src/lib/database.types.ts 7865b2e0e0470fd76e19af7e7ded42daf8cd57e3`
+- [x] The generated API contract matches the migrations. `check: blob reports/master/MASTER_API_CONTRACT.md cd3c699748bf38af8fe06810f9ed6470d3cbb39d`
+- [x] The plan records SPEC-366. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 6374c8cf14333e45fb654ef10f1cf83fc4da3d7c`
+- [x] PERM-1 and RPC-1 record the first advanced dashboard. `check: blob reports/master/MASTER_GAP_REGISTER.md 586938e9f913d4a45a622f9b01c570a91b994c8a`
+- [x] The disposition records 93 of 93 surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 4579e78d7f8a1ca6aeeca69498c56d620a1cbaef`
+- [x] The DATABASE smoke expects 93 public tables. `check: blob scripts/verify_database.sql 85502a081c4ed4a463a4b54b2598cdcb742e21fd`
+- [x] Test 102 counts 93 tables with RLS. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 62065493c8ae53987bed65bbb4b19d8703a9920e`
+- [x] Test 104 names the three invoker functions of the passenger manifest. `check: blob supabase/tests/104_booking_item_passenger_manifest_surface_test.sql 1a060b9d0953d15b0ff0f915e44b3d8124a70541`
+- [x] Test 186 holds the unenforced permissions at three and names reminder_log. `check: blob supabase/tests/186_every_permission_is_enforced_and_every_table_states_its_isolation_basis_test.sql 5026d92203851f1679aaf35af3e61a942feb102d`
+- [x] Test 187 names 36 reserved event codes. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 09f0157ca1f6446745b11300e0fe9b3b087b1a1a`
+- [x] Test 195 refuses a caller with no active tenant on the ten new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 6c38b0a84a03f36bc2ea54afd93bf43deb7ec989`
+- [x] Test 53 lists the ten new endpoints. `check: blob supabase/tests/53_api_surface_test.sql 59ce81d9e7b9406c3303b093fc7806a5657856a8`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The root package manifest is unchanged. `check: same package.json @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @57bd5f1d0a06ed6d7158a55aa45f329e680f47a2`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **223 files / 4864 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; PERM-1 and RPC-1 record the first advanced dashboard; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -3943,12 +3943,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft B2883A821D623088E3ED755D9ADA9EAE920FB82DB9E31B3EE170BF536F730386, allocated blob a6539c21c775901de89964ce7301821fcf125fc5, the 25 literal outputs (three F2 migrations: company settings and reminder choices; the hourly staff reminder engine, the ticketing deadline and quotation renewal; the staff agenda, the departure checklist, the visa board, the lead conversion report and customer segments; the three new pgTAP tests 221 to 223 and the six updated tests 53, 102, 104, 186, 187 and 195; scripts/verify_database.sql; the regenerated database types and generated API contract; the English and Arabic messages; canon 10, 25, 26 and 27; three master registers and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 11 unchanged files and the declared scope verified; the three migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guards, the readiness self-test, the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt 6a8b123cd6fd15e2203484a74809b2f5992d823d5617b9bcb3f92eccebf55977, finishHead 54653393ff5b47f8ae78ace0f578bf00f4d262fc, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 6a8b123cd6fd15e2203484a74809b2f5992d823d5617b9bcb3f92eccebf55977 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
