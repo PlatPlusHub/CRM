@@ -5,13 +5,13 @@
 --
 -- RPC-1 (EC-2): the programme opened with 37 permissions enforced nowhere. Measured at `790aa96` (277 migrations), and
 --   identically on Platinum Primary, every one of the 77 permissions is named by an `app`/`public` function or an RLS
---   predicate except four, each with a recorded reason:
+--   predicate except three, each with a recorded reason:
 --     MANAGE_ROLES          -- the role matrix (`roles`, `permissions`, `role_permissions`) grants no member a write,
 --                              so there is no writable surface to charge it on; the absent grant is stronger than a check.
 --     ACCESS_API_FULL,
---     ACCESS_API_READ_ONLY,
---     VIEW_ADVANCED_DASHBOARDS -- the surfaces they name do not exist yet; no role holds them, so they grant nothing.
---   Assertion 1 is a set equality: a fifth unenforced permission fails it, and closing one of the four must remove it
+--     ACCESS_API_READ_ONLY  -- the surfaces they name do not exist yet; no role holds them, so they grant nothing.
+--   VIEW_ADVANCED_DASHBOARDS was the fourth until F2 (20261221110000) gave it the lead conversion report.
+--   Assertion 1 is a set equality: a fourth unenforced permission fails it, and closing one of the three must remove it
 --   here, so the ceiling can only shrink.
 --
 -- EC-3: every `public` table has row-level security, and its basis is one of four, pinned by name where it is not the
@@ -46,7 +46,7 @@ select c.relname::text as tbl,
          when c.relname in ('catalog_types','countries','currencies','feature_entitlements','languages',
                             'nationalities','permissions','role_permissions','roles','subscription_plans')
            then 'REFERENCE'
-         when c.relname in ('document_storage_findings','integration_cursors','scheduled_job_findings',
+         when c.relname in ('document_storage_findings','integration_cursors','reminder_log','scheduled_job_findings',
                             'tenant_license_activations')
            then 'PLATFORM'
          when c.relname in ('otp_challenges','totp_enrollments','trusted_devices')
@@ -56,16 +56,16 @@ select c.relname::text as tbl,
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind in ('r','p');
 
--- 1. RPC-1 ceiling: exactly four permissions are enforced nowhere.
+-- 1. RPC-1 ceiling: exactly three permissions are enforced nowhere.
 select set_eq(
   $$select key from t186_permission_use where not enforced$$,
-  $$values ('ACCESS_API_FULL'),('ACCESS_API_READ_ONLY'),('MANAGE_ROLES'),('VIEW_ADVANCED_DASHBOARDS')$$,
-  'RPC-1: only the four reasoned permissions are enforced nowhere -- the set can only shrink');
+  $$values ('ACCESS_API_FULL'),('ACCESS_API_READ_ONLY'),('MANAGE_ROLES')$$,
+  'RPC-1: only the three reasoned permissions are enforced nowhere -- the set can only shrink');
 
--- 2. The three that gate absent surfaces are held by no role.
+-- 2. The two that gate absent surfaces are held by no role.
 select is(
   (select count(*)::int from public.role_permissions rp join public.permissions pe on pe.id = rp.permission_id
-    where pe.key in ('ACCESS_API_FULL','ACCESS_API_READ_ONLY','VIEW_ADVANCED_DASHBOARDS')),
+    where pe.key in ('ACCESS_API_FULL','ACCESS_API_READ_ONLY')),
   0,
   'RPC-1: no role holds a permission whose surface does not exist');
 
@@ -86,7 +86,7 @@ select is(
   0,
   'EC-3: every public table has row-level security enabled');
 
--- 5. Every table has a stated basis, and the named bases are exactly the seventeen that are not TENANT.
+-- 5. Every table has a stated basis, and the named bases are exactly the eighteen that are not TENANT.
 select is(
   (select string_agg(tbl, ',' order by tbl) from t186_basis where basis = 'NONE'),
   null,
@@ -98,9 +98,9 @@ select set_eq(
                         and coalesce(p.qual,'') || coalesce(p.with_check,'') like '%current_tenant_id%')$$,
   $$values ('catalog_types'),('countries'),('currencies'),('feature_entitlements'),('languages'),('nationalities'),
            ('permissions'),('role_permissions'),('roles'),('subscription_plans'),
-           ('document_storage_findings'),('integration_cursors'),('scheduled_job_findings'),('tenant_license_activations'),
+           ('document_storage_findings'),('integration_cursors'),('reminder_log'),('scheduled_job_findings'),('tenant_license_activations'),
            ('otp_challenges'),('totp_enrollments'),('trusted_devices')$$,
-  'EC-3: exactly seventeen tables rest on a basis other than the tenant predicate');
+  'EC-3: exactly eighteen tables rest on a basis other than the tenant predicate');
 
 -- 6. TENANT: no policy on a tenant table omits the tenant predicate (no permissive side door).
 select is(

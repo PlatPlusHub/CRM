@@ -1017,6 +1017,10 @@ Severity: warning
 
 Severity: info
 
+## quotation_renewed
+
+Severity: info
+
 ---
 
 # Conversation Events

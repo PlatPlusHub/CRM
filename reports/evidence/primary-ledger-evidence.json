@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "project_ref": "vrvtsxexkiiiivlkdxzp",
-  "read_at": "2026-12-20T19:22:22.324191Z",
+  "read_at": "2026-12-21T12:12:04.004077Z",
   "read_query": "select now() at time zone 'utc' as read_at, count(*) as migration_count, max(version) as latest, md5(string_agg(version||'_'||name,',' order by version||'_'||name)) as ledger_fingerprint, jsonb_agg(version||'_'||name order by version||'_'||name) as ledger from supabase_migrations.schema_migrations",
-  "repository_head": "e3d74ae9c25f7617ee37517647696c2198f99d8a",
-  "migration_count": 295,
-  "ledger_fingerprint": "7cdaf2d3bdca0bcb8df8c2d60f5e0389",
-  "function_surface_hash": "9ff4df1d8d7bacb83b65821b5edc682e",
-  "function_count": 444,
-  "structural_surface_hash": "333780f1beb5e9c1cba65230b3d197ca",
-  "structural_object_count": 3735,
-  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-365 Gate 2 apply of migrations 20261219100000, 20261219110000, 20261220090000, 20261220100000, 20261220110000, 20261220120000 and 20261220130000 (each applied once on the write route, its stored statements MD5 matched to the file, the seven temporary connector versions renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 9ff4df1d8d7bacb83b65821b5edc682e|444, triggers 4a955080|404, policies 257cad30|140, constraints 8275e0af|648, grants 44158579|215, columns 46d70013|1313, views 62aa1185|17, indexes c16fe768|348, status_transitions db2165c7|115, rls_enabled cd35992d|91, _combined 333780f1beb5e9c1cba65230b3d197ca|3735; every section matches the Original local stack at 295. At 2026-12-20T19:22:22Z the read-only route ran read_query and returned 295 migrations, latest 20261220130000, fingerprint 7cdaf2d3bdca0bcb8df8c2d60f5e0389 and md5(ledger::text) ca8ec1c33bde1809deba6be56d377d8b; the ledger below is the previous Primary-read 288 entries plus the seven SPEC-365 entries, and it reproduces both digests exactly.",
+  "repository_head": "06e662bae376ac45865b0affca03e2f879aac6e0",
+  "migration_count": 298,
+  "ledger_fingerprint": "143b5a4db00dbbeee746ab6e2dbcd809",
+  "function_surface_hash": "31d0e1db319984036632deb6e95322d7",
+  "function_count": 469,
+  "structural_surface_hash": "117f37aa374e1d5250905d5942f3a5b1",
+  "structural_object_count": 3864,
+  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-366 Gate 2 apply of migrations 20261221090000, 20261221100000 and 20261221110000 (each applied once on the write route, its stored statements MD5 matched to the file, the three temporary connector versions renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 31d0e1db319984036632deb6e95322d7|469, triggers 76d62c54|416, policies 5b1c800e|144, constraints e1d48f27|678, grants 0ded082a|218, columns 7276de5a|1353, views 62aa1185|17, indexes b609ecef|359, status_transitions db2165c7|115, rls_enabled e7964235|95, _combined 117f37aa374e1d5250905d5942f3a5b1|3864; every section matches the Original local stack at 298. At 2026-12-21T12:12:04Z the read-only route ran read_query and returned 298 migrations, latest 20261221110000, fingerprint 143b5a4db00dbbeee746ab6e2dbcd809 and md5(ledger::text) 23ebc7a25345d787e73a63b412c1536f; the ledger below is the previous Primary-read 295 entries plus the three SPEC-366 entries, and it reproduces both digests exactly.",
   "ledger": [
     "202607041200_enable_extensions",
     "202607041300_create_system_catalog_tables",
@@ -306,6 +306,9 @@
     "20261220100000_daily_cash_summary_per_branch",
     "20261220110000_sales_targets_and_margin_report",
     "20261220120000_booking_instalment_plans",
-    "20261220130000_cancellation_with_supplier_penalty"
+    "20261220130000_cancellation_with_supplier_penalty",
+    "20261221090000_tenant_settings_and_reminder_choices",
+    "20261221100000_reminder_engine_and_quotation_renewal",
+    "20261221110000_agenda_checklist_visa_board_conversion_and_segments"
   ]
 }

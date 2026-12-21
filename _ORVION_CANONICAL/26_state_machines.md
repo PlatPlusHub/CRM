@@ -791,6 +791,7 @@ When accepted:
 - quotation_expired
 - quotation_cancelled
 - quotation_revised
+- quotation_renewed
 
 ---
 

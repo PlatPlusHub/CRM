@@ -185,6 +185,27 @@ insert into _expected_endpoints (name) values
     ('cancel_with_supplier_penalty'),
     ('cancellation_settlement');
 
+-- F2 (2026-12-21): the company settings and each employee's reminder choices. SECURITY INVOKER wrappers: the
+-- settings need MANAGE_TENANT_SETTINGS with MFA; a choice is always the caller's own row, with no user argument.
+insert into _expected_endpoints (name) values
+    ('set_my_reminder_preference'),
+    ('set_tenant_settings');
+
+-- F2 (2026-12-21): a sent quotation gets a later validity in one action; SECURITY INVOKER wrapper, SEND_QUOTATION.
+insert into _expected_endpoints (name) values
+    ('renew_quotation');
+
+-- F2 (2026-12-21): the agenda, the checklist before departure, the visa board, the lead conversion report and the customer
+-- segments; SECURITY INVOKER wrappers.
+insert into _expected_endpoints (name) values
+    ('archive_customer_segment'),
+    ('booking_departure_checklist'),
+    ('lead_conversion_report'),
+    ('save_customer_segment'),
+    ('segment_customers'),
+    ('staff_agenda'),
+    ('visa_application_board');
+
 -- =============================================================================================
 -- 1-3. THE EXPOSED SET IS EXACTLY THE CLASSIFIED SET.
 -- =============================================================================================
@@ -205,11 +226,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  110,
+  120,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 110 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 120 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

@@ -370,7 +370,7 @@ select set_config('request.jwt.claims', '', true);
 -- PAX-5 (2026-09-09) added a SECOND executable function, app.correct_passenger_manifest, so this
 -- assertion is now stated as the SET rather than the count -- which is what it was always really
 -- guarding. Its teeth are in the second half: what must never appear is another SECURITY DEFINER
--- door, and both of these are INVOKER. A definer function naming this table and executable by
+-- door, and all of these are INVOKER (F2, 2026-12-21, added the read-only departure checklist). A definer function naming this table and executable by
 -- `authenticated` would be a privilege path around RLS, and it still fails here.
 select is(
   (select string_agg(p.proname || case when p.prosecdef then ' (DEFINER)' else ' (invoker)' end, ', ' order by p.proname)
@@ -378,8 +378,8 @@ select is(
     where n.nspname in ('app','public','reporting')
       and p.prosrc like '%booking_item_passengers%'
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  'correct_passenger_manifest (invoker), link_passenger_to_booking_item (invoker)',
-  'PRIVILEGE: exactly TWO functions naming this table are executable by authenticated -- the manifest writer and PAX-5''s correction path -- and NEITHER is SECURITY DEFINER. A definer door here would be a path around RLS and cannot appear without failing this assertion');
+  'booking_departure_checklist (invoker), correct_passenger_manifest (invoker), link_passenger_to_booking_item (invoker)',
+  'PRIVILEGE: exactly THREE functions naming this table are executable by authenticated -- the manifest writer, PAX-5''s correction path and the read-only departure checklist -- and NONE is SECURITY DEFINER. A definer door here would be a path around RLS and cannot appear without failing this assertion');
 
 select ok(not has_function_privilege('public','app.guard_write_capability()','EXECUTE'),
   'PRIVILEGE: the guard itself is not executable by public -- 202607061400 revokes it, per Supabase''s own SECURITY DEFINER guidance');

@@ -372,6 +372,7 @@
       "quotation_created": "Quotation created",
       "quotation_sent": "Quotation sent",
       "quotation_revised": "Quotation revised",
+      "quotation_renewed": "Quotation renewed",
       "quotation_accepted": "Quotation accepted",
       "quotation_rejected": "Quotation rejected",
       "quotation_expired": "Quotation expired",
@@ -740,10 +741,13 @@
       "lead_reassigned": "Lead reassigned",
       "lead_sla_warning": "Lead SLA warning",
       "passport_expiry": "Passport expiry",
+      "payment_due": "Payment due",
+      "quotation_expiry": "Quotation expiry",
       "security_alert": "Security alert",
       "subscription_expiry": "Subscription expiry",
       "subscription_read_only": "Subscription read-only",
-      "supplier_balance": "Supplier balance"
+      "supplier_balance": "Supplier balance",
+      "ticketing_deadline": "Ticketing deadline"
     },
     "serviceRequestStatus": {
       "requested": "Requested",

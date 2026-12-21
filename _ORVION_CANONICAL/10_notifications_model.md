@@ -35,8 +35,9 @@ Mandatory notifications include:
 - Manager escalation
 - Lead reassignment
 - Finance approval result for relevant booking
-- Passport expiry where configured
 - Subscription expiry and read-only warnings
+
+Staff reminders are not mandatory. Each employee turns them on or off per kind (passport or visa expiry, document expiry, payment due, ticketing deadline, quotation expiry), and a kind without a choice is on. Owner decision of 2026-12-19; built in F2 on 2026-12-21.
 
 ---
 

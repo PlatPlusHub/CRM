@@ -7,7 +7,7 @@
 -- EC-7: four suite ceilings were numeric bounds with slack, so a population could grow silently until it met
 --   the bound. Measured at `23be9e2` (277 migrations), and identically on Platinum Primary, each population is pinned
 --   here by name; the numeric bounds in Tests 07 and 10 stay and this test is their exact membership:
---     Test 07 `<= 42`  -- 38 `event_type` codes named by no `app` function and no trigger (reserved vocabulary;
+--     Test 07 `<= 42`  -- 36 `event_type` codes named by no `app` function and no trigger (reserved vocabulary;
 --                         39 until SPEC-356 began emitting `password_reset` from the account security door);
 --     Test 10 `<= 61`  -- 61 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`; SPEC-357 the six
 --                         `booking_item_*` service detail tables; F1 `pilgrimage_price_caps`) `authenticated` may INSERT into;
@@ -65,15 +65,15 @@ select set_eq(
   $$values ('account_locked'),('approval_resubmitted'),('booking_item_cost_entered'),('booking_item_cost_locked'),
            ('booking_item_locked_cost_edited'),('booking_item_sub_status_changed'),('booking_item_supplier_assigned'),
            ('company_asset_created'),('customer_cross_branch_activity_detected'),('customer_identity_match_found'),
-           ('document_expiry_warning'),('exchange_rate_adjustment_created'),('finance_approval_resubmitted'),
+           ('exchange_rate_adjustment_created'),('finance_approval_resubmitted'),
            ('financial_account_created'),('lead_reopened'),('login_attempt'),('login_failure'),('login_success'),
            ('notification_created'),('notification_failed'),('notification_read'),('notification_sent'),
            ('offline_conversion_retried'),('offline_conversion_send_attempted'),('otp_expired'),('otp_failed'),
-           ('otp_requested'),('otp_verified'),('passenger_document_added'),('passenger_passport_expiry_warning'),
+           ('otp_requested'),('otp_verified'),('passenger_document_added'),
            ('password_changed'),('supplier_assigned_to_booking_item'),('task_overdue'),
            ('totp_challenge_failure'),('totp_challenge_success'),('totp_enrolled'),('trusted_device_expired'),
            ('user_branch_transfer_started')$$,
-  'EC-7: the 38 event codes no function or trigger emits are exactly the reserved vocabulary (Test 07 <= 42)'
+  'EC-7: the 36 event codes no function or trigger emits are exactly the reserved vocabulary (Test 07 <= 42)'
 );
 
 -- 2. Test 10 ceiling as membership: the tables a member may INSERT into.

@@ -372,6 +372,7 @@
       "quotation_created": "إنشاء عرض السعر",
       "quotation_sent": "إرسال عرض السعر",
       "quotation_revised": "تعديل عرض السعر",
+      "quotation_renewed": "تجديد عرض السعر",
       "quotation_accepted": "قبول عرض السعر",
       "quotation_rejected": "رفض عرض السعر",
       "quotation_expired": "انتهاء صلاحية عرض السعر",
@@ -740,10 +741,13 @@
       "lead_reassigned": "إعادة إسناد عميل محتمل",
       "lead_sla_warning": "تحذير مهلة عميل محتمل",
       "passport_expiry": "انتهاء جواز سفر",
+      "payment_due": "دفعة مستحقة",
+      "quotation_expiry": "انتهاء عرض السعر",
       "security_alert": "تنبيه أمني",
       "subscription_expiry": "انتهاء الاشتراك",
       "subscription_read_only": "الاشتراك للقراءة فقط",
-      "supplier_balance": "رصيد مورد"
+      "supplier_balance": "رصيد مورد",
+      "ticketing_deadline": "موعد إصدار التذكرة"
     },
     "serviceRequestStatus": {
       "requested": "مطلوب",

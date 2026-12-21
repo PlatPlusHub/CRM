@@ -5,7 +5,7 @@
 -- freshly reset database: raises an exception on the first broken invariant, otherwise prints
 -- "ALL CHECKS PASSED". CI-able: a non-zero exit signals a regression.
 --   docker exec -i <db> psql -U postgres -d postgres -f - < scripts/verify_database.sql
--- Expected values track the frozen baseline: 89 public base tables, 82 catalog types, 686 catalog
+-- Expected values track the frozen baseline: 93 public base tables, 82 catalog types, 690 catalog
 -- (the counts below this line are history; the CHECK constants and their comments are current).
 -- Earlier baseline: 77 public base tables, 71 catalog types, 626 catalog
 -- values (565 + 4 refund lifecycle events registered by 202607049800, audit 2026-08-10; + 14
@@ -49,7 +49,10 @@ begin
     -- service and category that a hajj or umrah quotation line is checked against.
     -- 89 since 20261220110000 (F1 items 11+16): `sales_targets` holds one monthly sales target per employee,
     -- month and currency, written only through app.set_sales_target.
-    if n <> 89 then raise exception 'CHECK 2 FAILED: expected 89 public tables, found %', n; end if;
+    -- 91 since 20261221090000 (F2 extension items 5+2): `tenant_settings` holds one row of company choices per
+    -- tenant and `user_reminder_preferences` one choice per employee and reminder kind, each written only by its RPC.
+    -- 92 since 20261221100000 (F2 items 1, 9, 12): `reminder_log` holds one row per reminder already sent.
+    if n <> 93 then raise exception 'CHECK 2 FAILED: expected 93 public tables, found %', n; end if;
 
     -- 3. RLS enabled on every public base table
     select count(*) into n from pg_class c join pg_namespace ns on ns.oid = c.relnamespace
@@ -172,7 +175,10 @@ begin
     -- of a TOTP reset through the account security door and of a customer moved to another branch.
     -- 660 -> 686: SPEC-357 (G7) registered 26 global values under its 5 new lists (cabin_class 4,
     -- board_basis 5, visa_type 8, transfer_vehicle_type 5, pilgrimage_category 4).
-    if n <> 686 then raise exception 'CHECK 6b FAILED: expected 686 catalog_values, found %', n; end if;
+    -- 686 -> 689: F2 (20261221090000) registered payment_due, ticketing_deadline and quotation_expiry on
+    -- notification_type; `enforce_catalog_codes` refuses a notification of an unregistered kind.
+    -- 689 -> 690: F2 (20261221100000) registered quotation_renewed on event_type.
+    if n <> 690 then raise exception 'CHECK 6b FAILED: expected 690 catalog_values, found %', n; end if;
 
     -- 7. Referential Action Standard: every public FK is restrict/no-action, except the documented
     --    exceptions (users.auth_user_id set null; 3 auth-support cascades to auth.users).
@@ -220,6 +226,6 @@ begin
           and not has_schema_privilege(g.grantee, ns.oid, 'USAGE');
     if bad is not null then raise exception 'CHECK 10 FAILED: role(s) hold function EXECUTE without schema USAGE (unusable grant): %', bad; end if;
 
-    raise notice 'ALL CHECKS PASSED (89 tables, RLS + policies, resolver + read-scope model, 82/686 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
+    raise notice 'ALL CHECKS PASSED (93 tables, RLS + policies, resolver + read-scope model, 82/690 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
 end
 $$;

@@ -4,7 +4,9 @@ Status: **Permanent single source of truth for architectural findings.** Never r
 
 Owner policy in force: **Earn-It suspended for design/assurance only.** Findings are classified **Architecturally Required** (evidence proves it belongs in a complete modern Travel ERP/CRM/Revenue platform → its *design* must exist now) or **Architecturally Optional** (genuine independent/optimization choice). **Implementation timing belongs only to the owner.** The phrase "can be added later" is not used.
 
-Last updated: 2026-12-20 (CRM SPEC-365, F1 finance features: BOOK-14 registers and fixes that a booking item awaiting finance approval could reach `in_progress` or `completed` by a direct UPDATE, and TENANT-2 that a tenant could be provisioned with no currency, which made every quotation fail; migration `20261219100000`, guard test 214.)
+Last updated: 2026-12-21 (CRM SPEC-366, F2 features: no finding opened; PERM-1 and RPC-1 are updated because `VIEW_ADVANCED_DASHBOARDS` now has a surface, the lead conversion report, and is held by `owner` and `ceo`; migration `20261221110000`, guard tests 186 and 223.)
+
+Previously: 2026-12-20 (CRM SPEC-365, F1 finance features: BOOK-14 registers and fixes that a booking item awaiting finance approval could reach `in_progress` or `completed` by a direct UPDATE, and TENANT-2 that a tenant could be provisioned with no currency, which made every quotation fail; migration `20261219100000`, guard test 214.)
 
 Previously: 2026-12-13 (CRM SPEC-361, under the owner's order of 2026-12-08 (G24): BRANCH-4 registers and fixes that approval requests, passengers with no customer, the ledger and the financial accounts crossed branches; migration `20261213100000`, guard test 213.)
 
@@ -1345,6 +1347,7 @@ Legend — **Req/Opt:** R = Architecturally Required · O = Architecturally Opti
 - **The answer, and it is a NO:** the endpoint surface API-1 exposed must NOT be gated by `ACCESS_API_*`. Those 71 wrappers and 8 reporting views are **ORVION's own application data path** — the WeWeb frontend calls exactly these PostgREST endpoints — so gating them on `api_full` would disable the product for every plan that lacks the feature. `ACCESS_API_*` describe a THIRD-PARTY integration API (tenant-held API keys or service accounts), which ORVION does not offer; there is no such surface to gate.
 - **Held by no role, correctly:** granting a role a permission whose capability does not exist would make the permission matrix claim a capability. `VIEW_ADVANCED_DASHBOARDS` stays with **PLAN-1**, the three undefined "Limited" plan ceilings.
 - **Trigger for revisiting:** the first tenant-facing API-key or service-account feature, or the first "advanced" dashboard. Either brings its own gating assertion.
+- **Trigger met for one of the three, 2026-12-21 (CRM SPEC-366, `20261221110000`):** `app.lead_conversion_report` is the first advanced dashboard. It charges `VIEW_ADVANCED_DASHBOARDS`, granted to `owner` and `ceo`; only the enterprise plan carries the feature. Test 223 proves the refusal on a plan without it, and Test 186 now pins three unenforced permissions. `ACCESS_API_*` are unchanged.
 
 ### TASK-3 — RESOLVED 2026-08-29: canon did not omit a start event, it declined one
 - **Category:** vocabulary / canon · **Severity:** was Low · **Status:** RESOLVED — INTENTIONAL · **Owner:** —
