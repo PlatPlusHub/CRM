@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -2786,6 +2786,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-22 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-369 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner words ok-continue of 2026-12-22 (SHA-256 A5269492DB0E3DBC3AC655B518DE4DE13150504A5259D967116A8D2842E8B377), godaddy-landing-feature-groups-panel (SHA-256 A6C3102B97844096ECA3902A9EF58AF47F846A19E91B441069418563D302EF5C) and domain-vercel-landing-pwa-ai-toggles (SHA-256 A443993F58F4625868A815CDF7890C16E83D6CA55C6E9527CE5DA4ED4FD7E943) of 2026-12-21, audit-log (SHA-256 8F94102C57290D42344B49C79C83B9A7E6E37DBB90FED130E2B600554B57512F), feature-control-panel (SHA-256 8A1B95318F451BBDE45B25F5C8B2636B7DE9EDC286650A252F96775DCD64FB98) and the simplicity rule set-aside-heavy-keep-simple (SHA-256 7E7F3E15EC3FC897CAC6623953E7E33C98107722C4ACB7291406FE5A9E4C5932) of 2026-12-19, then the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); design decisions DECISION-SPEC-369.md (SHA-256 B0516E133AA11B6B83631B66D153EE5E96C4EE451D15C67A5F411D7396E625C9). Exact Draft SHA-256 A7692B25430BB35FFC96511D6C6B03805C1A474CE716B1C7B1D046821BD22858, Git blob cae81d7bae3219f37f9548835af366767e38202f, CRM baseline 3243c05 (SPEC-368 Complete). Four migrations 20261222090000, 20261222100000, 20261222110000 and 20261222120000: feature groups and company switches, company lists, activity log, finance approval of a low price; new permission key VIEW_AUDIT_LOG for owner and ceo; no secret. Fresh-reset suite 227 files 5070 assertions twice; database smoke PASS; verify_api_end_to_end 86 of 86; consistency RECOVER-1 and two named pointer lines accepted as SPEC-366; native isolated Approve e851f10, implement refused only by RECOVER-1, criterion checks 32 of 32. Recorded as DELEGATED, never as typed by the owner. Gate 1 only; Gate 2 is a separate record. Immediately before allocation the hash, the Draft blob cae81d7bae3219f37f9548835af366767e38202f, all 13 source anchors, the baseline HEAD 3243c054aed9081a4a52bab147999e0944e9cd66 against refreshed origin/main 3243c054aed9081a4a52bab147999e0944e9cd66 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as be51096. No implementation performed before this transition.
 
 ## Review Gate
 
