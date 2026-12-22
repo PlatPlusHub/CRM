@@ -97,8 +97,15 @@ test("the workspace shows the company's setup, the day and the figures of every 
   for (const figure of ["overdue", "approvals", "staff", "branches", "segments"]) {
     await expect(modules.locator(`[data-figure="${figure}"]`), figure).toBeVisible();
   }
-  await expect(page.getByTestId("today")).toBeVisible();
-  await page.getByTestId("today").getByRole("link", { name: en.Today.open }).click();
+  // The day belongs to the company, not to this test: past the six entries it shows, the card names the count instead.
+  const today = page.getByTestId("today");
+  const agenda = today.getByRole("link", { name: new RegExp(`^(${en.Today.open}|${en.Today.all.replace("{count}", "[\\d,]+")})$`) });
+  await expect(agenda).toBeVisible();
+  const due = Number((await agenda.innerText()).replace(/\D/g, ""));
+  const shown = await today.getByRole("listitem").count();
+  if (due) expect({ pastSix: due > 6, shown }).toEqual({ pastSix: true, shown: 6 });
+  else expect(shown).toBeLessThanOrEqual(6);
+  await agenda.click();
   await expect(page).toHaveURL(/\/en\/app\/agenda$/);
   // The app installs from the browser: its manifest and icons are named in the head and are served.
   const manifest = await page.locator('link[rel="manifest"]').getAttribute("href");

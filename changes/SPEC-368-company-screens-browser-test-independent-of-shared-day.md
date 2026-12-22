@@ -2,8 +2,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -70,7 +70,7 @@ Every `supabase/` file, migrations, grants and policies, any Primary write, Foun
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -285,6 +285,15 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 ## Execution Log
 
 None.
+
+
+### 2026-12-22 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 2a621c89937194ea6748556900eb4b9705a1d224 and every source anchor matched there; Draft allocated as f83e513 and approved as 8b17cfa with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `apps/web/e2e/company.spec.ts` edited exactly as the step states; blob 0cc153e53586bf33fb30481e78810ce32a52d4d2 (9 insertions, 2 deletions).
+- Step 3 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 
