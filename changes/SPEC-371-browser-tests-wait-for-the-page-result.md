@@ -1,8 +1,8 @@
 # Change Request — SPEC-371
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -231,6 +231,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-22 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-371 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), carrying out the owner words ok-continue of 2026-12-22 (SHA-256 A5269492DB0E3DBC3AC655B518DE4DE13150504A5259D967116A8D2842E8B377) after hosted Web CI run 51015143520 stopped the SPEC-369 release at 289 of 290 with nothing promoted; the simplicity rule (SHA-256 7E7F3E15EC3FC897CAC6623953E7E33C98107722C4ACB7291406FE5A9E4C5932), do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0). Record GATE1-SPEC-371-DELEGATED.md SHA-256 014C49DBEDE9802D8A9D959FB98D8C4133A48ACF736B077092058325DEF1F7F5; design decisions DECISION-SPEC-371.md SHA-256 0253D873FFA97BB473040845BFBCC0CCC466A6A6950D9BB7E1CD567E644F3F1B. Exact Draft SHA-256 B2E25D279BD0379BA80FB5524DC30702C1F95E4B7779DE74C3F113E2E9ACBC77, Git blob d2a434de2c2197d7b92f2235c0ea3c985726f0ec, CRM baseline 6b6f761 (SPEC-369 Complete, pending candidate with its bound record; origin main 3243c05). Three browser tests wait for the page's own result: 3 modified files under apps/web/e2e, no product file, package, migration, grant, policy, key, hosting or deployment change. On target tree 2397a743, all local: 320 unit and 290 end-to-end tests (proto370-checks.log SHA-256 296625CDAF2D0AA4EEB966DAD2A2BE9165B04B7AD203B1C7D761C605ADE76FAB), consistency CLEAN (SHA-256 585E9CD7AB95457CE2FEC9BB51822D8F5F846449814C257FED38F75C3986101E); native isolated Approve 3c0ca1f, implement ebb9e2d, criterion checks 17 with 0 failed (sandbox-criteria.log SHA-256 2B4F498BA0177399970A3A1ED980DDFA0E6FDBE06F0A60B323F35CCC517E26A4), range gate exit 0 (range-gate.log SHA-256 AC439F88C2A37D571612FA6454C678DD3F53CD013C87DD980508BB9B66C8DEAF). Recorded as DELEGATED, never as typed by the owner. Gate 1 only; no Gate 2 in this contract. Immediately before allocation the hash, the Draft blob d2a434de2c2197d7b92f2235c0ea3c985726f0ec, all 3 source anchors, the baseline HEAD 6b6f7613fa2ecfdc2fe0d4e0983c58f25a5a0340 against refreshed origin/main 3243c054aed9081a4a52bab147999e0944e9cd66 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 11297a5. No implementation performed before this transition.
 
 ## Review Gate
 
