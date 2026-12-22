@@ -40,6 +40,7 @@ test("a seller sees who already holds a phone, creates a separate customer only 
   await page.goto("/en/app/customers");
   await page.getByRole("link", { name: en.Crm.newCustomer }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/en\/app\/customers\/new$/);
+  await expect(page.locator("#fullName")).toBeVisible();
   await expectAccessible(page);
 
   // The same phone under another name: the form names the customer already holding it and writes nothing.

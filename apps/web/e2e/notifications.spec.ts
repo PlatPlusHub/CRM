@@ -108,6 +108,9 @@ test("a seller marks one notification read, then all of them", async ({ page, re
   await page.getByRole("button", { name: N.markAllRead }).click();
   await expect.poll(() => isRead(older)).toBe("t");
   await expect(page).toHaveURL(/\/en\/app\/notifications$/);
+  // The database answers before the page does. Next 16 drops the title when the action's result commits and puts it back
+  // when its metadata row arrives (vercel/next.js#103000), so the scan waits for the result itself: nothing left to mark.
+  await expect(page.getByRole("button", { name: N.markAllRead })).toHaveCount(0);
   await expectAccessible(page);
 });
 

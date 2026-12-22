@@ -2,8 +2,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -73,7 +73,7 @@ Every `supabase/` file, migrations, grants and policies, any Primary write, Foun
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -227,6 +227,17 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 ## Execution Log
 
 None.
+
+
+### 2026-12-22 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 6b6f7613fa2ecfdc2fe0d4e0983c58f25a5a0340 and every source anchor matched there; Draft allocated as 11297a5 and approved as 4460f94 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `apps/web/e2e/adversarial.spec.ts` edited exactly as the step states; blob 048a15026190a1f3287266ac95733b2540f4437c (3 insertions, 0 deletions).
+- Step 3 Applied: `apps/web/e2e/customers.spec.ts` edited exactly as the step states; blob 3a20453b4f9bd6e84cf2bd36698fffcbfbde7f04 (1 insertions, 0 deletions).
+- Step 4 Applied: `apps/web/e2e/notifications.spec.ts` edited exactly as the step states; blob 6e9e443d67bbb4138aba84b16b78094ec1671011 (3 insertions, 0 deletions).
+- Step 5 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

@@ -164,6 +164,7 @@ test("a server action replayed from a foreign origin is refused", async ({ page 
     captured = { url: request.url(), headers: await request.allHeaders(), body: request.postDataBuffer() };
     return route.abort();
   });
+  const reported = page.waitForEvent("pageerror");
   await page.getByRole("button", { name: en.App.signOut }).click();
   await expect.poll(() => captured).toBeTruthy();
   await page.unroute("**/*");
@@ -172,6 +173,8 @@ test("a server action replayed from a foreign origin is refused", async ({ page 
   const keep = Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(":") && k !== "cookie" && k !== "content-length"));
   const replay = await page.request.post(url, { headers: { ...keep, origin: "https://attacker.example" }, data: body ?? undefined, maxRedirects: 0 });
   expect(replay.status()).toBeGreaterThanOrEqual(400);
+  // The page reports the stopped request in its own time; leaving first would lose the error this test declares.
+  await reported;
   await page.goto("/en/app");
   await expect(page).toHaveURL(/\/en\/app$/);
 });
