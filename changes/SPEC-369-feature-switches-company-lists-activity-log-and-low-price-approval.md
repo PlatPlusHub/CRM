@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -2745,39 +2745,39 @@ Post-Implementation Proof Obligation: All of the following must hold:
 25. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 23. Set `Last Completed: **SPEC-369: Feature switches, company lists, activity log and low-price approval.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] A company arranges its features in groups and switches each one, or several at once, on or off. `check: blob supabase/migrations/20261222090000_feature_groups_and_company_switches.sql f738dd1803de958a959624b514ca52dc398c9419`
-- [ ] A company adds, renames, reorders and retires the values of its own lists. `check: blob supabase/migrations/20261222100000_company_lists.sql 766bae7ce24a7c72cc8706b024db8b0dc415c4e8`
-- [ ] The owner and the ceo read who did what and when. `check: blob supabase/migrations/20261222110000_activity_log.sql bb5b415d6ead1756c168a21461e527cd755d26a6`
-- [ ] A service priced under the company minimum needs finance approval before it is started or completed. `check: blob supabase/migrations/20261222120000_low_price_needs_approval.sql 3a505712e61e6dfb3a705275a2c0b93cd674045a`
-- [ ] Test 224 proves the groups, the switches, one member's features and their refusals. `check: blob supabase/tests/224_feature_groups_and_company_switches_test.sql f2ffddcd344abc9a1912f7e2a7ca653e93c3f462`
-- [ ] Test 225 proves the company lists and their refusals. `check: blob supabase/tests/225_company_lists_test.sql 571947c279c74f80202d04824ee5cd3d0590ea88`
-- [ ] Test 226 proves the activity log, its filters, its pages and its refusals. `check: blob supabase/tests/226_activity_log_test.sql 2c7a994c24053092bfff834d1031d5787675659f`
-- [ ] Test 227 proves the minimum markup and the approval it asks for. `check: blob supabase/tests/227_low_price_needs_approval_test.sql 486f011e648dce4bd60b1f6e99fc26c2d7814bd7`
-- [ ] Canon 25 names the door of the company lists. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 8d7eedb3872db1bc12ef6eaa92619c6338564ed7`
-- [ ] Canon 27 defines the three new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md cb2e3cee092e5ea500cc92069b3ea49673c5ac71`
-- [ ] Canon 28 names VIEW_AUDIT_LOG and the company switch. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md d6b0b3333d38df1f1383733b66bc03641dce5552`
-- [ ] The generated database types match the migrations. `check: blob apps/web/src/lib/database.types.ts eae38632eb0a06a30614606a700c37cbe02334ab`
-- [ ] The generated API contract matches the migrations. `check: blob reports/master/MASTER_API_CONTRACT.md 9e2943f62d9c75ed4df7455e6ade7b34c75bf255`
-- [ ] The plan records SPEC-369. `check: blob reports/master/MASTER_EXECUTION_PLAN.md d4337e2722171f136781e09514b43e90e3a34676`
-- [ ] The gap register records SPEC-369. `check: blob reports/master/MASTER_GAP_REGISTER.md bfea880f4c60a20926be535f9f0de3500022ebc4`
-- [ ] The disposition records 95 of 95 surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md aa042dcdcfb2e8393f6a27f937f87d9d3ae295b0`
-- [ ] The DATABASE smoke expects 95 public tables. `check: blob scripts/verify_database.sql f5a3edfcde0109f56dd86acfee913a5cfcc8082c`
-- [ ] Test 102 counts 95 tables with RLS. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 9b2bac67e9f8beaea76cdfc46b9b23e581f8bafa`
-- [ ] Test 195 refuses a caller with no active tenant on the ten new functions that need a permission. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 52e84af4526f0ea844b60e8b730e5e2347ef5b47`
-- [ ] Test 53 lists the eleven new endpoints. `check: blob supabase/tests/53_api_surface_test.sql e4821eaf5b3d775c19e6a053202651848453e279`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The root package manifest is unchanged. `check: same package.json @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **227 files / 5070 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] A company arranges its features in groups and switches each one, or several at once, on or off. `check: blob supabase/migrations/20261222090000_feature_groups_and_company_switches.sql f738dd1803de958a959624b514ca52dc398c9419`
+- [x] A company adds, renames, reorders and retires the values of its own lists. `check: blob supabase/migrations/20261222100000_company_lists.sql 766bae7ce24a7c72cc8706b024db8b0dc415c4e8`
+- [x] The owner and the ceo read who did what and when. `check: blob supabase/migrations/20261222110000_activity_log.sql bb5b415d6ead1756c168a21461e527cd755d26a6`
+- [x] A service priced under the company minimum needs finance approval before it is started or completed. `check: blob supabase/migrations/20261222120000_low_price_needs_approval.sql 3a505712e61e6dfb3a705275a2c0b93cd674045a`
+- [x] Test 224 proves the groups, the switches, one member's features and their refusals. `check: blob supabase/tests/224_feature_groups_and_company_switches_test.sql f2ffddcd344abc9a1912f7e2a7ca653e93c3f462`
+- [x] Test 225 proves the company lists and their refusals. `check: blob supabase/tests/225_company_lists_test.sql 571947c279c74f80202d04824ee5cd3d0590ea88`
+- [x] Test 226 proves the activity log, its filters, its pages and its refusals. `check: blob supabase/tests/226_activity_log_test.sql 2c7a994c24053092bfff834d1031d5787675659f`
+- [x] Test 227 proves the minimum markup and the approval it asks for. `check: blob supabase/tests/227_low_price_needs_approval_test.sql 486f011e648dce4bd60b1f6e99fc26c2d7814bd7`
+- [x] Canon 25 names the door of the company lists. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 8d7eedb3872db1bc12ef6eaa92619c6338564ed7`
+- [x] Canon 27 defines the three new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md cb2e3cee092e5ea500cc92069b3ea49673c5ac71`
+- [x] Canon 28 names VIEW_AUDIT_LOG and the company switch. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md d6b0b3333d38df1f1383733b66bc03641dce5552`
+- [x] The generated database types match the migrations. `check: blob apps/web/src/lib/database.types.ts eae38632eb0a06a30614606a700c37cbe02334ab`
+- [x] The generated API contract matches the migrations. `check: blob reports/master/MASTER_API_CONTRACT.md 9e2943f62d9c75ed4df7455e6ade7b34c75bf255`
+- [x] The plan records SPEC-369. `check: blob reports/master/MASTER_EXECUTION_PLAN.md d4337e2722171f136781e09514b43e90e3a34676`
+- [x] The gap register records SPEC-369. `check: blob reports/master/MASTER_GAP_REGISTER.md bfea880f4c60a20926be535f9f0de3500022ebc4`
+- [x] The disposition records 95 of 95 surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md aa042dcdcfb2e8393f6a27f937f87d9d3ae295b0`
+- [x] The DATABASE smoke expects 95 public tables. `check: blob scripts/verify_database.sql f5a3edfcde0109f56dd86acfee913a5cfcc8082c`
+- [x] Test 102 counts 95 tables with RLS. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 9b2bac67e9f8beaea76cdfc46b9b23e581f8bafa`
+- [x] Test 195 refuses a caller with no active tenant on the ten new functions that need a permission. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 52e84af4526f0ea844b60e8b730e5e2347ef5b47`
+- [x] Test 53 lists the eleven new endpoints. `check: blob supabase/tests/53_api_surface_test.sql e4821eaf5b3d775c19e6a053202651848453e279`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The root package manifest is unchanged. `check: same package.json @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @3243c054aed9081a4a52bab147999e0944e9cd66`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **227 files / 5070 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -2828,12 +2828,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft A7692B25430BB35FFC96511D6C6B03805C1A474CE716B1C7B1D046821BD22858, allocated blob cae81d7bae3219f37f9548835af366767e38202f, the 21 literal outputs (four F4 migrations: feature groups and company feature switches; company lists; the activity log; the low-price approval rule; the four new pgTAP tests 224 to 227 and the three updated tests 53, 102 and 195; scripts/verify_database.sql; the regenerated database types and generated API contract; canon 25, 27 and 28; three master registers and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 11 unchanged files and the declared scope verified; the four migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guards, the readiness self-test, the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 10 containers, ports 553xx). This original root owns fresh receipt 893e14befc76357c74b2f1cb64aa280c20c5205af97217e3cae065e61f073932, finishHead 312d816d5bc6f7b1db7d05fd2b2b60190e0e84c2, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 893e14befc76357c74b2f1cb64aa280c20c5205af97217e3cae065e61f073932 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
