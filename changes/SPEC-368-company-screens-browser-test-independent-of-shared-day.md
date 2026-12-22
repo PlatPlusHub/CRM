@@ -3,8 +3,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -175,112 +175,112 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 
 ## Acceptance Criteria
 
-- [ ] Accepted content: the end-to-end staff accounts. `check: blob apps/web/e2e/staff.ts 461ca47d05512f3ba3be77ac2362b3038a9f02db`
-- [ ] Accepted content: the menu and task counter end-to-end tests. `check: blob apps/web/e2e/tasks.spec.ts b98bccdb4c927eaa1116264c225aeeba303eb690`
-- [ ] Accepted content: the Arabic messages of the new and changed screens. `check: blob apps/web/messages/ar.json e5d50b025201fae6964ca71d327eddd3eb5f0ff8`
-- [ ] Accepted content: the English messages of the new and changed screens. `check: blob apps/web/messages/en.json 89c399209f72fa7586aa019bd55ea7f28c9fbfae`
-- [ ] Accepted content: the local test accounts with the company screens reporter. `check: blob apps/web/scripts/local-fixture.mjs b348bdfb85682a2fc379d1fb041aa004a69f7bdf`
-- [ ] Accepted content: the bookings screen of one record. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 02c40f2c4f1868eca7299e43981622d9df96ac4e`
-- [ ] Accepted content: the bookings screen. `check: blob apps/web/src/app/[locale]/app/bookings/page.tsx d4c0d9df3dc8f173ee29d4cffeba89a158499bff`
-- [ ] Accepted content: the customers screen of one record. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx 41e1f75c1a77ee457a604215501eeab10fc1a536`
-- [ ] Accepted content: the customers screen. `check: blob apps/web/src/app/[locale]/app/customers/page.tsx c23ea037141b1f6fb08f811167dfa26faa903776`
-- [ ] Accepted content: the invoices screen of one record. `check: blob apps/web/src/app/[locale]/app/invoices/[id]/page.tsx 11066a25603b2e9aa95cf91d6dad802c1b8176fe`
-- [ ] Accepted content: the invoices screen. `check: blob apps/web/src/app/[locale]/app/invoices/page.tsx 6d24e96cfad2131b4d5a44200bb4aca856652069`
-- [ ] Accepted content: the leads screen of one record. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx fe7d4d9a8b094a496c4175356ff68f8b97ecdfb6`
-- [ ] Accepted content: the leads screen. `check: blob apps/web/src/app/[locale]/app/leads/page.tsx 8ec26a1b0931c126e80b76005313662698dc7413`
-- [ ] Accepted content: the CSV export of My sales. `check: blob apps/web/src/app/[locale]/app/my-sales/export/route.ts fd85edc3c6af00f7a5f68ab9d1d2077149265c0d`
-- [ ] Accepted content: the workspace with setup steps, today and the live figures. `check: blob apps/web/src/app/[locale]/app/page.tsx 8a7c43cd4c5e044a771c35d5819ebe92901b9873`
-- [ ] Accepted content: the quotations screen of one record. `check: blob apps/web/src/app/[locale]/app/quotations/[id]/page.tsx e1e261fc3ba31d942ec11c8117ac6ea475619171`
-- [ ] Accepted content: the quotations screen. `check: blob apps/web/src/app/[locale]/app/quotations/page.tsx 8fba9ef914d05d1e250924521375b1c95651f465`
-- [ ] Accepted content: the refunds screen. `check: blob apps/web/src/app/[locale]/app/refunds/page.tsx 0caaafd81c98e35f330399e43ee469af1c8a9ee7`
-- [ ] Accepted content: the account and company settings screen. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 004d45ebce3e4a4d81782d74562f988dfbf876b4`
-- [ ] Accepted content: the statements screen. `check: blob apps/web/src/app/[locale]/app/statements/page.tsx c33b3dbb8f1e0adb93bc4053c4fdda38db7b1640`
-- [ ] Accepted content: the supplier payments screen. `check: blob apps/web/src/app/[locale]/app/supplier-payments/page.tsx e4d34d45207885088f334a306e888ea49d9d7ce4`
-- [ ] Accepted content: the CSV export of the team sales. `check: blob apps/web/src/app/[locale]/app/team-sales/export/route.ts 01cd4abb4d9326507e3d18e8e1600c1e596647bf`
-- [ ] Accepted content: the Team sales screen. `check: blob apps/web/src/app/[locale]/app/team-sales/page.tsx 3faf7b02c4f024ea444936166473cee39dd258ae`
-- [ ] Accepted content: the page frame, naming the browser and home screen icons. `check: blob apps/web/src/app/[locale]/layout.tsx e6beb65a8efd9a6599ac962461fc9ad8c2f41e2c`
-- [ ] Accepted content: the CRM write actions. `check: blob apps/web/src/app/actions/crm.ts 2992068964c1479fcf741f6fd820cbbbecbe070b`
-- [ ] Accepted content: the finance write actions. `check: blob apps/web/src/app/actions/finance.ts 6e53b4726553aed28f285435d4c356a586d327b0`
-- [ ] Accepted content: the page frame. `check: blob apps/web/src/components/app/page.tsx f345b44f99fb458e7acad788ef78c31a04b1a47c`
-- [ ] Accepted content: the menu groups and sections in one list. `check: blob apps/web/src/components/app/sections.ts e76b9390439f726e4d8eef8649c7c8d3aa4f15ce`
-- [ ] Accepted content: the finance forms. `check: blob apps/web/src/components/crm/finance-forms.tsx dd3e27065e0541e85a772d35b27611a496ec7840`
-- [ ] Accepted content: the finance lists. `check: blob apps/web/src/components/crm/finance-list.tsx 9d9017c075360a9bf975a97cded5bece0396d634`
-- [ ] Accepted content: the period, export and print bar. `check: blob apps/web/src/components/crm/sales-period.tsx 180ea22ca9f4f0a05ba096b1c39b5405f0e0fa1a`
-- [ ] Accepted content: the list search form with its export link. `check: blob apps/web/src/components/crm/search-form.tsx 117b36503be6b93fb71cdd640885d2d9d4833855`
-- [ ] Accepted content: the CRM write forms. `check: blob apps/web/src/components/crm/write-forms.tsx 4ee4c00cf0e5b9b1c34b637f529f8d5031a0b156`
-- [ ] Accepted content: the menu component with a plain item. `check: blob apps/web/src/components/ui/dropdown-menu.tsx 37ab239396dd3cf988747e9048f977ef94a14418`
-- [ ] Accepted content: the select component that keeps a refused value. `check: blob apps/web/src/components/ui/native-select.tsx 064e793c34a88fd0824310200cc07aa38266184c`
-- [ ] Accepted content: the Arabic Help guide. `check: blob apps/web/src/help/ar.ts 06661ab788c94d1dc57672c5f6f892aea05f212b`
-- [ ] Accepted content: the English Help guide. `check: blob apps/web/src/help/en.ts 5c9221b544f13ee21b439a0a0e20bee494efcd3a`
-- [ ] Accepted content: the Help topics unit tests. `check: blob apps/web/src/help/guide.test.ts 6713cd993f180b1e55d7512ebd204b3744d87b7d`
-- [ ] Accepted content: the form parser unit tests. `check: blob apps/web/src/lib/crm-forms.test.ts 01b8f365bfa846b451f326c087d9b2f1584c675f`
-- [ ] Accepted content: the form parsers. `check: blob apps/web/src/lib/crm-forms.ts 129081ad8135dd1e3f424f62a27687eb9b7001d8`
-- [ ] Accepted content: the page address parser unit tests. `check: blob apps/web/src/lib/crm-params.test.ts 15122ee7736986d52df39c9bba2575f1608b81a0`
-- [ ] Accepted content: the page address parsers. `check: blob apps/web/src/lib/crm-params.ts 595c7ae44633376380f6704d4ef12ec92c2c639f`
-- [ ] Accepted content: the CRM reads under row security. `check: blob apps/web/src/lib/crm.ts 2951896221135cd2ba40e5542d11d5898b273c5b`
-- [ ] Accepted content: the sales totals unit tests. `check: blob apps/web/src/lib/sales.test.ts b35b02760ec0c03db3cf97d2f9489d51094a6d5b`
-- [ ] Accepted content: the sales totals and CSV text. `check: blob apps/web/src/lib/sales.ts 8613b1a34c88bbaacb394e322f0a1fc574bcf853`
-- [ ] Accepted content: the remembered language cookie sent once. `check: blob apps/web/src/proxy.ts 0c3d8f5dc2a14c5f5b48522cf83a0ef7509c29a6`
-- [ ] Accepted content: the agenda and visa board end-to-end tests. `check: blob apps/web/e2e/agenda.spec.ts 57f905a00ef74ff9b320eb42d3adec4c6976c4a3`
-- [ ] Accepted content: the company screens end-to-end tests. `check: blob apps/web/e2e/company.spec.ts 0cc153e53586bf33fb30481e78810ce32a52d4d2`
-- [ ] Accepted content: the agenda screen. `check: blob apps/web/src/app/[locale]/app/agenda/page.tsx fc8a29fa54524ffd798132cc9ee592c5f6257437`
-- [ ] Accepted content: the CSV export of the daily cash. `check: blob apps/web/src/app/[locale]/app/cash/export/route.ts 9f8d1e574e29cda8afd53d4a504255a93b9194b5`
-- [ ] Accepted content: the daily cash screen. `check: blob apps/web/src/app/[locale]/app/cash/page.tsx 56ac6c88a01cc0d5c00a949df0de6716fb6c50fa`
-- [ ] Accepted content: the CSV export of lead conversion. `check: blob apps/web/src/app/[locale]/app/conversion/export/route.ts 3ff06f5c2181094f58df4b78d33568e50d462650`
-- [ ] Accepted content: the lead conversion screen. `check: blob apps/web/src/app/[locale]/app/conversion/page.tsx 7642fc0eaf3f978ae38c11e31fbaa8189fab1bd6`
-- [ ] Accepted content: the CSV export of the record lists. `check: blob apps/web/src/app/[locale]/app/export/[list]/route.ts 5d4069ba2577057181c5100fa15ba6a80efc2756`
-- [ ] Accepted content: the CSV export of the margins. `check: blob apps/web/src/app/[locale]/app/margins/export/route.ts 9904c33cb28a8e5ae8da3863a330c8f3c51230d8`
-- [ ] Accepted content: the margins screen. `check: blob apps/web/src/app/[locale]/app/margins/page.tsx 35d8f46a6a81226397b1ea70e6c37ddfa2fdb21e`
-- [ ] Accepted content: the receipts screen of one record. `check: blob apps/web/src/app/[locale]/app/receipts/[id]/page.tsx b11ceff7855cbd080b3d0b8b3f1724b518d78c3f`
-- [ ] Accepted content: the CSV export of one customer group. `check: blob apps/web/src/app/[locale]/app/segments/[id]/export/route.ts 973cb79be35fabb4755696d5b7b5e079c2a3c481`
-- [ ] Accepted content: the customer groups screen of one record. `check: blob apps/web/src/app/[locale]/app/segments/[id]/page.tsx ca0fa5cab4127dc73dc47d0698e212e13532c1c1`
-- [ ] Accepted content: the customer groups screen. `check: blob apps/web/src/app/[locale]/app/segments/page.tsx c572e64a8da14cca6eec063effb7f5284fad40c7`
-- [ ] Accepted content: the CSV export of one statement. `check: blob apps/web/src/app/[locale]/app/statements/[party]/[id]/export/route.ts d8c79aafeb5503d338e1c1fbc94b4a780c697473`
-- [ ] Accepted content: the customer and supplier statement screen of one record. `check: blob apps/web/src/app/[locale]/app/statements/[party]/[id]/page.tsx e2af45364139c8213a2fcd5bdeb47371c1930434`
-- [ ] Accepted content: the sales targets screen. `check: blob apps/web/src/app/[locale]/app/targets/page.tsx 6842450afcf16fb03f68945809d33d8bef1d9116`
-- [ ] Accepted content: the settings, price cap and customer group write actions. `check: blob apps/web/src/app/actions/settings.ts 31131083f44da9c126c61b15299d82ae490da075`
-- [ ] Accepted content: the icons of the installed app. `check: blob apps/web/src/app/icons/[name]/route.ts 30d47f9d196dc7a6560422f4aa8779ec43234fb3`
-- [ ] Accepted content: the install manifest. `check: blob apps/web/src/app/manifest.ts 68bba6aeea1d9f03e37f0c51ce227b9ed68f3659`
-- [ ] Accepted content: the live figure cards of the workspace. `check: blob apps/web/src/components/app/module-cards.tsx f34c8f9dc79dda916b1a57c78e2a24fc0d965696`
-- [ ] Accepted content: the setup steps of a new company. `check: blob apps/web/src/components/app/setup-checklist.tsx 71d8c6e52496e141ba352f518ee482d81dffb9f1`
-- [ ] Accepted content: the today block of the workspace. `check: blob apps/web/src/components/app/today-block.tsx c35b3b34788c8f11962bfc081fa4afce45750d40`
-- [ ] Accepted content: the dated agenda list. `check: blob apps/web/src/components/crm/agenda-list.tsx 0c55ef29eb395a839c508a11d47780e41544c2aa`
-- [ ] Accepted content: the instalment and cancellation settlement forms. `check: blob apps/web/src/components/crm/booking-money-forms.tsx bdabc419e5b8125cbeb6c236555adeb5429ab14d`
-- [ ] Accepted content: the departure checklist. `check: blob apps/web/src/components/crm/departure-checklist.tsx 2b444c6a4a390a3f09111e6f0c66a4f98d5ea45b`
-- [ ] Accepted content: the company letterhead of printed documents. `check: blob apps/web/src/components/crm/letterhead.tsx a6c48f54fef27c9451f3f85efdf88cb10b185c13`
-- [ ] Accepted content: the money figures shared by the finance screens. `check: blob apps/web/src/components/crm/profit.tsx 0cca84082a6a3f8d43a00b641a844db43dce03c8`
-- [ ] Accepted content: the customer group rules in words. `check: blob apps/web/src/components/crm/segment-criteria.ts f69f7341bb5bea8c340eb4d3feedc098b86229b6`
-- [ ] Accepted content: the customer group forms. `check: blob apps/web/src/components/crm/segment-forms.tsx 0985b5f22087a298d0ccab2218aa5ca383ea179f`
-- [ ] Accepted content: the reminder, company settings and price cap forms. `check: blob apps/web/src/components/crm/settings-forms.tsx ee119ad6cb904560833bfd43e721f7312aaec6e2`
-- [ ] Accepted content: the previous and next period links. `check: blob apps/web/src/components/crm/step-nav.tsx 656216a156c084b39a169b11ad0403fce1ab521e`
-- [ ] Accepted content: the visa board. `check: blob apps/web/src/components/crm/visa-board.tsx 6972ec8bb60c793d986a3fba724c6548d1ac92ff`
-- [ ] Accepted content: the WhatsApp message menu. `check: blob apps/web/src/components/crm/whatsapp-menu.tsx 40d0c160603767095f0f67c1798b83615d21cf70`
-- [ ] Accepted content: the WhatsApp links with their message texts. `check: blob apps/web/src/components/crm/whatsapp.tsx ebc17f5f331bd1650f8b03897388207c56a0ed81`
-- [ ] Accepted content: the amount in words unit tests. `check: blob apps/web/src/lib/amount-words.test.ts 1b9e71b452a0c974ec23795877bbc01565826765`
-- [ ] Accepted content: the amount in words. `check: blob apps/web/src/lib/amount-words.ts 06a669f6421d6796481200082e5e2f1c8b7fe48b`
-- [ ] Accepted content: the app icon drawn in code. `check: blob apps/web/src/lib/app-icon.tsx 0aade25838c4e764f3f65b7f6623385d51a8a27a`
-- [ ] Accepted content: the shared parts of every CSV export. `check: blob apps/web/src/lib/csv-export.ts 2f4bdba74191fa05cf9ec330f9219c248aaffb71`
-- [ ] Accepted content: the instalment split unit tests. `check: blob apps/web/src/lib/instalments.test.ts 0e1d7e55932d8ff972700b4ce5281e8ad5bcf6b9`
-- [ ] Accepted content: the instalment split. `check: blob apps/web/src/lib/instalments.ts d139bbf6775854cff88398d14b530325359cb318`
-- [ ] Accepted content: the setup steps unit tests. `check: blob apps/web/src/lib/setup.test.ts 1de655c2c324859f6cf532e6dcb4afc2d1541af5`
-- [ ] Accepted content: the setup steps of a new company in one list. `check: blob apps/web/src/lib/setup.ts f64d5343bd8b1b1b6a20d15faf7d3bbe5d9c5bb7`
-- [ ] Accepted content: the WhatsApp link unit tests. `check: blob apps/web/src/lib/whatsapp.test.ts 09a37c030982dffc0efd29f8e342a8d82df481e1`
-- [ ] Accepted content: the WhatsApp link. `check: blob apps/web/src/lib/whatsapp.ts 57a040e63b1a17ec37db6d6c78b64628682a0ac6`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The root package manifest is unchanged. `check: same package.json @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @2a621c89937194ea6748556900eb4b9705a1d224`
-- [ ] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 290 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] Accepted content: the end-to-end staff accounts. `check: blob apps/web/e2e/staff.ts 461ca47d05512f3ba3be77ac2362b3038a9f02db`
+- [x] Accepted content: the menu and task counter end-to-end tests. `check: blob apps/web/e2e/tasks.spec.ts b98bccdb4c927eaa1116264c225aeeba303eb690`
+- [x] Accepted content: the Arabic messages of the new and changed screens. `check: blob apps/web/messages/ar.json e5d50b025201fae6964ca71d327eddd3eb5f0ff8`
+- [x] Accepted content: the English messages of the new and changed screens. `check: blob apps/web/messages/en.json 89c399209f72fa7586aa019bd55ea7f28c9fbfae`
+- [x] Accepted content: the local test accounts with the company screens reporter. `check: blob apps/web/scripts/local-fixture.mjs b348bdfb85682a2fc379d1fb041aa004a69f7bdf`
+- [x] Accepted content: the bookings screen of one record. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 02c40f2c4f1868eca7299e43981622d9df96ac4e`
+- [x] Accepted content: the bookings screen. `check: blob apps/web/src/app/[locale]/app/bookings/page.tsx d4c0d9df3dc8f173ee29d4cffeba89a158499bff`
+- [x] Accepted content: the customers screen of one record. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx 41e1f75c1a77ee457a604215501eeab10fc1a536`
+- [x] Accepted content: the customers screen. `check: blob apps/web/src/app/[locale]/app/customers/page.tsx c23ea037141b1f6fb08f811167dfa26faa903776`
+- [x] Accepted content: the invoices screen of one record. `check: blob apps/web/src/app/[locale]/app/invoices/[id]/page.tsx 11066a25603b2e9aa95cf91d6dad802c1b8176fe`
+- [x] Accepted content: the invoices screen. `check: blob apps/web/src/app/[locale]/app/invoices/page.tsx 6d24e96cfad2131b4d5a44200bb4aca856652069`
+- [x] Accepted content: the leads screen of one record. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx fe7d4d9a8b094a496c4175356ff68f8b97ecdfb6`
+- [x] Accepted content: the leads screen. `check: blob apps/web/src/app/[locale]/app/leads/page.tsx 8ec26a1b0931c126e80b76005313662698dc7413`
+- [x] Accepted content: the CSV export of My sales. `check: blob apps/web/src/app/[locale]/app/my-sales/export/route.ts fd85edc3c6af00f7a5f68ab9d1d2077149265c0d`
+- [x] Accepted content: the workspace with setup steps, today and the live figures. `check: blob apps/web/src/app/[locale]/app/page.tsx 8a7c43cd4c5e044a771c35d5819ebe92901b9873`
+- [x] Accepted content: the quotations screen of one record. `check: blob apps/web/src/app/[locale]/app/quotations/[id]/page.tsx e1e261fc3ba31d942ec11c8117ac6ea475619171`
+- [x] Accepted content: the quotations screen. `check: blob apps/web/src/app/[locale]/app/quotations/page.tsx 8fba9ef914d05d1e250924521375b1c95651f465`
+- [x] Accepted content: the refunds screen. `check: blob apps/web/src/app/[locale]/app/refunds/page.tsx 0caaafd81c98e35f330399e43ee469af1c8a9ee7`
+- [x] Accepted content: the account and company settings screen. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 004d45ebce3e4a4d81782d74562f988dfbf876b4`
+- [x] Accepted content: the statements screen. `check: blob apps/web/src/app/[locale]/app/statements/page.tsx c33b3dbb8f1e0adb93bc4053c4fdda38db7b1640`
+- [x] Accepted content: the supplier payments screen. `check: blob apps/web/src/app/[locale]/app/supplier-payments/page.tsx e4d34d45207885088f334a306e888ea49d9d7ce4`
+- [x] Accepted content: the CSV export of the team sales. `check: blob apps/web/src/app/[locale]/app/team-sales/export/route.ts 01cd4abb4d9326507e3d18e8e1600c1e596647bf`
+- [x] Accepted content: the Team sales screen. `check: blob apps/web/src/app/[locale]/app/team-sales/page.tsx 3faf7b02c4f024ea444936166473cee39dd258ae`
+- [x] Accepted content: the page frame, naming the browser and home screen icons. `check: blob apps/web/src/app/[locale]/layout.tsx e6beb65a8efd9a6599ac962461fc9ad8c2f41e2c`
+- [x] Accepted content: the CRM write actions. `check: blob apps/web/src/app/actions/crm.ts 2992068964c1479fcf741f6fd820cbbbecbe070b`
+- [x] Accepted content: the finance write actions. `check: blob apps/web/src/app/actions/finance.ts 6e53b4726553aed28f285435d4c356a586d327b0`
+- [x] Accepted content: the page frame. `check: blob apps/web/src/components/app/page.tsx f345b44f99fb458e7acad788ef78c31a04b1a47c`
+- [x] Accepted content: the menu groups and sections in one list. `check: blob apps/web/src/components/app/sections.ts e76b9390439f726e4d8eef8649c7c8d3aa4f15ce`
+- [x] Accepted content: the finance forms. `check: blob apps/web/src/components/crm/finance-forms.tsx dd3e27065e0541e85a772d35b27611a496ec7840`
+- [x] Accepted content: the finance lists. `check: blob apps/web/src/components/crm/finance-list.tsx 9d9017c075360a9bf975a97cded5bece0396d634`
+- [x] Accepted content: the period, export and print bar. `check: blob apps/web/src/components/crm/sales-period.tsx 180ea22ca9f4f0a05ba096b1c39b5405f0e0fa1a`
+- [x] Accepted content: the list search form with its export link. `check: blob apps/web/src/components/crm/search-form.tsx 117b36503be6b93fb71cdd640885d2d9d4833855`
+- [x] Accepted content: the CRM write forms. `check: blob apps/web/src/components/crm/write-forms.tsx 4ee4c00cf0e5b9b1c34b637f529f8d5031a0b156`
+- [x] Accepted content: the menu component with a plain item. `check: blob apps/web/src/components/ui/dropdown-menu.tsx 37ab239396dd3cf988747e9048f977ef94a14418`
+- [x] Accepted content: the select component that keeps a refused value. `check: blob apps/web/src/components/ui/native-select.tsx 064e793c34a88fd0824310200cc07aa38266184c`
+- [x] Accepted content: the Arabic Help guide. `check: blob apps/web/src/help/ar.ts 06661ab788c94d1dc57672c5f6f892aea05f212b`
+- [x] Accepted content: the English Help guide. `check: blob apps/web/src/help/en.ts 5c9221b544f13ee21b439a0a0e20bee494efcd3a`
+- [x] Accepted content: the Help topics unit tests. `check: blob apps/web/src/help/guide.test.ts 6713cd993f180b1e55d7512ebd204b3744d87b7d`
+- [x] Accepted content: the form parser unit tests. `check: blob apps/web/src/lib/crm-forms.test.ts 01b8f365bfa846b451f326c087d9b2f1584c675f`
+- [x] Accepted content: the form parsers. `check: blob apps/web/src/lib/crm-forms.ts 129081ad8135dd1e3f424f62a27687eb9b7001d8`
+- [x] Accepted content: the page address parser unit tests. `check: blob apps/web/src/lib/crm-params.test.ts 15122ee7736986d52df39c9bba2575f1608b81a0`
+- [x] Accepted content: the page address parsers. `check: blob apps/web/src/lib/crm-params.ts 595c7ae44633376380f6704d4ef12ec92c2c639f`
+- [x] Accepted content: the CRM reads under row security. `check: blob apps/web/src/lib/crm.ts 2951896221135cd2ba40e5542d11d5898b273c5b`
+- [x] Accepted content: the sales totals unit tests. `check: blob apps/web/src/lib/sales.test.ts b35b02760ec0c03db3cf97d2f9489d51094a6d5b`
+- [x] Accepted content: the sales totals and CSV text. `check: blob apps/web/src/lib/sales.ts 8613b1a34c88bbaacb394e322f0a1fc574bcf853`
+- [x] Accepted content: the remembered language cookie sent once. `check: blob apps/web/src/proxy.ts 0c3d8f5dc2a14c5f5b48522cf83a0ef7509c29a6`
+- [x] Accepted content: the agenda and visa board end-to-end tests. `check: blob apps/web/e2e/agenda.spec.ts 57f905a00ef74ff9b320eb42d3adec4c6976c4a3`
+- [x] Accepted content: the company screens end-to-end tests. `check: blob apps/web/e2e/company.spec.ts 0cc153e53586bf33fb30481e78810ce32a52d4d2`
+- [x] Accepted content: the agenda screen. `check: blob apps/web/src/app/[locale]/app/agenda/page.tsx fc8a29fa54524ffd798132cc9ee592c5f6257437`
+- [x] Accepted content: the CSV export of the daily cash. `check: blob apps/web/src/app/[locale]/app/cash/export/route.ts 9f8d1e574e29cda8afd53d4a504255a93b9194b5`
+- [x] Accepted content: the daily cash screen. `check: blob apps/web/src/app/[locale]/app/cash/page.tsx 56ac6c88a01cc0d5c00a949df0de6716fb6c50fa`
+- [x] Accepted content: the CSV export of lead conversion. `check: blob apps/web/src/app/[locale]/app/conversion/export/route.ts 3ff06f5c2181094f58df4b78d33568e50d462650`
+- [x] Accepted content: the lead conversion screen. `check: blob apps/web/src/app/[locale]/app/conversion/page.tsx 7642fc0eaf3f978ae38c11e31fbaa8189fab1bd6`
+- [x] Accepted content: the CSV export of the record lists. `check: blob apps/web/src/app/[locale]/app/export/[list]/route.ts 5d4069ba2577057181c5100fa15ba6a80efc2756`
+- [x] Accepted content: the CSV export of the margins. `check: blob apps/web/src/app/[locale]/app/margins/export/route.ts 9904c33cb28a8e5ae8da3863a330c8f3c51230d8`
+- [x] Accepted content: the margins screen. `check: blob apps/web/src/app/[locale]/app/margins/page.tsx 35d8f46a6a81226397b1ea70e6c37ddfa2fdb21e`
+- [x] Accepted content: the receipts screen of one record. `check: blob apps/web/src/app/[locale]/app/receipts/[id]/page.tsx b11ceff7855cbd080b3d0b8b3f1724b518d78c3f`
+- [x] Accepted content: the CSV export of one customer group. `check: blob apps/web/src/app/[locale]/app/segments/[id]/export/route.ts 973cb79be35fabb4755696d5b7b5e079c2a3c481`
+- [x] Accepted content: the customer groups screen of one record. `check: blob apps/web/src/app/[locale]/app/segments/[id]/page.tsx ca0fa5cab4127dc73dc47d0698e212e13532c1c1`
+- [x] Accepted content: the customer groups screen. `check: blob apps/web/src/app/[locale]/app/segments/page.tsx c572e64a8da14cca6eec063effb7f5284fad40c7`
+- [x] Accepted content: the CSV export of one statement. `check: blob apps/web/src/app/[locale]/app/statements/[party]/[id]/export/route.ts d8c79aafeb5503d338e1c1fbc94b4a780c697473`
+- [x] Accepted content: the customer and supplier statement screen of one record. `check: blob apps/web/src/app/[locale]/app/statements/[party]/[id]/page.tsx e2af45364139c8213a2fcd5bdeb47371c1930434`
+- [x] Accepted content: the sales targets screen. `check: blob apps/web/src/app/[locale]/app/targets/page.tsx 6842450afcf16fb03f68945809d33d8bef1d9116`
+- [x] Accepted content: the settings, price cap and customer group write actions. `check: blob apps/web/src/app/actions/settings.ts 31131083f44da9c126c61b15299d82ae490da075`
+- [x] Accepted content: the icons of the installed app. `check: blob apps/web/src/app/icons/[name]/route.ts 30d47f9d196dc7a6560422f4aa8779ec43234fb3`
+- [x] Accepted content: the install manifest. `check: blob apps/web/src/app/manifest.ts 68bba6aeea1d9f03e37f0c51ce227b9ed68f3659`
+- [x] Accepted content: the live figure cards of the workspace. `check: blob apps/web/src/components/app/module-cards.tsx f34c8f9dc79dda916b1a57c78e2a24fc0d965696`
+- [x] Accepted content: the setup steps of a new company. `check: blob apps/web/src/components/app/setup-checklist.tsx 71d8c6e52496e141ba352f518ee482d81dffb9f1`
+- [x] Accepted content: the today block of the workspace. `check: blob apps/web/src/components/app/today-block.tsx c35b3b34788c8f11962bfc081fa4afce45750d40`
+- [x] Accepted content: the dated agenda list. `check: blob apps/web/src/components/crm/agenda-list.tsx 0c55ef29eb395a839c508a11d47780e41544c2aa`
+- [x] Accepted content: the instalment and cancellation settlement forms. `check: blob apps/web/src/components/crm/booking-money-forms.tsx bdabc419e5b8125cbeb6c236555adeb5429ab14d`
+- [x] Accepted content: the departure checklist. `check: blob apps/web/src/components/crm/departure-checklist.tsx 2b444c6a4a390a3f09111e6f0c66a4f98d5ea45b`
+- [x] Accepted content: the company letterhead of printed documents. `check: blob apps/web/src/components/crm/letterhead.tsx a6c48f54fef27c9451f3f85efdf88cb10b185c13`
+- [x] Accepted content: the money figures shared by the finance screens. `check: blob apps/web/src/components/crm/profit.tsx 0cca84082a6a3f8d43a00b641a844db43dce03c8`
+- [x] Accepted content: the customer group rules in words. `check: blob apps/web/src/components/crm/segment-criteria.ts f69f7341bb5bea8c340eb4d3feedc098b86229b6`
+- [x] Accepted content: the customer group forms. `check: blob apps/web/src/components/crm/segment-forms.tsx 0985b5f22087a298d0ccab2218aa5ca383ea179f`
+- [x] Accepted content: the reminder, company settings and price cap forms. `check: blob apps/web/src/components/crm/settings-forms.tsx ee119ad6cb904560833bfd43e721f7312aaec6e2`
+- [x] Accepted content: the previous and next period links. `check: blob apps/web/src/components/crm/step-nav.tsx 656216a156c084b39a169b11ad0403fce1ab521e`
+- [x] Accepted content: the visa board. `check: blob apps/web/src/components/crm/visa-board.tsx 6972ec8bb60c793d986a3fba724c6548d1ac92ff`
+- [x] Accepted content: the WhatsApp message menu. `check: blob apps/web/src/components/crm/whatsapp-menu.tsx 40d0c160603767095f0f67c1798b83615d21cf70`
+- [x] Accepted content: the WhatsApp links with their message texts. `check: blob apps/web/src/components/crm/whatsapp.tsx ebc17f5f331bd1650f8b03897388207c56a0ed81`
+- [x] Accepted content: the amount in words unit tests. `check: blob apps/web/src/lib/amount-words.test.ts 1b9e71b452a0c974ec23795877bbc01565826765`
+- [x] Accepted content: the amount in words. `check: blob apps/web/src/lib/amount-words.ts 06a669f6421d6796481200082e5e2f1c8b7fe48b`
+- [x] Accepted content: the app icon drawn in code. `check: blob apps/web/src/lib/app-icon.tsx 0aade25838c4e764f3f65b7f6623385d51a8a27a`
+- [x] Accepted content: the shared parts of every CSV export. `check: blob apps/web/src/lib/csv-export.ts 2f4bdba74191fa05cf9ec330f9219c248aaffb71`
+- [x] Accepted content: the instalment split unit tests. `check: blob apps/web/src/lib/instalments.test.ts 0e1d7e55932d8ff972700b4ce5281e8ad5bcf6b9`
+- [x] Accepted content: the instalment split. `check: blob apps/web/src/lib/instalments.ts d139bbf6775854cff88398d14b530325359cb318`
+- [x] Accepted content: the setup steps unit tests. `check: blob apps/web/src/lib/setup.test.ts 1de655c2c324859f6cf532e6dcb4afc2d1541af5`
+- [x] Accepted content: the setup steps of a new company in one list. `check: blob apps/web/src/lib/setup.ts f64d5343bd8b1b1b6a20d15faf7d3bbe5d9c5bb7`
+- [x] Accepted content: the WhatsApp link unit tests. `check: blob apps/web/src/lib/whatsapp.test.ts 09a37c030982dffc0efd29f8e342a8d82df481e1`
+- [x] Accepted content: the WhatsApp link. `check: blob apps/web/src/lib/whatsapp.ts 57a040e63b1a17ec37db6d6c78b64628682a0ac6`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The root package manifest is unchanged. `check: same package.json @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @2a621c89937194ea6748556900eb4b9705a1d224`
+- [x] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 290 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -309,12 +309,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 9EE1D594613414829BDAC7FBE6753AA1D32571524A3659D969F4529EBC67BE88, allocated blob e89c6d1d08e96b4feb86b90aaa62bf1e473c2d42, the one corrected test and the 90 carried outputs (each Git blob equal to the Draft's), the 14 unchanged files and the declared scope verified; the five guards and the apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite among them) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: original root C:\Users\My Lab\Documents\GitHub\CRM, CLI 3.0.0, 6 containers (web-ci.yml exclusions), ports 553xx). This original root owns fresh receipt bdde11a41253417092f21c47e4942eec2be60e993116467117202ee5febc4980, finishHead 6210f5e583600c0ba2dc0a90504406a0d50e2e92, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt bdde11a41253417092f21c47e4942eec2be60e993116467117202ee5febc4980 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
