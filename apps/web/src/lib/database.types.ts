@@ -1683,6 +1683,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"feature_groups": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"name": string | null,"sort_order": number,"tenant_id": string,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string | null,"sort_order"?: number,"tenant_id": string,"updated_at"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string | null,"sort_order"?: number,"tenant_id"?: string,"updated_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feature_groups_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "feature_groups_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"financial_accounts": {
                   Row: {
                     "created_at": string,"currency_code": string,"financial_account_type_code": string,"id": string,"is_active": boolean,"name": string,"opening_balance": number,"tenant_id": string,"updated_at": string
@@ -3175,6 +3201,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tenant_features": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"group_code": string | null,"id": string,"is_enabled": boolean,"permission_id": string,"tenant_id": string,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"group_code"?: string | null,"id"?: string,"is_enabled"?: boolean,"permission_id": string,"tenant_id": string,"updated_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"group_code"?: string | null,"id"?: string,"is_enabled"?: boolean,"permission_id"?: string,"tenant_id"?: string,"updated_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tenant_features_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "tenant_features_permission_id_fkey"
+      columns: ["permission_id"]
+isOneToOne: false
+      referencedRelation: "permissions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tenant_features_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tenant_license_activations": {
                   Row: {
                     "auto_renew": boolean,"billing_period_code": string,"consumed_at": string | null,"consumed_by": string | null,"expires_at": string,"id": string,"issued_at": string,"issued_note": string | null,"plan_code": string,"revoked_at": string | null,"revoked_reason": string | null,"tenant_id": string,"token_hash": string
@@ -3203,14 +3261,14 @@ isOneToOne: false
                   ]
                 },"tenant_settings": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"expiry_lead_days": (number)[],"id": string,"licence_number": string | null,"logo_path": string | null,"payment_lead_days": number,"quotation_lead_days": number,"tenant_id": string,"updated_at": string | null
+                    "created_at": string,"created_by": string | null,"expiry_lead_days": (number)[],"id": string,"licence_number": string | null,"logo_path": string | null,"minimum_markup_percent": number | null,"payment_lead_days": number,"quotation_lead_days": number,"tenant_id": string,"updated_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"expiry_lead_days"?: (number)[],"id"?: string,"licence_number"?: string | null,"logo_path"?: string | null,"payment_lead_days"?: number,"quotation_lead_days"?: number,"tenant_id": string,"updated_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"expiry_lead_days"?: (number)[],"id"?: string,"licence_number"?: string | null,"logo_path"?: string | null,"minimum_markup_percent"?: number | null,"payment_lead_days"?: number,"quotation_lead_days"?: number,"tenant_id": string,"updated_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"expiry_lead_days"?: (number)[],"id"?: string,"licence_number"?: string | null,"logo_path"?: string | null,"payment_lead_days"?: number,"quotation_lead_days"?: number,"tenant_id"?: string,"updated_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"expiry_lead_days"?: (number)[],"id"?: string,"licence_number"?: string | null,"logo_path"?: string | null,"minimum_markup_percent"?: number | null,"payment_lead_days"?: number,"quotation_lead_days"?: number,"tenant_id"?: string,"updated_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -3591,6 +3649,11 @@ isOneToOne: false
               "is_active": boolean,"membership_id": string,"tenant_id": string,"tenant_name": string
             }[]
                            },
+"activity_log":
+{ Args: { "p_before"?: number,"p_entity_id"?: string,"p_entity_type"?: string,"p_event_type_code"?: string,"p_from"?: string,"p_limit"?: number,"p_to"?: string,"p_user_id"?: string }; Returns: {
+              "actor_name": string,"actor_user_id": string,"created_at": string,"entity_id": string,"entity_type": string,"event_type_code": string,"new_state": string,"previous_state": string,"reason": string,"seq": number,"severity_code": string
+            }[]
+                           },
 "add_customer_contact_method":
 { Args: { "p_contact_method_type_code": string,"p_customer_id": string,"p_is_primary"?: boolean,"p_value": string }; Returns: string
                            },
@@ -3773,6 +3836,16 @@ isOneToOne: false
               "days_until_expiry": number,"document_id": string,"document_type_code": string,"expires_at": string,"is_confidential": boolean,"title": string
             }[]
                            },
+"feature_catalog":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "built_in_group": string,"can_switch_off": boolean,"group_code": string,"is_enabled": boolean,"permission_key": string,"plan_allows": boolean
+            }[]
+                           },
+"feature_group_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"is_active": boolean,"is_built_in": boolean,"name": string,"sort_order": number
+            }[]
+                           },
 "financial_documents":
 { Args: Record<PropertyKey, never>; Returns: {
               "document_id": string,"document_type_code": string,"invoice_id": string,"is_confidential": boolean,"lifecycle_status_code": string,"receipt_id": string,"title": string
@@ -3818,6 +3891,11 @@ isOneToOne: false
 "link_passenger_to_booking_item":
 { Args: { "p_booking_item_id": string,"p_cost_amount_override"?: number,"p_passenger_id": string,"p_selling_amount_override"?: number }; Returns: string
                            },
+"list_values":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"is_active": boolean,"is_built_in": boolean,"is_changed": boolean,"label": string,"list_code": string,"list_name": string,"sort_order": number
+            }[]
+                           },
 "margin_report":
 { Args: { "p_branch_id"?: string,"p_by": string,"p_from"?: string,"p_to"?: string }; Returns: {
               "commission_total": number,"company_profit": number,"cost_total": number,"currency_code": string,"gross_profit": number,"group_key": string,"group_label": string,"item_count": number,"selling_total": number
@@ -3825,6 +3903,9 @@ isOneToOne: false
                            },
 "merge_customer_identity":
 { Args: { "p_reason"?: string,"p_source_customer_id": string,"p_target_customer_id": string }; Returns: string
+                           },
+"move_features":
+{ Args: { "p_group_code": string,"p_permission_keys": (string)[] }; Returns: number
                            },
 "my_memberships":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -3872,6 +3953,9 @@ isOneToOne: false
 "remove_customer_tag":
 { Args: { "p_customer_id": string,"p_tag_code": string }; Returns: undefined
                            },
+"remove_feature_group":
+{ Args: { "p_code": string }; Returns: undefined
+                           },
 "remove_lead_tag":
 { Args: { "p_lead_id": string,"p_tag_code": string }; Returns: undefined
                            },
@@ -3907,6 +3991,12 @@ isOneToOne: false
 "save_customer_segment":
 { Args: { "p_destination_country_code"?: string,"p_last_trip_max_days"?: number,"p_last_trip_min_days"?: number,"p_min_spend"?: number,"p_name": string,"p_season_months"?: (number)[],"p_segment_id": string,"p_spend_currency_code"?: string,"p_tag_codes"?: (string)[] }; Returns: string
                            },
+"save_feature_group":
+{ Args: { "p_code": string,"p_name": string,"p_sort_order": number }; Returns: string
+                           },
+"save_list_value":
+{ Args: { "p_code": string,"p_is_active": boolean,"p_label": string,"p_list_code": string,"p_sort_order": number }; Returns: string
+                           },
 "scheduled_job_health":
 { Args: Record<PropertyKey, never>; Returns: {
               "finding_type_code": string,"job_name": string,"last_seen_at": string,"max_attempts": number,"oldest_open_age": string,"open_items": number,"tenants_affected": number
@@ -3931,6 +4021,12 @@ isOneToOne: false
                            },
 "set_document_legal_hold":
 { Args: { "p_active": boolean,"p_document_id": string,"p_reason": string }; Returns: undefined
+                           },
+"set_member_features":
+{ Args: { "p_keys_off": (string)[],"p_keys_on": (string)[],"p_user_id": string }; Returns: number
+                           },
+"set_minimum_markup":
+{ Args: { "p_percent"?: number }; Returns: undefined
                            },
 "set_my_reminder_preference":
 { Args: { "p_is_enabled": boolean,"p_kind": string }; Returns: string
@@ -3961,6 +4057,9 @@ isOneToOne: false
 { Args: { "p_supplier_id": string }; Returns: {
               "credit_limit_amount": number,"credit_limit_currency_code": string,"exposure_amount": number,"permitted": boolean,"threshold_exceeded": boolean,"unconvertible_currencies": (string)[]
             }[]
+                           },
+"switch_features":
+{ Args: { "p_is_enabled": boolean,"p_permission_keys": (string)[] }; Returns: number
                            },
 "team_sales_performance":
 { Args: { "p_branch_id"?: string,"p_from"?: string,"p_to"?: string }; Returns: {

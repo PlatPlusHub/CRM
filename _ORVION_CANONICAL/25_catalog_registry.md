@@ -314,7 +314,7 @@ Usage:
 
 Tenant additions:
 
-Allowed through the catalog screen once tenants can edit catalogs. Until then the five system tags are the vocabulary.
+Allowed through `public.save_list_value` (`MANAGE_TENANT_SETTINGS`, SPEC-369): a company adds its own values and may rename, reorder or retire any value for itself. Without a change of its own, the five system tags are the vocabulary.
 
 ---
 
@@ -374,7 +374,7 @@ Usage:
 
 Tenant additions:
 
-Allowed through the catalog screen once tenants can edit catalogs. Until then the system values are the vocabulary.
+Allowed through `public.save_list_value` (`MANAGE_TENANT_SETTINGS`, SPEC-369): a company adds its own values and may rename, reorder or retire any value for itself. Without a change of its own, the system values are the vocabulary.
 
 ---
 
@@ -396,7 +396,7 @@ Usage:
 
 Tenant additions:
 
-Allowed through the catalog screen once tenants can edit catalogs. Until then the system values are the vocabulary.
+Allowed through `public.save_list_value` (`MANAGE_TENANT_SETTINGS`, SPEC-369): a company adds its own values and may rename, reorder or retire any value for itself. Without a change of its own, the system values are the vocabulary.
 
 ---
 
@@ -417,7 +417,7 @@ Usage:
 
 Tenant additions:
 
-Allowed through the catalog screen once tenants can edit catalogs. Until then the system values are the vocabulary.
+Allowed through `public.save_list_value` (`MANAGE_TENANT_SETTINGS`, SPEC-369): a company adds its own values and may rename, reorder or retire any value for itself. Without a change of its own, the system values are the vocabulary.
 
 ---
 

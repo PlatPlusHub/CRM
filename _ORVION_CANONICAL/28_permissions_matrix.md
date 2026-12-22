@@ -285,6 +285,7 @@ Notes:
 | MANAGE_USERS | Yes | Yes | Branch only | Department only | No | Optional | tenant/branch/department |
 | MANAGE_ROLES | Yes | Yes | No | No | No | Optional | tenant |
 | MANAGE_PERMISSIONS | Yes | Yes | No | No | No | Optional | tenant |
+| VIEW_AUDIT_LOG | Yes | Yes | No | No | No | No | tenant |
 | VIEW_ALL_BRANCHES | Yes | Yes | No | No | Finance related | Optional | tenant |
 | VIEW_BRANCH_DATA | Yes | Yes | Own branch | Own department | Finance related | Optional | branch |
 
@@ -293,6 +294,8 @@ Notes:
 - Department Manager manages only their department inside their branch.
 - Branch Manager sees all departments inside their branch.
 - CEO sees all branches.
+- `VIEW_AUDIT_LOG` reads who did what and when across the company through `public.activity_log`; the event payload is not returned (SPEC-369).
+- A `MANAGE_PERMISSIONS` holder can switch a feature off for the whole company (`public.switch_features`, SPEC-369). A feature that is off is refused to every user of that company, whatever their role or personal grant. `MANAGE_PERMISSIONS`, `MANAGE_USERS` and `MANAGE_TENANT_SETTINGS` cannot be switched off.
 
 ---
 

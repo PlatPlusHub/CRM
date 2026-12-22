@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -96,7 +96,7 @@ Founder Secondary, `supabase config push`, hosting, Edge Function secrets, spend
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -2782,6 +2782,37 @@ Post-Implementation Proof Obligation: All of the following must hold:
 ## Execution Log
 
 None.
+
+
+### 2026-12-22 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 3243c054aed9081a4a52bab147999e0944e9cd66 and every source anchor matched there; Draft allocated as be51096 and approved as 824fbf5 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `supabase/migrations/20261222090000_feature_groups_and_company_switches.sql` edited exactly as the step states; blob f738dd1803de958a959624b514ca52dc398c9419 (658 insertions, 0 deletions (created)).
+- Step 3 Applied: `supabase/migrations/20261222100000_company_lists.sql` edited exactly as the step states; blob 766bae7ce24a7c72cc8706b024db8b0dc415c4e8 (134 insertions, 0 deletions (created)).
+- Step 4 Applied: `supabase/migrations/20261222110000_activity_log.sql` edited exactly as the step states; blob bb5b415d6ead1756c168a21461e527cd755d26a6 (78 insertions, 0 deletions (created)).
+- Step 5 Applied: `supabase/migrations/20261222120000_low_price_needs_approval.sql` edited exactly as the step states; blob 3a505712e61e6dfb3a705275a2c0b93cd674045a (110 insertions, 0 deletions (created)).
+- Step 6 Applied: `supabase/tests/224_feature_groups_and_company_switches_test.sql` edited exactly as the step states; blob f2ffddcd344abc9a1912f7e2a7ca653e93c3f462 (296 insertions, 0 deletions (created)).
+- Step 7 Applied: `supabase/tests/225_company_lists_test.sql` edited exactly as the step states; blob 571947c279c74f80202d04824ee5cd3d0590ea88 (132 insertions, 0 deletions (created)).
+- Step 8 Applied: `supabase/tests/226_activity_log_test.sql` edited exactly as the step states; blob 2c7a994c24053092bfff834d1031d5787675659f (101 insertions, 0 deletions (created)).
+- Step 9 Applied: `supabase/tests/227_low_price_needs_approval_test.sql` edited exactly as the step states; blob 486f011e648dce4bd60b1f6e99fc26c2d7814bd7 (181 insertions, 0 deletions (created)).
+- Step 10 Applied: `_ORVION_CANONICAL/25_catalog_registry.md` edited exactly as the step states; blob 8d7eedb3872db1bc12ef6eaa92619c6338564ed7 (4 insertions, 4 deletions).
+- Step 11 Applied: `_ORVION_CANONICAL/27_event_catalog.md` edited exactly as the step states; blob cb2e3cee092e5ea500cc92069b3ea49673c5ac71 (18 insertions, 0 deletions).
+- Step 12 Applied: `_ORVION_CANONICAL/28_permissions_matrix.md` edited exactly as the step states; blob d6b0b3333d38df1f1383733b66bc03641dce5552 (3 insertions, 0 deletions).
+- Step 13 Applied: `apps/web/src/lib/database.types.ts` edited exactly as the step states; blob eae38632eb0a06a30614606a700c37cbe02334ab (102 insertions, 3 deletions).
+- Step 14 Applied: `reports/master/MASTER_API_CONTRACT.md` edited exactly as the step states; blob 9e2943f62d9c75ed4df7455e6ade7b34c75bf255 (14 insertions, 1 deletions).
+- Step 15 Applied: `reports/master/MASTER_EXECUTION_PLAN.md` edited exactly as the step states; blob d4337e2722171f136781e09514b43e90e3a34676 (3 insertions, 1 deletions).
+- Step 16 Applied: `reports/master/MASTER_GAP_REGISTER.md` edited exactly as the step states; blob bfea880f4c60a20926be535f9f0de3500022ebc4 (3 insertions, 1 deletions).
+- Step 17 Applied: `reports/master/MASTER_SURFACE_DISPOSITION.md` edited exactly as the step states; blob aa042dcdcfb2e8393f6a27f937f87d9d3ae295b0 (7 insertions, 3 deletions).
+- Step 18 Applied: `scripts/verify_database.sql` edited exactly as the step states; blob f5a3edfcde0109f56dd86acfee913a5cfcc8082c (8 insertions, 4 deletions).
+- Step 19 Applied: `supabase/tests/102_financial_account_identity_and_definer_surface_test.sql` edited exactly as the step states; blob 9b2bac67e9f8beaea76cdfc46b9b23e581f8bafa (2 insertions, 2 deletions).
+- Step 20 Applied: `supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql` edited exactly as the step states; blob 52e84af4526f0ea844b60e8b730e5e2347ef5b47 (11 insertions, 1 deletions).
+- Step 21 Applied: `supabase/tests/53_api_surface_test.sql` edited exactly as the step states; blob e4821eaf5b3d775c19e6a053202651848453e279 (17 insertions, 2 deletions).
+- Step 22 Applied: `_ORVION_CANONICAL/manifest.md` edited exactly as the step states (Draft Step 21, pre-deploy Live state, blob 414204e126a75700c2a23033dda3daebab069d75); Draft Step 24 then replaced that Live state with the verified 302 state, committed blob 594a9c95abafc01b06dd8ae5eaab40ebc7f70893 (1 insertions, 1 deletions against the Approve commit).
+- Draft Step 22 Applied: native DATABASE readiness passed on files blob-identical to this implementation (pgTAP 227 files / 5070 assertions twice, Result PASS; native HTTP 86 passed, 0 failed; smoke ALL CHECKS PASSED at 95 tables and 82/693 catalog; DATABASE RUNTIME VERIFICATION PASSED) (Workbench spec369/runtime/original-readiness.log, SHA-256 9de56fe421fb5bbd37e5a26738125bef4a01f67057b0c359eaa9ec3c2dfd0d4a); local ledger 302 / 20261222120000 / 848d7db18225719d24f45e93f53dadce, migration blobs and the generated API contract PASS (original-step22-local-full.log, SHA-256 5ca00d144ae5314295fa17c8c0ca886cc6a5fd06091b7e4d313e9024e05d9cc9; consistency reported only RECOVER-1); local parity 302 recorded (original-local-parity-302.log, local-target-facts-302.json); Primary read-only preflight 298 / 20261221110000 / 143b5a4db00dbbeee746ab6e2dbcd809, all four targets absent, MATCH (primary-preflight-step22.log, SHA-256 717a58a548b8904239d346a62aa51493d9700fe4dffc19ed1e674b2678680048).
+- Draft Step 23 Applied: under the recorded delegated Gate 2 (GATE2-SPEC-369-DELEGATED.md, SHA-256 ae902375b6cd3e4f2fb10b2aa21f5432594c4fc070439f85769ecd64f5fca35f; not repeated), the four migrations 20261222090000, 20261222100000, 20261222110000 and 20261222120000 applied once each, in order, to Platinum Primary vrvtsxexkiiiivlkdxzp; after each, the stored statements MD5 and bytes equalled the file (4/4 MATCH, gate2-transcription-md5.log, SHA-256 61f2889a69775a4aa5be2dfa1521f3a11580d467a8a50decc54ffad71c9323ef); temporary connector versions renamed by the guarded block original-primary-rename.sql (SHA-256 9ff5a41340f9e55ff9142e5748694bef6f3f2c9b4d508b5ef771686dde120f29), guards passed; post-deploy ledger 302 / 20261222120000 / 848d7db18225719d24f45e93f53dadce, the target facts equal local-target-facts-302.json in every field but read time and rows (Primary rows 0), and all ten ACL parity surfaces plus combined 5a570118c13da3461f27015213b39007 (3944) and functions 9fde83927e104b31c5597d2e85a84de8 (495) equal the local 302 state (original-primary-postdeploy-read.log, SHA-256 bf4eed04f04df1b8eab749c95bb741a6ffba125be6eb32ab07d678d2bb122272). Founder Secondary untouched.
+- Draft Step 24 Applied: `reports/evidence/primary-ledger-evidence.json` records the ordered 302-entry ledger read from Primary at 2026-12-22T05:21:33.072699Z at the Approve commit (fingerprint 848d7db18225719d24f45e93f53dadce), function surface 9fde83927e104b31c5597d2e85a84de8 (495) and structural surface 5a570118c13da3461f27015213b39007 (3944) with all ten section hashes, blob 21a913e45a5e5384909c2035c8467e3cea2891b4 (14 insertions, 10 deletions); the manifest Live state carries the native fields and the suite count 227 / 5070; check_primary_ledger RECOVER-1 CLEAN, parity evidence CLEAN, `generate-ai-map.ps1 -Check` exit 0, repository consistency CLEAN, API contract blob unchanged (original-step24.log, SHA-256 8018c4b2a5942380149f7d9d5a655d7719e1bc7521b12ceab2a4aff0d76e381e); the change names only Write Scope paths. Fresh timed and watched Finish, Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

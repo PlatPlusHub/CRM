@@ -2,7 +2,9 @@
 
 Status: **Permanent cumulative execution plan.** Never recreate; evolve. Batches are ordered by *foundation-reopen risk first*, not by roadmap phase. Implementation timing is the owner's; this plan states the safest order and dependencies so any batch can be executed directly from the Master documents. Cross-reference: `MASTER_GAP_REGISTER.md`, `MASTER_DEPENDENCY_GRAPH.md`.
 
-Last updated: 2026-12-21 (CRM SPEC-366, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F2 group (tenant settings, reminder choices, the reminder engine, quotation renewal, ticketing deadlines, staff agenda, departure checklist, visa board, lead conversion report and customer segments). Migrations `20261221090000` to `20261221110000`, guard tests 221 to 223.)
+Last updated: 2026-12-22 (CRM SPEC-369, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F4 database (feature groups and company switches, company lists, the activity log and approval of a low price). Migrations `20261222090000` to `20261222120000`, guard tests 224 to 227.)
+
+Previously: 2026-12-21 (CRM SPEC-366, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F2 group (tenant settings, reminder choices, the reminder engine, quotation renewal, ticketing deadlines, staff agenda, departure checklist, visa board, lead conversion report and customer segments). Migrations `20261221090000` to `20261221110000`, guard tests 221 to 223.)
 
 Previously: 2026-12-20 (CRM SPEC-365, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F1 finance group (Hajj and Umrah price cap, account statements, daily cash summary, sales targets and margin report, instalment plans, cancellation with supplier penalty) and BOOK-14 and TENANT-2. Migrations `20261219100000` to `20261220130000`, guard tests 214 to 220.)
 

@@ -4,7 +4,9 @@ Status: **Permanent single source of truth for architectural findings.** Never r
 
 Owner policy in force: **Earn-It suspended for design/assurance only.** Findings are classified **Architecturally Required** (evidence proves it belongs in a complete modern Travel ERP/CRM/Revenue platform → its *design* must exist now) or **Architecturally Optional** (genuine independent/optimization choice). **Implementation timing belongs only to the owner.** The phrase "can be added later" is not used.
 
-Last updated: 2026-12-21 (CRM SPEC-366, F2 features: no finding opened; PERM-1 and RPC-1 are updated because `VIEW_ADVANCED_DASHBOARDS` now has a surface, the lead conversion report, and is held by `owner` and `ceo`; migration `20261221110000`, guard tests 186 and 223.)
+Last updated: 2026-12-22 (CRM SPEC-369, F4 features: no finding opened; migrations `20261222090000` to `20261222120000`, guard tests 224 to 227.)
+
+Previously: 2026-12-21 (CRM SPEC-366, F2 features: no finding opened; PERM-1 and RPC-1 are updated because `VIEW_ADVANCED_DASHBOARDS` now has a surface, the lead conversion report, and is held by `owner` and `ceo`; migration `20261221110000`, guard tests 186 and 223.)
 
 Previously: 2026-12-20 (CRM SPEC-365, F1 finance features: BOOK-14 registers and fixes that a booking item awaiting finance approval could reach `in_progress` or `completed` by a direct UPDATE, and TENANT-2 that a tenant could be provisioned with no currency, which made every quotation fail; migration `20261219100000`, guard test 214.)
 

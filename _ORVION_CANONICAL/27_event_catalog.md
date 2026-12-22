@@ -299,6 +299,24 @@ Severity: security
 
 `permission_granted` and `permission_revoked` are created when a user permission grant takes or leaves effect. When a live grant moves to another user, permission, effect or tenant, the old row is recorded leaving effect and the new row taking effect (RBAC-7, SPEC-307); an edit that changes no effect, such as a reason, records nothing.
 
+## feature_switched
+
+Severity: security
+
+A company switched one feature (permission key) on or off for all its users, through `public.switch_features` (SPEC-369). Only a real change records it.
+
+## feature_group_changed
+
+Severity: info
+
+A company added, renamed, reordered or removed a feature group, or moved a feature to another group (SPEC-369). A group never decides access.
+
+## list_value_changed
+
+Severity: info
+
+A company added, renamed, reordered or retired a value of one of its own lists, through `public.save_list_value` (SPEC-369).
+
 ---
 
 # Booking Events
