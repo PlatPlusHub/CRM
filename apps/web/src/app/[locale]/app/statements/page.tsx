@@ -8,10 +8,12 @@ import { Empty, type Formatter, money } from "@/components/crm/display";
 import { FilterLinks } from "@/components/crm/filter-links";
 import { Pagination } from "@/components/crm/pagination";
 import { SearchForm } from "@/components/crm/search-form";
+import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getFinanceOptions, listCustomerOutstanding, listSupplierOutstanding } from "@/lib/crm";
 import { pageNumber, searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
+import { cn } from "cn";
 
 // S5: the balances, per party and currency, largest first: what customers still owe (customer_outstanding, under the
 // caller's RLS) and, for VIEW_FINANCIAL_DOCUMENTS only, what the company still owes suppliers (supplier_outstanding).
@@ -88,10 +90,13 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
             <Balances
               testid="supplier-balance"
               format={format}
+              label={t("statement")}
+              open={(name) => t("openStatement", { name })}
               rows={rows.map((r) => ({
                 key: `${r.supplier_id}-${r.currency_code}`,
                 name: r.supplier_name ?? "—",
                 href: r.supplier_id ? `/app/suppliers/${r.supplier_id}` : null,
+                statement: r.supplier_id ? { pathname: `/app/statements/supplier/${r.supplier_id}`, query: { currency: r.currency_code ?? "" } } : null,
                 currency: r.currency_code,
                 figures: [
                   [t("cost"), r.cost_amount],
@@ -123,10 +128,13 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
           <Balances
             testid="customer-balance"
             format={format}
+            label={t("statement")}
+            open={(name) => t("openStatement", { name })}
             rows={rows.map((r) => ({
               key: `${r.customer_id}-${r.currency_code}`,
               name: r.full_name ?? "—",
               href: r.customer_id ? `/app/customers/${r.customer_id}` : null,
+              statement: options.mayView && r.customer_id ? { pathname: `/app/statements/customer/${r.customer_id}`, query: { currency: r.currency_code ?? "" } } : null,
               currency: r.currency_code,
               figures: [
                 [t("invoiced"), r.invoiced_amount],
@@ -147,13 +155,14 @@ type Balance = {
   key: string;
   name: string;
   href: string | null;
+  statement: { pathname: string; query: { currency: string } } | null;
   currency: string | null;
   figures: [string, number | null][];
   balance: [string, number | null];
 };
 
-/** One row per party and currency: the name opens the party, the figures wrap under it on a phone, the balance last. */
-function Balances({ rows, format, testid }: { rows: Balance[]; format: Formatter; testid: string }) {
+/** One row per party and currency: the name opens the party, the figures wrap under it on a phone, the balance, then its statement. */
+function Balances({ rows, format, testid, label, open }: { rows: Balance[]; format: Formatter; testid: string; label: string; open: (name: string) => string }) {
   return (
     <Surface className="overflow-hidden">
       <ul className="divide-y">
@@ -182,6 +191,12 @@ function Balances({ rows, format, testid }: { rows: Balance[]; format: Formatter
                 </dd>
               </div>
             </dl>
+            {row.statement ? (
+              <Link href={row.statement} aria-label={open(row.name)} data-print="hide" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}>
+                <ScrollText aria-hidden />
+                {label}
+              </Link>
+            ) : null}
           </li>
         ))}
       </ul>

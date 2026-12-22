@@ -8,6 +8,7 @@ import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty, Facts, FinanceStatusBadge, Ltr, money, Section, When } from "@/components/crm/display";
 import { InvoiceMoves, PaymentForm, ReceiptButton } from "@/components/crm/finance-forms";
 import { Day } from "@/components/crm/finance-list";
+import { Letterhead, TotalInWords } from "@/components/crm/letterhead";
 import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
 import { getFinanceOptions, getInvoice } from "@/lib/crm";
@@ -51,6 +52,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
   const since = new Date().toISOString();
   return (
     <>
+      <Letterhead kind="invoice" branchId={invoice.booking?.branch_id} />
       <PageHeader
         icon={ReceiptText}
         title={invoice.invoice_number}
@@ -89,13 +91,15 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
             [t("outstanding"), <span key="outstanding" data-testid="invoice-outstanding">{money(format, outstanding, currency)}</span>],
             [t("issuedOn"), <Day key="issued" value={invoice.invoice_date} format={format} />],
             [t("due"), invoice.due_date ? <Day key="due" value={invoice.due_date} format={format} /> : t("noDue")],
-            ...optional(invoice.author, t("createdBy"), invoice.author?.full_name),
+            ...optional(invoice.author, t("createdBy"), <span key="author" data-print="hide">{invoice.author?.full_name}</span>),
             ...optional(invoice.voided_at, t("voidedAt"), <When key="voided" value={invoice.voided_at} format={format} />),
             ...optional(invoice.void_reason, t("voidReasonFact"), <span key="void" className="whitespace-pre-wrap">{invoice.void_reason}</span>),
-            [t("updatedAt"), <When key="updated" value={invoice.updated_at} format={format} />],
+            [t("updatedAt"), <span key="updated" data-print="hide"><When value={invoice.updated_at} format={format} /></span>],
           ]}
         />
       </Section>
+
+      <TotalInWords amount={invoice.total_amount} currency={currency} />
 
       <Section id="payments" title={t("payments")}>
         {payments.length === 0 ? (
@@ -118,7 +122,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
                   {p.receipts.length > 0 ? (
                     p.receipts.map((r) => (
                       <span key={r.id}>
-                        {t("receipt")} <Ltr>{r.receipt_number}</Ltr>
+                        {t("receipt")} {link(`/app/receipts/${r.id}`, r.receipt_number)}
                       </span>
                     ))
                   ) : options.mayReceipt ? (
@@ -140,9 +144,11 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
         ) : null}
       </Section>
 
-      <Section id="timeline" title={crm("timeline")}>
-        <Timeline t={crm} format={format} events={timeline} actors={actors} />
-      </Section>
+      <div data-print="hide">
+        <Section id="timeline" title={crm("timeline")}>
+          <Timeline t={crm} format={format} events={timeline} actors={actors} />
+        </Section>
+      </div>
     </>
   );
 }

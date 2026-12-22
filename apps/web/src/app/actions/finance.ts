@@ -9,18 +9,24 @@ import {
   findOwnPayment,
   findOwnRefund,
   findOwnSupplierPayment,
+  getCancellationSettlement,
   getInvoiceState,
+  getPaymentSchedule,
   getRefundState,
   getTenantCurrency,
 } from "@/lib/crm";
 import {
   echo,
+  parseInstalmentPlanForm,
   parseInvoiceForm,
   parseInvoiceMoveForm,
   parsePaymentForm,
   parseReceiptForm,
   parseRefundForm,
   parseRefundMoveForm,
+  parseSalesTargetForm,
+  parseSalesTargetRemoval,
+  parseSettlementForm,
   parseSupplierPaymentForm,
   writeError,
 } from "@/lib/crm-forms";
@@ -173,4 +179,89 @@ export async function recordSupplierPayment(_prev: WriteState, formData: FormDat
   });
   if (error) return { error: writeError(error), values };
   return page("/app/supplier-payments", formData);
+}
+
+/** An employee's sales target for a month in the company's currency (set_sales_target, MANAGE_USERS); a second one replaces the first. */
+export async function setSalesTarget(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["userId", "amount"]);
+  const parsed = parseSalesTargetForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const currency = await getTenantCurrency();
+  if (!currency) return { error: "noCurrency", values };
+  const { userId, month, amount } = parsed.value;
+  const { error } = await supabase.rpc("set_sales_target", {
+    p_user_id: userId,
+    p_month: month,
+    p_currency_code: currency,
+    p_amount: amount,
+  });
+  if (error) return { error: writeError(error), values };
+  return page(`/app/targets?month=${month.slice(0, 7)}`, formData);
+}
+
+/** Remove one target: set_sales_target reads a null amount as "none" (its generated type cannot say so). */
+export async function removeSalesTarget(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseSalesTargetRemoval(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { userId, month, currency } = parsed.value;
+  const { error } = await supabase.rpc("set_sales_target", {
+    p_user_id: userId,
+    p_month: month,
+    p_currency_code: currency,
+    p_amount: null as unknown as number,
+  });
+  if (error) return { error: writeError(error), values: {} };
+  return page(`/app/targets?month=${month.slice(0, 7)}`, formData);
+}
+
+/**
+ * The booking's price in one currency as dated, issued invoices (create_instalment_plan, CREATE_INVOICE). The database
+ * refuses a second plan, so a refusal is a replay when the schedule already holds exactly the instalments sent.
+ */
+export async function createInstalmentPlan(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = {};
+  const parsed = parseInstalmentPlanForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { bookingId, currency, instalments } = parsed.value;
+  const { error } = await supabase.rpc("create_instalment_plan", { p_booking_id: bookingId, p_currency_code: currency, p_instalments: instalments });
+  if (error) {
+    const lines = (rows: { due_date: string; amount: number }[]) => rows.map((r) => `${r.due_date} ${r.amount.toFixed(2)}`).sort().join();
+    const now = (await getPaymentSchedule(bookingId)).filter((r) => r.currency_code === currency);
+    const same = lines(now.map((r) => ({ due_date: r.due_date, amount: Number(r.total_amount) }))) === lines(instalments);
+    if (!same) return { error: writeError(error), values };
+  }
+  return page(`/app/bookings/${bookingId}`, formData);
+}
+
+/**
+ * Cancels a service, or settles one already cancelled, with what the customer and the supplier get back
+ * (cancel_with_supplier_penalty, RECORD_REFUND). Settling twice is refused, so the same two refunds are a replay.
+ */
+export async function settleCancellation(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["cancellationReason", "refundReason", "reason"]);
+  const parsed = parseSettlementForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("cancel_with_supplier_penalty", {
+    p_booking_item_id: input.itemId,
+    p_customer_refund: input.customerRefund,
+    p_supplier_refund: input.supplierRefund,
+    p_cancellation_reason_code: input.cancellationReason ?? undefined,
+    p_refund_reason_code: input.refundReason,
+    p_reason: input.reason ?? undefined,
+  });
+  if (error) {
+    const now = (await getCancellationSettlement(input.bookingId)).find((r) => r.booking_item_id === input.itemId);
+    const same = !!now && Number(now.customer_refund) === input.customerRefund && Number(now.supplier_refund) === input.supplierRefund;
+    if (!same || input.customerRefund + input.supplierRefund === 0) return { error: writeError(error), values };
+  }
+  return page(`/app/bookings/${input.bookingId}`, formData);
 }

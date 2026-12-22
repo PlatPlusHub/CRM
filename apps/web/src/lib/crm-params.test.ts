@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
 import {
+  AGENDA_VIEWS,
+  agendaPeriod,
+  agendaView,
   BOOKING_ITEM_MOVES,
   BOOKING_MOVE_PERMISSION,
   BOOKING_MOVES,
   BOOKING_STATUSES,
   bookingStatus,
+  businessDay,
   calendarMonth,
+  chosenCurrency,
   salesPeriod,
   COMPLAINT_MOVES,
   COMPLAINT_STATUSES,
@@ -22,7 +27,11 @@ import {
   documentTarget,
   documentView,
   ilikeAny,
+  isStatementParty,
+  inAgendaView,
+  isPastDue,
   isUuid,
+  marginGroup,
   monthStart,
   pageNumber,
   pageRange,
@@ -351,5 +360,67 @@ describe("salesPeriod", () => {
     }
     expect(salesPeriod({ month: "2026-07" }, now)).toMatchObject({ month: "2026-07", from: "2026-06-30T21:00:00.000Z", prev: "2026-06", next: "2026-08", refused: false });
     expect(salesPeriod({}, new Date("2025-12-05T10:00:00Z"))).toMatchObject({ month: "2025-12", firstDate: "2025-12-01", lastDate: "2025-12-31", refused: false });
+  });
+});
+
+describe("businessDay", () => {
+  // 23:30 UTC on 21 December is already 22 December in Cairo.
+  const now = new Date("2025-12-21T23:30:00Z");
+  it("is today in Cairo until a real day is asked for", () => {
+    expect(businessDay(undefined, now)).toEqual({ date: "2025-12-22", prev: "2025-12-21", next: "2025-12-23", refused: false });
+    expect(businessDay("2024-02-29", now)).toEqual({ date: "2024-02-29", prev: "2024-02-28", next: "2024-03-01", refused: false });
+  });
+  it("says so when the asked day is not one, and stops at the ends of the calendar", () => {
+    for (const bad of ["2025-02-30", "2025-1-1", "x", "1999-12-31"]) expect(businessDay(bad, now), bad).toMatchObject({ date: "2025-12-22", refused: true });
+    expect(businessDay("2000-01-01", now)).toMatchObject({ date: "2000-01-01", prev: null });
+    expect(businessDay("2100-12-31", now)).toMatchObject({ date: "2100-12-31", next: null });
+  });
+});
+
+describe("statements and margins", () => {
+  it("takes only the groupings, parties and currencies there are", () => {
+    expect([marginGroup("seller"), marginGroup("branch"), marginGroup(undefined)]).toEqual(["seller", "booking", "booking"]);
+    expect([isStatementParty("customer"), isStatementParty("supplier"), isStatementParty("employee")]).toEqual([true, true, false]);
+    expect([chosenCurrency("USD", ["EGP", "USD"]), chosenCurrency("SAR", ["EGP", "USD"]), chosenCurrency("USD", [])]).toEqual(["USD", "EGP", null]);
+  });
+});
+
+describe("the agenda", () => {
+  const now = new Date("2025-12-21T23:30:00Z"); // already the 22nd in Cairo
+  it("starts today in Cairo for a week", () =>
+    expect(agendaPeriod({}, now)).toEqual({ day: "2025-12-22", days: 7, until: "2025-12-28", prev: "2025-12-15", next: "2025-12-29", refused: false }));
+  it("moves by its own length, across a year", () =>
+    expect(agendaPeriod({ day: "2025-12-20", days: "30" }, now)).toMatchObject({ until: "2026-01-18", prev: "2025-11-20", next: "2026-01-19" }));
+  it("says so when the day is not a date, and ignores a length it does not offer", () =>
+    expect(agendaPeriod({ day: "2025-02-30", days: "400" }, now)).toMatchObject({ day: "2025-12-22", days: 7, refused: true }));
+  it("falls back to every entry for an unknown view", () => {
+    expect(agendaView("money")).toBe("money");
+    expect(agendaView("toString")).toBe("all");
+    expect(agendaView(undefined)).toBe("all");
+  });
+  it("shows a trip in the checklist only while a check is open", () => {
+    expect(inAgendaView("checklist", { kind: "booking_start", open_checks: 2 })).toBe(true);
+    expect(inAgendaView("checklist", { kind: "booking_start", open_checks: 0 })).toBe(false);
+    expect(inAgendaView("checklist", { kind: "booking_start", open_checks: null })).toBe(false);
+    expect(inAgendaView("travel", { kind: "booking_start", open_checks: 0 })).toBe(true);
+  });
+  it("puts every kind of staff_agenda in one view besides all", () => {
+    for (const kind of Object.keys(en.Agenda.kind)) {
+      const views = AGENDA_VIEWS.filter((v) => v !== "all" && v !== "checklist" && inAgendaView(v, { kind, open_checks: 1 }));
+      expect(views, kind).toHaveLength(1);
+      expect(inAgendaView("all", { kind, open_checks: null })).toBe(true);
+    }
+  });
+});
+
+describe("isPastDue", () => {
+  const now = new Date("2025-12-21T23:00:00Z"); // already 22 December in Cairo
+  it("marks an unpaid invoice the day after its due day, in Cairo time", () => {
+    expect(isPastDue({ status_code: "issued", due_date: "2025-12-21" }, now)).toBe(true);
+    expect(isPastDue({ status_code: "partially_paid", due_date: "2025-12-22" }, now)).toBe(false);
+  });
+  it("leaves out paid, draft and voided invoices, those without a due day, and those already recorded overdue", () => {
+    for (const status_code of ["paid", "draft", "voided", "overdue"]) expect(isPastDue({ status_code, due_date: "2025-01-01" }, now), status_code).toBe(false);
+    expect(isPastDue({ status_code: "issued", due_date: null }, now)).toBe(false);
   });
 });

@@ -71,6 +71,7 @@ async function Customers({ locale, searchParams }: { locale: string; searchParam
         placeholder={t("searchPlaceholder")}
         submit={t("searchSubmit")}
         clear={t("clear")}
+        exportLabel={t("exportCsv")}
       />
       <SortLinks t={t} list="customers" pathname={pathname} sort={sort} query={{ q: q || undefined }} />
       {rows.length === 0 ? (

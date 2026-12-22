@@ -98,6 +98,7 @@ async function Leads({ locale, searchParams }: { locale: string; searchParams: P
         placeholder={t("searchHint.leads")}
         submit={t("searchSubmit")}
         clear={t("clear")}
+        exportLabel={t("exportCsv")}
       />
       <nav aria-label={t("filters")} className="flex flex-col gap-3">
         <FilterLinks

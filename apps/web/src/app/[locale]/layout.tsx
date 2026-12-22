@@ -22,7 +22,11 @@ const graphiteArabic = IBM_Plex_Sans_Arabic({
   preload: false,
 });
 
-export const metadata: Metadata = { title: "ORVION" };
+export const metadata: Metadata = {
+  title: "ORVION",
+  // Named here, not by an `apple-icon` file: that route has no file extension, so the locale proxy answers it with a page.
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml", sizes: "any" }, apple: { url: "/icons/apple-180.png", sizes: "180x180" } },
+};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

@@ -5,7 +5,7 @@ import { updateSession } from "./lib/supabase/proxy";
 
 const handleI18nRouting = createMiddleware(routing);
 const locales = routing.locales as readonly string[];
-const ONE_YEAR = 60 * 60 * 24 * 365;
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** The locale a path starts with, or null for an unprefixed path. */
 function pathLocale(pathname: string) {
@@ -36,7 +36,9 @@ export default async function proxy(request: NextRequest) {
   // is known only by its mode: it once turned the user's Arabic back to English (SPEC-364, CI and local repro).
   const opened = (request.headers.get("sec-fetch-mode") ?? "navigate") === "navigate";
   if (current && current !== saved && opened) {
-    response.cookies.set(LOCALE_COOKIE, current, { path: "/", maxAge: ONE_YEAR, sameSite: "lax" });
+    // A fixed date, not maxAge: Next dates a maxAge again at every copy of the response, and sends both copies when a
+    // second passes between them.
+    response.cookies.set(LOCALE_COOKIE, current, { path: "/", expires: new Date(Date.now() + ONE_YEAR_MS), sameSite: "lax" });
   }
   return updateSession(request, response);
 }

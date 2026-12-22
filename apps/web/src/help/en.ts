@@ -45,13 +45,13 @@ export const guide: Guide = {
     tips: ["Correct only the rows that were not saved and import again: a row that already exists is not added twice."],
   },
   workspace: {
-    about: "Your day at a glance: your leads, sales and bookings, and the sections you can open.",
+    about: "Your day at a glance: what is due today, your leads, sales and bookings, and what waits in each section you can open.",
     steps: [
       "Read the figures at the top; they cover only the records you may see.",
-      "Press a section under your modules to open it.",
-      "Start the day in [Nav.tasks]: what is late comes first.",
+      "Under [App.modules], press a number to open the list behind it, or a page name to open the page.",
+      "Start the day with [Today.title], then [Nav.tasks]: what is late comes first.",
     ],
-    tips: ["Press a group title in the side menu to fold it. The app remembers it on this device."],
+    tips: ["In a new company, [Setup.title] lists the first steps for the administrator and ticks each one as it is done.", "Press a group title in the side menu to fold it. The app remembers it on this device."],
   },
   customers: {
     about: "Everyone you deal with, each with contacts, notes, consents, leads and history on one page.",
@@ -60,6 +60,7 @@ export const guide: Guide = {
       "Press [Crm.newCustomer], fill in the name and a phone or email, then press [Crm.write.createCustomer].",
       "If the app shows customers with the same details, open the existing one instead of adding a second.",
       "On the customer's page, use [Crm.write.logInteraction] after each call or message, and [Crm.write.addNote] for what colleagues should know.",
+      "Press [WhatsApp.open] to open a chat with a ready text in Arabic or English. Nothing is sent until you send it in WhatsApp.",
     ],
     tips: [
       "Two records for one person? Use [Crm.merge.title] on the one to close. It cannot be undone from the app.",
@@ -76,6 +77,7 @@ export const guide: Guide = {
     ],
     tips: [
       "Sort by next follow-up to see who to call first.",
+      "Press [WhatsApp.open] on a lead to write to the customer with a ready text.",
       "Managers tick new leads and press [Crm.routing.send] to share them fairly.",
     ],
   },
@@ -88,6 +90,16 @@ export const guide: Guide = {
     ],
     tips: ["Add a task from a customer, lead or booking page and it stays linked to that record."],
   },
+  agenda: {
+    about: "One list of everything with a date: tasks, trips, deadlines, payments, expiries and birthdays.",
+    steps: [
+      "Choose what to see at the top, and how many days.",
+      "Press an entry to open its record. A trip marked with open checks opens its [Bookings.checklist.title].",
+      "Under [Agenda.view.birthdays], press [WhatsApp.open] to send wishes. You read the text and send it yourself.",
+      "[Agenda.view.visa] shows every visa application by stage, the longest waiting first.",
+    ],
+    tips: ["You see only what your role lets you see."],
+  },
   calendar: {
     about: "Due tasks, departures, returns and document expiries on one month, in Cairo time.",
     steps: ["Move between months with the arrows, or return with [Calendar.today].", "Press an entry to open its record."],
@@ -98,6 +110,7 @@ export const guide: Guide = {
       "Press [Quotations.new], choose the customer and, if there is one, the lead.",
       "Add each service with its quantity and price. Prices can change only while the quotation is a draft.",
       "Press [Quotations.move.sent], then [Quotations.print] to give the customer a copy.",
+      "If the customer needs more time, choose a later day under [Quotations.renewUntil] and press [Quotations.renew].",
       "Record the answer with [Quotations.move.accepted] or [Quotations.move.rejected].",
       "Open a booking from the accepted quotation.",
     ],
@@ -110,6 +123,15 @@ export const guide: Guide = {
       "Press [MySales.export] to open the list in Excel, or [MySales.print].",
     ],
     tips: ["You see only your own sales here."],
+  },
+  targets: {
+    about: "Each employee's sales target for a month and what they have sold against it.",
+    steps: [
+      "Choose a month with the arrows, or press [Targets.thisMonth].",
+      "Read [Targets.sold], [Targets.target] and [Targets.left] on each card.",
+      "To set one, choose the employee, write the amount and press [Targets.save]. [Targets.remove] takes it away.",
+    ],
+    tips: ["You always see your own target. Only those who manage users set targets.", "A target counts sales in its own currency only."],
   },
   teamSales: {
     about: "What each seller sold, what it cost and what the company earned, for a month or any period.",
@@ -153,11 +175,12 @@ export const guide: Guide = {
       "Add each service (flight, hotel, visa) with its cost, price and supplier, then its travellers.",
       "Press [Bookings.move.pending_approval]. A manager then uses [Bookings.move.confirmed].",
       "Confirm each service with its supplier, and write its details such as flight times or the hotel.",
+      "Under [Bookings.payments.title], split the price into dated instalments and press [Bookings.payments.create]; each one becomes an invoice.", "Before departure, clear every line of [Bookings.checklist.title]: passports, visas, tickets and the balance.",
       "Press [Bookings.move.completed] when the trip is over.",
     ],
     tips: [
       "A service marked [Bookings.financeApproval] cannot start until finance agrees.",
-      "Cancelling a booking or a service needs a reason, kept in its history.",
+      "Cancelling a booking or a service needs a reason, kept in its history.", "To cancel a service and give money back, use [Bookings.settlement.cancel]: it shows what the company keeps before you save.",
     ],
   },
   suppliers: {
@@ -186,9 +209,27 @@ export const guide: Guide = {
     about: "What you paid your suppliers, and how.",
     steps: ["Press [SupplierPayments.new], choose the supplier and write the amount and method.", "Add the bank or wallet reference so the payment can be traced."],
   },
+  cash: {
+    about: "The money that came in and went out on one day, by branch and currency.",
+    steps: [
+      "Choose a day with the arrows, or set the date and press [Cash.show].",
+      "Read [Cash.net]: what came in less what went out.",
+      "Press [Cash.export] to open it in Excel, or [Cash.print].",
+    ],
+    tips: ["Each currency has its own total; they are never mixed."],
+  },
+  margins: {
+    about: "What you sold, what it cost and what the company earned.",
+    steps: [
+      "Choose how to group it: [Margins.group.booking], [Margins.group.supplier], [Margins.group.seller] or [Margins.group.month].",
+      "Choose a month with the arrows, or set two dates and press [MySales.show].",
+      "Press a booking or a supplier to open it, or [MySales.export] for the whole list.",
+    ],
+    tips: ["Cancelled items are not counted.", "The page follows the branch you choose under the company name."],
+  },
   statements: {
     about: "What customers still owe you and what you still owe suppliers.",
-    steps: ["Switch between [Statements.customers] and [Statements.suppliers].", "Search for a name, or press [Statements.print] to share the list."],
+    steps: ["Switch between [Statements.customers] and [Statements.suppliers].", "Search for a name, or press [Statements.print] to share the list.", "Press [Statements.statement] beside a name to see every entry with the balance after it, for any month or period."],
     tips: ["Each currency is counted on its own; amounts in different currencies are never added together."],
   },
   documents: {
@@ -208,6 +249,19 @@ export const guide: Guide = {
       "Press [Marketing.logCall] for each call from an ad.",
       "Open a good lead and press [Marketing.record]: Google Ads is told the call was worth it.",
     ],
+  },
+  segments: {
+    about: "Groups of customers to contact again, chosen by tags, past trips and spending.",
+    steps: [
+      "Press [Segments.new], name the group and fill in only the rules you need.",
+      "Open the group to see who matches today. The list updates itself.",
+      "Press [Segments.export] to use the list in another program.",
+    ],
+    tips: ["Check [Segments.optIn] before sending an offer: contact only customers who agreed."],
+  },
+  conversion: {
+    about: "Which sources bring leads that turn into paid bookings.",
+    steps: ["Choose the month, quarter or year at the top.", "Compare [Conversion.rate] and [Conversion.paid] for each source, not only the number of leads."],
   },
   adminUsers: {
     about: "Your colleagues, their roles and their branches.",
@@ -232,6 +286,8 @@ export const guide: Guide = {
     steps: [
       "Choose the [Appearance.theme] and the [Appearance.lighting] you like. They are kept on this device.",
       "Change the language at the top of any page.",
+      "Under [Settings.reminders], turn off the ones you do not need.",
+      "If you manage the company's settings, choose the logo, licence number and reminder days under [Settings.companySettings].",
       "Lost a phone or laptop? Press [Settings.signOutEverywhere].",
     ],
     tips: ["Your name, email and phone are kept by your administrator."],

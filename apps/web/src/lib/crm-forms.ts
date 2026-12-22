@@ -25,6 +25,7 @@ import {
   TYPES_BY_TARGET,
   zonedLocalToIso,
 } from "./crm-params";
+import { MAX_INSTALMENTS } from "./instalments";
 import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-details";
 
 /**
@@ -32,7 +33,7 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
  * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
  * currency is not set, or anything else.
  */
-export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "failed";
+export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
@@ -447,6 +448,7 @@ export function parseConversionForm(fields: Fields, now = Date.now()): Parsed<Co
 export type QuotationInput = { customerId: string; leadId: string | null; validUntil: string | null; since: string | null };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (day: string) => DATE.test(day) && zonedLocalToIso(`${day}T12:00`) !== null;
 
 export function parseQuotationForm(fields: Fields, now = Date.now()): Parsed<QuotationInput> {
   const customerId = uuid(fields, "customerId");
@@ -457,8 +459,20 @@ export function parseQuotationForm(fields: Fields, now = Date.now()): Parsed<Quo
   return { ok: true, value: { customerId, leadId, validUntil, since: replaySince(fields, now) } };
 }
 
-/** A quotation line (add_quotation_item): a service, a quantity above zero and a unit price of zero or more. */
-export type QuotationItemInput = { quotationId: string; serviceTypeCode: string; quantity: number; unitPrice: number; description: string | null; since: string | null };
+/** A sent quotation's later last day (renew_quotation), as the close of that day in Cairo; the database refuses a past or earlier one. */
+export function parseQuotationRenewalForm(fields: Fields): Parsed<{ quotationId: string; validUntil: string }> {
+  const quotationId = uuid(fields, "quotationId");
+  const day = text(fields, "validUntil");
+  const validUntil = DATE.test(day) ? zonedLocalToIso(`${day}T23:59`) : null;
+  return quotationId && validUntil ? { ok: true, value: { quotationId, validUntil } } : { ok: false };
+}
+
+/** A quotation line (add_quotation_item): a service, a quantity above zero, a unit price of zero or more, and a Hajj or Umrah line's category. */
+export type QuotationItemInput = { quotationId: string; serviceTypeCode: string; quantity: number; unitPrice: number; description: string | null; category: string | null; since: string | null };
+
+/** The services a price cap can be set for; the database checks the cap on every line. */
+export const PILGRIMAGE_SERVICES = ["hajj", "umrah"] as const;
+export const isPilgrimage = (service: string) => PILGRIMAGE_SERVICES.some((s) => s === service);
 
 const QUANTITY = /^\d{1,6}(\.\d{1,2})?$/;
 
@@ -468,8 +482,9 @@ export function parseQuotationItemForm(fields: Fields, now = Date.now()): Parsed
   const quantity = text(fields, "quantity") || "1";
   const price = text(fields, "unitPrice");
   const description = line(fields, "description", 500);
-  if (!quotationId || !serviceTypeCode || description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
-  return { ok: true, value: { quotationId, serviceTypeCode, quantity: Number(quantity), unitPrice: Number(price), description, since: replaySince(fields, now) } };
+  const category = code(fields, "category");
+  if (!quotationId || !serviceTypeCode || category === undefined || description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
+  return { ok: true, value: { quotationId, serviceTypeCode, quantity: Number(quantity), unitPrice: Number(price), description, category: isPilgrimage(serviceTypeCode) ? category : null, since: replaySince(fields, now) } };
 }
 
 /** A quotation move (advance_quotation): `from` is the status the page showed. */
@@ -1231,6 +1246,53 @@ export function parseCustomerBranchForm(fields: Fields): Parsed<CustomerBranchIn
   return { ok: true, value: { customerId, branchId } };
 }
 
+export type InstalmentPlanInput = { bookingId: string; currency: string; instalments: { due_date: string; amount: number }[] };
+
+/** An instalment plan: each due date with its amount, in the order shown. The database checks the sum against the price. */
+export function parseInstalmentPlanForm(fields: Fields & ListFields): Parsed<InstalmentPlanInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const currency = text(fields, "currency");
+  const dates = fields.getAll("dueDate");
+  const amounts = fields.getAll("instalment");
+  if (!bookingId || !CURRENCY.test(currency) || dates.length !== amounts.length || dates.length < 1 || dates.length > MAX_INSTALMENTS) return { ok: false };
+  const instalments: InstalmentPlanInput["instalments"] = [];
+  for (const [i, date] of dates.entries()) {
+    const due = day({ get: () => date }, "dueDate");
+    const amount = money({ get: () => amounts[i] }, "instalment");
+    if (!due || !amount) return { ok: false };
+    instalments.push({ due_date: due, amount });
+  }
+  if (new Set(instalments.map((r) => r.due_date)).size < instalments.length) return { ok: false };
+  return { ok: true, value: { bookingId, currency, instalments } };
+}
+
+export type SettlementInput = {
+  bookingId: string;
+  itemId: string;
+  customerRefund: number;
+  supplierRefund: number;
+  cancellationReason: string | null;
+  refundReason: string;
+  reason: string | null;
+};
+
+/** A cancelled service's two refunds, either of them zero; without a supplier there is no supplier refund to send. */
+export function parseSettlementForm(fields: Fields): Parsed<SettlementInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const customerRefund = text(fields, "customerRefund");
+  const supplierRefund = text(fields, "supplierRefund") || "0";
+  const cancellationReason = code(fields, "cancellationReason");
+  const refundReason = code(fields, "refundReason");
+  const reason = line(fields, "reason", 500);
+  if (!bookingId || !itemId || !AMOUNT.test(customerRefund) || !AMOUNT.test(supplierRefund)) return { ok: false };
+  if (cancellationReason === undefined || !refundReason || reason === undefined) return { ok: false };
+  return {
+    ok: true,
+    value: { bookingId, itemId, customerRefund: Number(customerRefund), supplierRefund: Number(supplierRefund), cancellationReason, refundReason, reason },
+  };
+}
+
 export function echo(fields: Fields, names: readonly string[]) {
   return Object.fromEntries(names.map((name) => [name, text(fields, name).slice(0, 2000)]));
 }
@@ -1295,6 +1357,9 @@ const INVALID_VALUE = [
   "invalid conversation transition",
   "must be greater than zero",
   "exceeds invoice outstanding",
+  "instalments total",
+  "has no price in",
+  "no customer to invoice",
 ];
 
 /**
@@ -1332,6 +1397,8 @@ export function writeError(error: { code?: string | null; message?: string | nul
       "a receipt already exists",
       "closed to new service details",
       "a removed service detail does not change",
+      "already has an invoice in",
+      "is already settled",
     ].some((m) => message.includes(m))
   ) {
     return "stale";
@@ -1339,6 +1406,8 @@ export function writeError(error: { code?: string | null; message?: string | nul
   // assign_lead_round_robin found no active handler in the lead's branch and department.
   if (message.includes("no eligible employee")) return "noHandler";
   if (code === "23505") return "duplicate";
+  // guard_quotation_item_price_cap: a Hajj or Umrah line above its cap, without a category, or in a category with no cap.
+  if (/needs a pilgrimage category|price cap for category|^price above the/.test(message)) return "priceCap";
   if (message.startsWith("unknown ") || INVALID_VALUE.some((m) => message.includes(m)) || ["22023", "22P02", "23502", "23503", "23514"].includes(code)) {
     return "invalid";
   }
@@ -1423,3 +1492,99 @@ export function parseServiceDetailRemoval(fields: Fields): Parsed<ServiceDetailR
   if (!bookingId || !itemId || !detailId || !isDetailKind(kind)) return { ok: false };
   return { ok: true, value: { bookingId, itemId, kind, detailId } };
 }
+
+/** An employee's sales target for one month (set_sales_target); the month is `YYYY-MM`, sent as its first day. */
+export type SalesTargetInput = { userId: string; month: string; amount: number };
+
+function targetMonth(fields: Fields) {
+  const month = text(fields, "month");
+  return /^2[01]\d{2}-(?:0[1-9]|1[0-2])$/.test(month) ? `${month}-01` : undefined;
+}
+
+export function parseSalesTargetForm(fields: Fields): Parsed<SalesTargetInput> {
+  const userId = uuid(fields, "userId");
+  const month = targetMonth(fields);
+  const amount = money(fields, "amount");
+  if (!userId || !month || amount === undefined) return { ok: false };
+  return { ok: true, value: { userId, month, amount } };
+}
+
+/** Which target to remove: the row's own currency, which may not be the company's current one. */
+export function parseSalesTargetRemoval(fields: Fields): Parsed<{ userId: string; month: string; currency: string }> {
+  const userId = uuid(fields, "userId");
+  const month = targetMonth(fields);
+  const currency = text(fields, "currency");
+  if (!userId || !month || !CURRENCY.test(currency)) return { ok: false };
+  return { ok: true, value: { userId, month, currency } };
+}
+
+/** The kinds of reminder a user can turn off, as the database names them. */
+export const REMINDER_KINDS = ["passport_expiry", "document_expiry", "payment_due", "ticketing_deadline", "quotation_expiry"] as const;
+export type ReminderKind = (typeof REMINDER_KINDS)[number];
+
+/** The ticked kinds of the reminders form; anything else the browser sends is left out. */
+export function parseReminderChoices(fields: ListFields): Set<ReminderKind> {
+  const ticked = fields.getAll("kind");
+  return new Set(REMINDER_KINDS.filter((kind) => ticked.includes(kind)));
+}
+
+/** A whole number from `min` to `max`; null when empty, undefined when it is anything else. */
+function whole(fields: Fields, name: string, min: number, max: number) {
+  const value = text(fields, name);
+  if (!value) return null;
+  return /^\d{1,5}$/.test(value) && Number(value) >= min && Number(value) <= max ? Number(value) : undefined;
+}
+
+export type CompanySettingsInput = { logo: string | null; licenceNumber: string | null; expiryDays: number[]; paymentDays: number; quotationDays: number };
+
+/** The company settings: `logo` is a document's id, "current" to keep the one saved, or null for none. */
+export function parseCompanySettingsForm(fields: Fields): Parsed<CompanySettingsInput> {
+  const logo = text(fields, "logo") === "current" ? "current" : uuid(fields, "logo");
+  const licenceNumber = line(fields, "licenceNumber", 100);
+  const days = text(fields, "expiryDays").split(/[\s,\u060c]+/).filter(Boolean);
+  const expiryDays = [...new Set(days.map(Number))].sort((a, b) => b - a);
+  const paymentDays = whole(fields, "paymentDays", 1, 90);
+  const quotationDays = whole(fields, "quotationDays", 1, 30);
+  if (logo === undefined || licenceNumber === undefined || !paymentDays || !quotationDays) return { ok: false };
+  if (!days.every((day) => /^\d{1,3}$/.test(day)) || expiryDays.length < 1 || expiryDays.length > 5 || expiryDays.some((day) => day < 1 || day > 365)) return { ok: false };
+  return { ok: true, value: { logo, licenceNumber, expiryDays, paymentDays, quotationDays } };
+}
+
+export type PriceCapInput = { service: string; category: string; season: string; amount: number; from: string; to: string; source: string };
+
+/** A Hajj or Umrah price cap (pilgrimage_price_caps): its first and last day, and the ministry source it was read from. */
+export function parsePriceCapForm(fields: Fields): Parsed<PriceCapInput> {
+  const service = code(fields, "service");
+  const category = code(fields, "category");
+  const season = line(fields, "season", 60);
+  const amount = money(fields, "amount");
+  const from = text(fields, "from");
+  const to = text(fields, "to");
+  const source = line(fields, "source", 300);
+  if (!service || !isPilgrimage(service) || !category || !season || !amount || !source || !isDay(from) || !isDay(to) || to < from) return { ok: false };
+  return { ok: true, value: { service, category, season, amount, from, to, source } };
+}
+
+export const parsePriceCapId = (fields: Fields) => uuid(fields, "capId") ?? null;
+
+export type SegmentInput = { segmentId: string | null; name: string; tags: string[]; lastTripMin: number | null; lastTripMax: number | null; country: string | null; months: number[]; minSpend: number | null };
+
+/** A customer segment's rules, by save_customer_segment's limits. No rule at all is allowed: every customer. */
+export function parseSegmentForm(fields: Fields & ListFields): Parsed<SegmentInput> {
+  const list = (name: string) => [...new Set(fields.getAll(name).map((v) => (typeof v === "string" ? v.trim() : "")))];
+  const segmentId = uuid(fields, "segmentId");
+  const name = line(fields, "name", 100);
+  const tags = list("tag");
+  const lastTripMin = whole(fields, "lastTripMin", 0, 36500);
+  const lastTripMax = whole(fields, "lastTripMax", 0, 36500);
+  const country = text(fields, "country") || null;
+  const months = list("month").map(Number).sort((a, b) => a - b);
+  const minSpend = text(fields, "minSpend") ? money(fields, "minSpend") : null;
+  if (segmentId === undefined || !name || lastTripMin === undefined || lastTripMax === undefined || minSpend === undefined) return { ok: false };
+  if (lastTripMin !== null && lastTripMax !== null && lastTripMin > lastTripMax) return { ok: false };
+  if (!tags.every((tag) => CODE.test(tag)) || (country && !COUNTRY.test(country)) || !months.every((month) => Number.isInteger(month) && month >= 1 && month <= 12)) return { ok: false };
+  return { ok: true, value: { segmentId, name, tags, lastTripMin, lastTripMax, country, months, minSpend } };
+}
+
+/** Which segment to archive. */
+export const parseSegmentId = (fields: Fields) => uuid(fields, "segmentId") ?? null;

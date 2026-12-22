@@ -2,6 +2,7 @@ import { Building2, CalendarClock, CalendarDays, CreditCard, Hash, Tag, Truck, U
 import { Surface } from "@/components/app/page";
 import { Link } from "@/i18n/navigation";
 import type { InvoiceRow, RefundRow, SupplierPaymentRow } from "@/lib/crm";
+import { isPastDue } from "@/lib/crm-params";
 import { codeLabel, Detail, FinanceStatusBadge, type Formatter, type Labels, Ltr, money, When } from "./display";
 
 // S5: the finance lists, in the desk's inbox style: the number or amount opens the record (stretched over the row, one
@@ -45,6 +46,7 @@ export function InvoiceList({ t, crm, format, rows, showCustomer }: { t: Labels;
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <span className={AMOUNT}>{money(format, row.total_amount, row.currency_code)}</span>
+              {isPastDue(row) ? <FinanceStatusBadge t={crm} group="invoiceStatus" code="overdue" /> : null}
               <FinanceStatusBadge t={crm} group="invoiceStatus" code={row.status_code} />
             </div>
           </li>

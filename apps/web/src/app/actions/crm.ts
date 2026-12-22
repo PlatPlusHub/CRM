@@ -63,6 +63,7 @@ import {
   parseQuotationForm,
   parseQuotationItemForm,
   parseQuotationMoveForm,
+  parseQuotationRenewalForm,
   parseReassignForm,
   parseSupplierForm,
   parseTagForm,
@@ -566,7 +567,7 @@ export async function recordConversion(_prev: WriteState, formData: FormData): P
 }
 
 const QUOTATION_FIELDS = ["validUntil"] as const;
-const ITEM_FIELDS = ["serviceType", "quantity", "unitPrice", "description"] as const;
+const ITEM_FIELDS = ["serviceType", "quantity", "unitPrice", "description", "category"] as const;
 
 const quotationPage = (quotationId: string, formData: FormData) => redirect({ href: `/app/quotations/${quotationId}`, locale: localeOf(formData) });
 
@@ -615,6 +616,7 @@ export async function addQuotationItem(_prev: WriteState, formData: FormData): P
     p_quantity: input.quantity,
     p_unit_price: input.unitPrice,
     p_description: input.description ?? undefined,
+    p_program_category_code: input.category ?? undefined,
   });
   if (error) return { error: writeError(error), values };
   return quotationPage(input.quotationId, formData);
@@ -640,6 +642,27 @@ export async function advanceQuotation(_prev: WriteState, formData: FormData): P
   }
   // A move dropped on the pipeline board goes back to the board, which reloads with the card in its new column.
   if (formData.get("back") === "board") return redirect({ href: "/app/quotations/board", locale: localeOf(formData) });
+  return quotationPage(input.quotationId, formData);
+}
+
+/** A later last day for a sent quotation (renew_quotation, SEND_QUOTATION); a replay finds the day already set. */
+export async function renewQuotation(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["validUntil"]);
+  const parsed = parseQuotationRenewalForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { error } = await supabase.rpc("renew_quotation", { p_quotation_id: input.quotationId, p_valid_until: input.validUntil });
+  if (error) {
+    const refused = await settle(
+      getQuotationState(input.quotationId),
+      error,
+      (quotation) => quotation.valid_until !== null && Date.parse(quotation.valid_until) === Date.parse(input.validUntil),
+      (quotation) => quotation.quotation_status_code === "sent",
+    );
+    if (refused) return { error: refused, values };
+  }
   return quotationPage(input.quotationId, formData);
 }
 

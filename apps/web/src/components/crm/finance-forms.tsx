@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { advanceRefund, createInvoice, issueReceipt, moveInvoice, recordPayment, recordRefund, recordSupplierPayment } from "@/app/actions/finance";
+import { advanceRefund, createInvoice, issueReceipt, moveInvoice, recordPayment, recordRefund, recordSupplierPayment, removeSalesTarget, setSalesTarget } from "@/app/actions/finance";
 import { CodeSelect, ReasonField, WriteAlert } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -20,7 +20,7 @@ type BookingChoice = { id: string; title: string; booking_reference: string | nu
 type PaymentChoice = { id: string; amount: number; currency_code: string; paid_at: string; reference_number: string | null };
 
 const FORM = "surface p-4 sm:p-6";
-const AMOUNT_PATTERN = "\\d{1,12}(\\.\\d{1,2})?";
+export const AMOUNT_PATTERN = "\\d{1,12}(\\.\\d{1,2})?";
 
 function CustomerFact({ label, customer }: { label: string; customer: Party }) {
   return (
@@ -51,19 +51,36 @@ function BookingSelect({ label, none, bookings, value }: { label: string; none: 
   );
 }
 
-function AmountField({ id, label, hint, value }: { id: string; label: string; hint?: string; value?: string }) {
+/** An amount above or at zero. With `onChange` the caller holds the value, to work something out from it as it is typed. */
+export function AmountField({
+  id,
+  name = id,
+  label,
+  hint,
+  value,
+  required = true,
+  onChange,
+}: {
+  id: string;
+  name?: string;
+  label: string;
+  hint?: string;
+  value?: string;
+  required?: boolean;
+  onChange?: (value: string) => void;
+}) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
-        name={id}
+        name={name}
         inputMode="decimal"
         pattern={AMOUNT_PATTERN}
-        required
+        required={required}
         autoComplete="off"
         dir="ltr"
-        defaultValue={value}
+        {...(onChange ? { value, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value) } : { defaultValue: value })}
         aria-describedby={hint ? `${id}-hint` : undefined}
       />
       {hint ? <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription> : null}
@@ -334,6 +351,64 @@ export function SupplierPaymentForm({ since, suppliers, methods, currency }: { s
           {pending ? c("pending") : t("create")}
         </Button>
       </FieldGroup>
+    </form>
+  );
+}
+
+/** One employee's sales target for the month on screen (MANAGE_USERS); setting it again replaces the amount. */
+export function SalesTargetForm({ month, currency, staff }: { month: string; currency: string; staff: { id: string; name: string }[] }) {
+  const t = useTranslations("Targets");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(setSalesTarget, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("set")} data-print="hide" className={FORM}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="month" value={month} />
+      <FieldGroup>
+        <h2 className="text-base font-semibold">{t("set")}</h2>
+        <WriteAlert error={state?.error} />
+        <Field>
+          <FieldLabel htmlFor="userId">{t("employee")}</FieldLabel>
+          <NativeSelect id="userId" name="userId" required defaultValue={v?.userId ?? ""} className="w-full">
+            <NativeSelectOption value="" disabled>
+              {t("choose")}
+            </NativeSelectOption>
+            {staff.map((s) => (
+              <NativeSelectOption key={s.id} value={s.id}>
+                {s.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <AmountField id="amount" label={t("amount", { currency })} hint={t("amountHint")} value={v?.amount} />
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("save")}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/** Remove one employee's target for the month; what they sold stays. */
+export function SalesTargetRemove({ userId, name, month, currency }: { userId: string; name: string; month: string; currency: string }) {
+  const t = useTranslations("Targets");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(removeSalesTarget, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} data-print="hide" className="mt-auto flex flex-col gap-2">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="userId" value={userId} />
+      <input type="hidden" name="month" value={month} />
+      <input type="hidden" name="currency" value={currency} />
+      <WriteAlert error={state?.error} />
+      <Button type="submit" variant="ghost" size="sm" disabled={!hydrated || pending} aria-label={t("removeOf", { name })} className="w-fit">
+        {pending ? c("pending") : t("remove")}
+      </Button>
     </form>
   );
 }

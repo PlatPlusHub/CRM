@@ -1,9 +1,9 @@
-import { BadgeDollarSign, Building2, CalendarDays, ChartNoAxesColumn, FileText, FolderOpen, HandCoins, Inbox, LayoutDashboard, LifeBuoy, ListTodo, Megaphone, MessageSquareWarning, MessagesSquare, Plane, ReceiptText, ScrollText, Settings, ShieldCheck, Truck, Undo2, UserCog, Users, type LucideIcon } from "lucide-react";
+import { BadgeDollarSign, Building2, CalendarClock, CalendarDays, ChartNoAxesColumn, FileText, FolderOpen, Funnel, HandCoins, Inbox, LayoutDashboard, LifeBuoy, ListTodo, Megaphone, MessageSquareWarning, MessagesSquare, Plane, ReceiptText, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Truck, Undo2, UserCog, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 
 /** module: the capability group a section needs; the server passes the user's modules (effective permissions). */
 export type Section = {
   href: string;
-  key: "workspace" | "customers" | "leads" | "tasks" | "calendar" | "quotations" | "mySales" | "serviceRequests" | "complaints" | "conversations" | "bookings" | "suppliers" | "invoices" | "refunds" | "supplierPayments" | "statements" | "teamSales" | "documents" | "marketing" | "adminUsers" | "adminBranches" | "adminRoles" | "settings";
+  key: "workspace" | "agenda" | "customers" | "leads" | "tasks" | "calendar" | "quotations" | "mySales" | "serviceRequests" | "complaints" | "conversations" | "bookings" | "suppliers" | "invoices" | "refunds" | "supplierPayments" | "statements" | "teamSales" | "targets" | "cash" | "margins" | "documents" | "marketing" | "segments" | "conversion" | "adminUsers" | "adminBranches" | "adminRoles" | "settings";
   icon: LucideIcon;
   module: string | null;
 };
@@ -18,10 +18,14 @@ const GROUPS = [
       { href: "/app/customers", key: "customers", icon: Users, module: "CRM" },
       { href: "/app/leads", key: "leads", icon: Inbox, module: "CRM" },
       { href: "/app/tasks", key: "tasks", icon: ListTodo, module: "CRM" },
+      // After the tasks, which keep their place (and their count) in the phone's bar. staff_agenda shows only what each
+      // reader's permissions let them see, so every role has it.
+      { href: "/app/agenda", key: "agenda", icon: CalendarClock, module: null },
       { href: "/app/calendar", key: "calendar", icon: CalendarDays, module: "CRM" },
       { href: "/app/quotations", key: "quotations", icon: FileText, module: "CRM" },
       // The caller's own sales and commission (owner vision G5); my_sales_performance shows only the caller's rows.
       { href: "/app/my-sales", key: "mySales", icon: BadgeDollarSign, module: "CRM" },
+      { href: "/app/targets", key: "targets", icon: Target, module: "CRM" },
     ],
   },
   {
@@ -52,10 +56,20 @@ const GROUPS = [
       { href: "/app/supplier-payments", key: "supplierPayments", icon: HandCoins, module: "Finance" },
       { href: "/app/statements", key: "statements", icon: ScrollText, module: "Finance" },
       { href: "/app/team-sales", key: "teamSales", icon: ChartNoAxesColumn, module: "Finance" },
+      { href: "/app/margins", key: "margins", icon: TrendingUp, module: "Finance" },
+      { href: "/app/cash", key: "cash", icon: Wallet, module: "Finance" },
     ],
   },
   { id: "documents", label: "Shell.groupDocuments", items: [{ href: "/app/documents", key: "documents", icon: FolderOpen, module: "Documents" }] },
-  { id: "marketing", label: "Shell.groupMarketing", items: [{ href: "/app/marketing", key: "marketing", icon: Megaphone, module: "Marketing" }] },
+  {
+    id: "marketing",
+    label: "Shell.groupMarketing",
+    items: [
+      { href: "/app/marketing", key: "marketing", icon: Megaphone, module: "Marketing" },
+      { href: "/app/segments", key: "segments", icon: UsersRound, module: "Marketing" },
+      { href: "/app/conversion", key: "conversion", icon: Funnel, module: "Marketing" },
+    ],
+  },
   {
     // Every member of the Organization group reads these pages; each form shows only with its own key, which the RPC checks.
     id: "admin",

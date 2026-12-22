@@ -13,6 +13,7 @@ import { RecordQuotations } from "@/components/crm/quotation-list";
 import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
 import { ConsentForm, ContactForm, CustomerBranchForm, MergeForm, NoteForm, Tags } from "@/components/crm/write-forms";
+import { WhatsApp } from "@/components/crm/whatsapp";
 import { Badge } from "@/components/ui/badge";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget, listBranches } from "@/lib/crm";
@@ -62,8 +63,11 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
   const consentKey = crypto.randomUUID();
   const { customer, contacts, consents, notes, leads, credit, tags, timeline, actors } = data;
   const whatsapp = contacts.find((c) => c.contact_method_type_code === "whatsapp")?.value ?? null;
+  // A number added later as a contact method does not reach the customer's own phone field.
+  const phones = contacts.filter((c) => c.contact_method_type_code === "primary_phone");
+  const phone = customer.primary_phone ?? (phones.find((c) => c.is_primary) ?? phones[0])?.value ?? null;
   const duplicates = keys.has("MERGE_CUSTOMER_IDENTITY")
-    ? ((await findCustomerDuplicates({ phone: customer.primary_phone, email: customer.primary_email, whatsapp })) ?? []).filter((d) => d.customer_id !== customer.id)
+    ? ((await findCustomerDuplicates({ phone, email: customer.primary_email, whatsapp })) ?? []).filter((d) => d.customer_id !== customer.id)
     : [];
   return (
     <>
@@ -73,8 +77,18 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         description={
           <>
             <Badge variant="outline">{codeLabel(t, "customerType", customer.customer_type_code)}</Badge>
-            {customer.primary_phone ? <Ltr>{customer.primary_phone}</Ltr> : null}
+            {phone ? <Ltr>{phone}</Ltr> : null}
           </>
+        }
+        actions={
+          <WhatsApp
+            locale={locale}
+            phone={whatsapp ?? phone}
+            messages={[
+              ["hello", { name: customer.full_name }],
+              ["birthday", { name: customer.full_name }],
+            ]}
+          />
         }
       >
         <BackLink href="/app/customers">{t("customers")}</BackLink>
@@ -83,7 +97,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
       <Section id="details" title={t("details")}>
         <Facts
           items={[
-            [t("phone"), customer.primary_phone ? <Ltr>{customer.primary_phone}</Ltr> : null],
+            [t("phone"), phone ? <Ltr>{phone}</Ltr> : null],
             [t("email"), customer.primary_email ? <Ltr>{customer.primary_email}</Ltr> : null],
             [t("preferredContact"), codeLabel(t, "preferredContactCode", customer.preferred_contact_method_code)],
             [t("marketingOptIn"), customer.marketing_opt_in ? t("yes") : t("no")],

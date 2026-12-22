@@ -5,9 +5,12 @@ import { Suspense } from "react";
 import { BackLink, Page, PageHeader, Surface } from "@/components/app/page";
 import { PrintButton } from "@/components/app/print-button";
 import { destination, tripDays } from "@/components/crm/booking-list";
+import { InstalmentPlanForm, SettlementForm } from "@/components/crm/booking-money-forms";
 import { Busy } from "@/components/crm/busy";
 import { Badge } from "@/components/ui/badge";
-import { BookingItemStatusBadge, BookingStatusBadge, codeLabel, Facts, money, Section, When } from "@/components/crm/display";
+import { BookingItemStatusBadge, BookingStatusBadge, codeLabel, Facts, FinanceStatusBadge, Ltr, money, Section, When } from "@/components/crm/display";
+import { Day } from "@/components/crm/finance-list";
+import { NUMBER } from "@/components/crm/profit";
 import {
   BookingItemForm,
   BookingItemMoves,
@@ -21,14 +24,29 @@ import {
   ReassignItemForm,
   ServiceDetails,
 } from "@/components/crm/write-forms";
+import { DepartureChecklist } from "@/components/crm/departure-checklist";
+import { WhatsApp, type WhatsAppMessage } from "@/components/crm/whatsapp";
 import { Timeline } from "@/components/crm/timeline";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
-import { bookingMoves, getBooking, getBookingOptions, getBookingTimeline, getCustomerPassengers, getServiceDetails } from "@/lib/crm";
-import { BOOKING_MOVES } from "@/lib/crm-params";
+import {
+  bookingMoves,
+  getBooking,
+  getBookingOptions,
+  getBookingTimeline,
+  getCancellationSettlement,
+  getCustomerPassengers,
+  getDepartureChecklist,
+  getPaymentSchedule,
+  getServiceDetails,
+} from "@/lib/crm";
+import { BOOKING_ITEM_MOVES, BOOKING_MOVES, zonedDay } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
 /** Booking and item states that take no new lines or travellers, as create_booking_item and link_passenger_to_booking_item refuse them. */
 const CLOSED_BOOKING = new Set(["completed", "cancelled"]);
+/** Where the customer can be told the trip is agreed. */
+const SOLD = new Set(["confirmed", "in_progress", "issued"]);
 const CLOSED_ITEM = new Set(["cancelled", "no_show"]);
 
 /** The booking's services, grouped by type in the order a travel desk works them: flights, hotels, visas, transport, then the rest. */
@@ -75,11 +93,34 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
   if (!data) notFound();
   const { booking, items } = data;
   const open = !CLOSED_BOOKING.has(booking.booking_status_code);
-  const [passengers, { timeline, actors }, serviceDetails] = await Promise.all([
+  const [passengers, { timeline, actors }, serviceDetails, schedule, settled, checks] = await Promise.all([
     (options.mayAddItem || options.mayCorrectManifest) && open && booking.customer ? getCustomerPassengers(booking.customer.id) : Promise.resolve([]),
     getBookingTimeline(booking.id, items.map((i) => i.id)),
     getServiceDetails(items.map((i) => i.id)),
+    getPaymentSchedule(booking.id),
+    items.some((i) => CLOSED_ITEM.has(i.base_status_code)) ? getCancellationSettlement(booking.id) : Promise.resolve([]),
+    open ? getDepartureChecklist(booking.id) : Promise.resolve([]),
   ]);
+  // The saved WhatsApp texts that fit where the booking stands; a closed booking keeps only the greeting.
+  const about = { name: booking.customer?.full_name ?? "", reference: booking.booking_reference };
+  const messages: WhatsAppMessage[] = !open
+    ? [["hello", { name: about.name }]]
+    : [...(SOLD.has(booking.booking_status_code) ? ([["confirmed", about]] as const) : []), ["payment", about], ["documents", about], ["departure", about]];
+  // The booking's price per currency, as create_instalment_plan sums it, less the currencies already invoiced.
+  const prices = new Map<string, number>();
+  for (const i of items) if (!CLOSED_ITEM.has(i.base_status_code)) prices.set(i.currency_code, (prices.get(i.currency_code) ?? 0) + Number(i.selling_amount));
+  const invoiced = new Set(schedule.map((r) => r.currency_code));
+  const toPlan =
+    options.mayPlanInstalments && booking.customer && booking.booking_status_code !== "cancelled"
+      ? [...prices].flatMap(([currency, sum]) => (sum > 0 && !invoiced.has(currency) ? [{ currency, price: Math.round(sum * 100) / 100 }] : []))
+      : [];
+  const settleable = (item: (typeof items)[number]) => ({
+    id: item.id,
+    selling: Number(item.selling_amount),
+    cost: item.cost_amount === null ? null : Number(item.cost_amount),
+    currency: item.currency_code,
+    supplier: item.supplier?.name ?? null,
+  });
   // After the dynamic reads, so each render (including the one after a write) gives the forms a new start.
   const since = new Date().toISOString();
   const status = booking.booking_status_code;
@@ -93,7 +134,13 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
   const optional = (when: unknown, label: string, node: React.ReactNode) => (when ? [[label, node] as [string, React.ReactNode]] : []);
   return (
     <>
-      <PageHeader icon={Plane} title={booking.booking_reference} description={<BookingStatusBadge t={crm} code={status} />} actions={<PrintButton label={b("print")} />}>
+      <PageHeader icon={Plane} title={booking.booking_reference} description={<BookingStatusBadge t={crm} code={status} />} actions={
+          <>
+            <WhatsApp locale={locale} phone={booking.contact?.primary_phone} messages={messages} />
+            <PrintButton label={b("print")} />
+          </>
+        }
+      >
         <BackLink href="/app/bookings">{b("title")}</BackLink>
       </PageHeader>
 
@@ -117,6 +164,8 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
           ]}
         />
       </Section>
+
+      {open ? <DepartureChecklist locale={locale} checks={checks} /> : null}
 
       <Section id="items" title={b("items")}>
         {items.length ? (
@@ -245,6 +294,16 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                               {options.mayWithdrawFinance && item.finance_approval_required && item.finance_approval_status_code !== "approved" && !item.cost_locked_at ? (
                                 <FinanceWithdrawForm key={`withdraw-${since}`} bookingId={booking.id} itemId={item.id} />
                               ) : null}
+                              {options.maySettle && options.mayMoveItem && itemOpen && BOOKING_ITEM_MOVES[item.base_status_code]?.includes("cancelled") ? (
+                                <SettlementForm
+                                  key={`settle-${since}`}
+                                  bookingId={booking.id}
+                                  item={settleable(item)}
+                                  cancelled={false}
+                                  reasons={options.cancellationReasons}
+                                  refundReasons={options.refundReasons}
+                                />
+                              ) : null}
                             </div>
                           </Surface>
                         </li>
@@ -266,6 +325,90 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
           <p className="text-sm text-muted-foreground">{b("noCurrency")}</p>
         )}
       </Section>
+
+      <Section id="payments" title={b("payments.title")}>
+        {schedule.length ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{b("payments.invoice")}</TableHead>
+                <TableHead>{b("payments.due")}</TableHead>
+                <TableHead className={NUMBER}>{b("payments.total")}</TableHead>
+                <TableHead className={NUMBER}>{b("payments.paid")}</TableHead>
+                <TableHead className={NUMBER}>{b("payments.outstanding")}</TableHead>
+                <TableHead>{b("payments.status")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {schedule.map((row) => (
+                <TableRow key={row.invoice_id} data-testid="schedule-row">
+                  <TableHead scope="row">
+                    <Link href={`/app/invoices/${row.invoice_id}`} className="font-medium underline-offset-4 hover:text-mod hover:underline">
+                      <Ltr>{row.invoice_number}</Ltr>
+                    </Link>
+                  </TableHead>
+                  <TableCell>{row.due_date ? <Day value={row.due_date} format={format} /> : b("payments.noDue")}</TableCell>
+                  <TableCell className={NUMBER}>{money(format, Number(row.total_amount), row.currency_code)}</TableCell>
+                  <TableCell className={NUMBER}>{money(format, Number(row.paid_amount), row.currency_code)}</TableCell>
+                  <TableCell className={NUMBER}>{money(format, Number(row.outstanding_amount), row.currency_code)}</TableCell>
+                  <TableCell>
+                    <FinanceStatusBadge t={crm} group="invoiceStatus" code={row.is_overdue ? "overdue" : row.status_code} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="text-sm text-muted-foreground">{b("payments.none")}</p>
+        )}
+        {toPlan.map(({ currency, price }) => (
+          <InstalmentPlanForm key={`${currency}-${since}`} bookingId={booking.id} currency={currency} price={price} today={zonedDay(since)} />
+        ))}
+      </Section>
+
+      {settled.length ? (
+        <Section id="settlement" title={b("settlement.title")}>
+          <ul className="flex flex-col gap-3">
+            {settled.flatMap((row) => {
+              const item = items.find((i) => i.id === row.booking_item_id);
+              if (!item) return [];
+              const amount = (value: number | null) => money(format, Number(value ?? 0), row.currency_code);
+              const inner = (value: number | null) => <span data-print="hide">{amount(value)}</span>;
+              const refunded = Number(row.customer_refund) + Number(row.supplier_refund) > 0;
+              return [
+                <li key={item.id} data-testid="settlement-row">
+                  <Surface className="flex flex-col gap-4 p-4 md:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-medium">{codeLabel(crm, "serviceType", item.service_type_code)}</h3>
+                      <BookingItemStatusBadge t={crm} code={row.base_status_code} />
+                    </div>
+                    <Facts
+                      items={[
+                        [b("sellingLabel"), amount(row.selling_amount)],
+                        [b("settlement.customerBack"), amount(row.customer_refund)],
+                        ...optional(row.cost_amount !== null, b("costLabel"), inner(row.cost_amount)),
+                        ...optional(row.cost_amount !== null, b("settlement.supplierBack"), inner(row.supplier_refund)),
+                        ...optional(row.supplier_penalty !== null, b("settlement.penalty"), inner(row.supplier_penalty)),
+                        ...optional(row.agency_result !== null, b("settlement.result"), inner(row.agency_result)),
+                      ]}
+                    />
+                    {options.maySettle && !refunded ? (
+                      <SettlementForm
+                        key={`settle-${since}`}
+                        bookingId={booking.id}
+                        item={settleable(item)}
+                        cancelled
+                        reasons={options.cancellationReasons}
+                        refundReasons={options.refundReasons}
+                      />
+                    ) : null}
+                  </Surface>
+                </li>,
+              ];
+            })}
+          </ul>
+        </Section>
+      ) : null}
 
       <Section id="timeline" title={crm("timeline")}>
         <Timeline t={crm} format={format} events={timeline} actors={actors} />

@@ -227,6 +227,62 @@ export function salesPeriod(query: { month?: Raw; from?: Raw; to?: Raw }, now = 
   return { month: month.key, firstDate: month.firstDate, lastDate: month.lastDate, from: month.from, to: month.to, prev: month.prev, next: month.next, refused: asked };
 }
 
+/** How the margin report groups the sold items. */
+export const MARGIN_GROUPS = ["booking", "supplier", "seller", "month"] as const;
+export type MarginGroup = (typeof MARGIN_GROUPS)[number];
+
+/** The grouping `?by=` asks for, by booking unless it names another. */
+export const marginGroup = (value: string | string[] | undefined): MarginGroup => MARGIN_GROUPS.find((group) => group === one(value)) ?? "booking";
+
+/** Whose statement of account: the two kinds of party the company keeps balances with. */
+export const isStatementParty = (value: string): value is "customer" | "supplier" => value === "customer" || value === "supplier";
+
+/** The asked currency when it is one of the choices, else the first choice; null when there is none. */
+export const chosenCurrency = (value: string | string[] | undefined, choices: readonly string[]) =>
+  choices.find((code) => code === one(value)) ?? choices[0] ?? null;
+
+/** One Cairo day from `?date=YYYY-MM-DD`, or today when absent or not a day, with its neighbours (null past 2000 to 2100). */
+export function businessDay(value: Raw, now = new Date(), zone = BUSINESS_ZONE) {
+  const asked = plainDate(value);
+  const date = asked?.text ?? zonedDay(now.toISOString(), zone);
+  const near = (days: number) => plainDate(new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10))?.text ?? null;
+  return { date, prev: near(-1), next: near(1), refused: Boolean(one(value)) && !asked };
+}
+
+/** How many days the agenda shows; the first is its default (staff_agenda reads at most 62). */
+export const AGENDA_SPANS = [7, 14, 30] as const;
+
+/** The agenda's days from `?day=` (a Cairo date, today when missing or refused) and `?days=`; `until` is included. */
+export function agendaPeriod(query: { day?: Raw; days?: Raw }, now = new Date()) {
+  const { date: day, refused } = businessDay(query.day, now);
+  const days = AGENDA_SPANS.find((n) => String(n) === one(query.days)) ?? AGENDA_SPANS[0];
+  const move = (n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const near = (n: number) => plainDate(move(n))?.text ?? null;
+  return { day, days, until: move(days - 1), prev: near(-days), next: near(days), refused };
+}
+
+/** The agenda's views and the staff_agenda kinds each shows. The checklist and the visa board read more than a kind. */
+const AGENDA_KINDS = {
+  all: null,
+  tasks: ["task_due", "ticketing_deadline"],
+  travel: ["booking_start", "booking_end", "flight_departure", "flight_return", "hotel_check_in", "hotel_check_out", "transfer"],
+  checklist: ["booking_start"],
+  money: ["payment_due", "quotation_expiry"],
+  expiry: ["passport_expiry", "visa_expiry", "document_expiry"],
+  birthdays: ["birthday"],
+  visa: [],
+} as const satisfies Record<string, readonly string[] | null>;
+export type AgendaView = keyof typeof AGENDA_KINDS;
+export const AGENDA_VIEWS = Object.keys(AGENDA_KINDS) as AgendaView[];
+export const agendaView = (value: Raw): AgendaView => AGENDA_VIEWS.find((v) => v === one(value)) ?? "all";
+
+/** Whether a view shows an entry: its kind, and for the checklist only a trip with a check still open. */
+export function inAgendaView(view: AgendaView, entry: { kind: string; open_checks: number | null }) {
+  const kinds: readonly string[] | null = AGENDA_KINDS[view];
+  if (kinds && !kinds.includes(entry.kind)) return false;
+  return view !== "checklist" || Number(entry.open_checks ?? 0) > 0;
+}
+
 /** The task statuses a task may move to from each status (advance_task's own transitions). */
 export const TASK_MOVES: Readonly<Record<string, readonly string[]>> = {
   open: ["in_progress", "completed", "cancelled"],
@@ -380,6 +436,10 @@ export function invoiceStatus(value: Raw): InvoiceStatus | null {
 }
 /** The statuses record_payment accepts a payment on. */
 export const PAYABLE_INVOICE_STATUSES: readonly string[] = ["issued", "partially_paid", "overdue"];
+
+/** An unpaid invoice whose due day has passed, still recorded as issued or partially paid. */
+export const isPastDue = (invoice: { status_code: string; due_date: string | null }, now = new Date()) =>
+  invoice.due_date !== null && invoice.status_code !== "overdue" && PAYABLE_INVOICE_STATUSES.includes(invoice.status_code) && invoice.due_date < zonedDay(now.toISOString());
 /** A refund's moves, as advance_refund lists them; every move needs RECORD_REFUND and the database decides. */
 export const REFUND_MOVES: Readonly<Record<string, readonly string[]>> = {
   requested: ["approved", "rejected", "cancelled"],
@@ -498,4 +558,10 @@ export const sortQuery = <L extends SortedList>(list: L, sort: SortOf<L>) => (so
 /** A link's query without its empty values, so a default filter never shows in the address bar. */
 export function compactQuery(query: Record<string, string | undefined>) {
   return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => Boolean(entry[1])));
+}
+
+/** The twelve months, numbered, with their full names in the page's language. */
+export function monthNames(locale: string) {
+  const name = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: name.format(new Date(Date.UTC(2026, i, 1))) }));
 }

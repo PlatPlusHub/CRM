@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "./fixtures";
+import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { as, capture, count, leadBody, sql, tokenOf, unique, userId, writeError } from "./staff";
 import { api, expectAccessible } from "./support";
@@ -180,6 +181,19 @@ test("open tasks fall on Cairo days, in both languages, at this width", async ({
     await expectAccessible(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+
+    // The tasks and their count keep their place in the menu; on a phone the agenda is one tap away under "More".
+    const nav = (locale === "ar" ? ar : en).Nav;
+    const menu = page.getByRole("navigation", { name: nav.label, exact: true });
+    const tasks = menu.locator(`a[href="/${locale}/app/tasks"]`);
+    await expect(tasks).toBeInViewport({ ratio: 1 });
+    await expect(tasks).toContainText(new RegExp(`(^|\\D)${openTasksOf(userId("seller"))}(\\D|$)`));
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    if (phone) await menu.getByTestId("nav-more").click();
+    const agenda = (phone ? page.getByRole("dialog", { name: nav.more }) : menu).locator(`a[href="/${locale}/app/agenda"]`);
+    await expect(agenda).toBeInViewport({ ratio: 1 });
+    await agenda.click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/app/agenda$`));
   }
   await cancel(db, ids);
   await page.goto("/en/app/tasks?view=done");

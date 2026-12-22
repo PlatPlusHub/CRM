@@ -1,24 +1,29 @@
-import { KeyRound, Languages, LogOut, Palette, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, Building2, Gauge, KeyRound, Languages, LogOut, Palette, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { type ReactNode, Suspense, use } from "react";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { signOutEverywhere } from "@/app/actions/auth";
 import { AppearanceChoice } from "@/components/app/appearance-choice";
-import { codeLabel, Ltr } from "@/components/crm/display";
+import { codeLabel, Ltr, money } from "@/components/crm/display";
+import { Day } from "@/components/crm/finance-list";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CompanyForm, PriceCapEnd, PriceCapForm, RemindersForm } from "@/components/crm/settings-forms";
 import { getPathname } from "@/i18n/navigation";
-import { activeRoleCodes, getMemberships, getMfaState, getSession, getStaff, requireStaff } from "@/lib/dal";
+import { getCompanySettings, getPriceCapOptions, getReminderChoices, listLogoImages, listPriceCaps } from "@/lib/crm";
+import { zonedDay } from "@/lib/crm-params";
+import { activeRoleCodes, getMemberships, getMfaState, getPermissionKeys, getSession, getStaff, requireStaff } from "@/lib/dal";
 import { cn } from "cn";
 
 /**
  * The user's own settings: profile (read-only; an administrator changes it), language, appearance (theme and lighting),
- * two-step verification and signing out everywhere.
+ * the reminders they want, two-step verification and signing out everywhere. With the settings key, the company's own
+ * settings too.
  */
-export default function SettingsPage({ params }: PageProps<"/[locale]/app/settings">) {
+export default function SettingsPage({ params, searchParams }: PageProps<"/[locale]/app/settings">) {
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations("Settings");
@@ -26,15 +31,15 @@ export default function SettingsPage({ params }: PageProps<"/[locale]/app/settin
     <Page accent="settings">
       <PageHeader icon={SettingsIcon} title={t("title")} />
       <Suspense fallback={<Busy />}>
-        <Settings locale={locale} />
+        <Settings locale={locale} searchParams={searchParams} />
       </Suspense>
     </Page>
   );
 }
 
-function Section({ icon: Icon, title, description, children, id }: { icon: typeof UserRound; title: string; description?: string; children: ReactNode; id: string }) {
+function Section({ icon: Icon, title, description, children, id, className }: { icon: typeof UserRound; title: string; description?: string; children: ReactNode; id: string; className?: string }) {
   return (
-    <Card aria-labelledby={`${id}-heading`} role="region" data-testid={`settings-${id}`}>
+    <Card className={className} aria-labelledby={`${id}-heading`} role="region" data-testid={`settings-${id}`}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Icon aria-hidden className="size-4 text-mod" />
@@ -49,9 +54,12 @@ function Section({ icon: Icon, title, description, children, id }: { icon: typeo
   );
 }
 
-async function Settings({ locale }: { locale: string }) {
+async function Settings({ locale, searchParams }: { locale: string } & Pick<PageProps<"/[locale]/app/settings">, "searchParams">) {
   await requireStaff(locale);
-  const [session, staff, memberships, mfa, t, ta] = await Promise.all([
+  const [{ saved }, keys, choices, session, staff, memberships, mfa, t, ta] = await Promise.all([
+    searchParams,
+    getPermissionKeys(),
+    getReminderChoices(),
     getSession(),
     getStaff(),
     getMemberships(),
@@ -91,6 +99,25 @@ async function Settings({ locale }: { locale: string }) {
         <AppearanceChoice />
       </Section>
 
+      <Section id="reminders" icon={Bell} title={t("reminders")} description={t("remindersHint")}>
+        {saved === "reminders" ? <Saved text={t("saved")} /> : null}
+        <RemindersForm choices={choices} />
+      </Section>
+
+      {keys.has("MANAGE_TENANT_SETTINGS") ? (
+        <Section id="company" icon={Building2} title={t("companySettings")} description={t("companySettingsHint")}>
+          {saved === "company" ? <Saved text={t("saved")} /> : null}
+          <CompanySettings />
+        </Section>
+      ) : null}
+
+      {keys.has("MANAGE_TENANT_SETTINGS") ? (
+        <Section id="price-caps" icon={Gauge} title={t("caps")} description={t("capsHint")} className="md:col-span-2">
+          {saved === "caps" ? <Saved text={t("saved")} /> : null}
+          <PriceCaps locale={locale} />
+        </Section>
+      ) : null}
+
       <Section id="security" icon={ShieldCheck} title={t("security")}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-muted-foreground">{t("twoStep")}</dt>
@@ -114,6 +141,19 @@ async function Settings({ locale }: { locale: string }) {
       </Section>
     </div>
   );
+}
+
+const Saved = ({ text }: { text: string }) => (
+  <p role="status" className="mb-4 text-sm font-medium" data-testid="settings-saved">
+    {text}
+  </p>
+);
+
+/** The company's settings, read only for staff who may change them. A stored logo no longer in the list can be kept. */
+async function CompanySettings() {
+  const [{ logoPath, licenceNumber, ...values }, images] = await Promise.all([getCompanySettings(), listLogoImages()]);
+  const chosen = images.find((image) => image.path === logoPath)?.id;
+  return <CompanyForm values={{ ...values, licenceNumber: licenceNumber ?? "", logo: chosen ?? (logoPath ? "current" : "") }} logos={images.map(({ id, title }) => ({ id, title }))} />;
 }
 
 const LANGUAGES = [
@@ -147,5 +187,46 @@ function SettingsLink({ code, name, current }: { code: string; name: string; cur
     >
       {name}
     </a>
+  );
+}
+
+/** The price caps in use, each with its switch, then the form for a new one in the company's currency. */
+async function PriceCaps({ locale }: { locale: string }) {
+  const [caps, options, t, crm, format] = await Promise.all([
+    listPriceCaps(),
+    getPriceCapOptions(),
+    getTranslations({ locale, namespace: "Settings" }),
+    getTranslations({ locale, namespace: "Crm" }),
+    getFormatter({ locale }),
+  ]);
+  const today = zonedDay(new Date().toISOString());
+  return (
+    <div className="flex flex-col gap-6">
+      {caps.length ? (
+        <ul aria-label={t("capsList")} className="divide-y" data-testid="price-caps">
+          {caps.map((cap) => {
+            const label = [codeLabel(crm, "serviceType", cap.service_type_code), codeLabel(crm, "pilgrimageCategory", cap.program_category_code), cap.season_label].filter(Boolean).join(" · ");
+            return (
+              <li key={cap.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0">
+                <div className="min-w-48 flex-1 text-sm">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {label}
+                    {cap.valid_to < today ? <Badge variant="secondary">{t("capEnded")}</Badge> : null}
+                  </p>
+                  <p className="text-muted-foreground">
+                    <Day value={cap.valid_from} format={format} /> – <Day value={cap.valid_to} format={format} /> · {cap.source_reference}
+                  </p>
+                </div>
+                <span className="font-semibold tabular-nums">{money(format, cap.cap_amount, cap.currency_code)}</span>
+                <PriceCapEnd capId={cap.id} label={label} />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("capsNone")}</p>
+      )}
+      {options.currency ? <PriceCapForm key={caps.length} categories={options.categories} currency={options.currency} /> : <p className="text-sm text-muted-foreground">{t("capNoCurrency")}</p>}
+    </div>
   );
 }

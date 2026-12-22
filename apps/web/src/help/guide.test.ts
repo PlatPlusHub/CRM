@@ -36,6 +36,6 @@ it("opens on the page's own topic", () => {
 });
 
 it("offers only the topics the reader's modules open", () => {
-  expect(topicsFor([])).toEqual(["start", "search", "notifications", "workspace", "settings"]);
+  expect(topicsFor([])).toEqual(["start", "search", "notifications", "workspace", "agenda", "settings"]);
   expect(topicsFor(["Finance"])).not.toContain("bookings");
 });

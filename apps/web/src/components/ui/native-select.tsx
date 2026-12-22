@@ -20,7 +20,10 @@ function NativeSelect({
       data-slot="native-select-wrapper"
       data-size={size}
     >
+      {/* React resets a form after its action, and a select then goes back to the option it was first drawn with, not to a
+          changed defaultValue (the fields' own refused values). A new default therefore draws the select anew. */}
       <select
+        key={String(props.defaultValue)}
         data-slot="native-select"
         data-size={size}
         className="h-8 w-full min-w-0 appearance-none rounded-lg border border-input bg-field py-1 pe-8 ps-2.5 text-sm transition-colors outline-none select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:py-0.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"

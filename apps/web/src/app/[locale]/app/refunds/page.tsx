@@ -69,6 +69,7 @@ async function Refunds({ locale, searchParams }: { locale: string; searchParams:
         placeholder={crm("searchHint.refunds")}
         submit={crm("searchSubmit")}
         clear={crm("clear")}
+        exportLabel={crm("exportCsv")}
       />
       <FilterLinks
         look="chips"

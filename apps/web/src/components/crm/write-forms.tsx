@@ -2,7 +2,7 @@
 
 import { Check as CheckMark, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   addContactMethod,
@@ -24,6 +24,7 @@ import {
   createCustomer,
   createLead,
   createQuotation,
+  renewQuotation,
   createSupplier,
   createTask,
   distributeLeads,
@@ -58,7 +59,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
-import { DOCUMENT_ACCEPT } from "@/lib/crm-forms";
+import { DOCUMENT_ACCEPT, isPilgrimage } from "@/lib/crm-forms";
 import type { Country } from "@/lib/countries";
 import { DETAIL_CATALOGS, type DetailCatalog, type DetailField, type DetailKind, detailKindsFor, SERVICE_DETAILS, type ServiceDetail } from "@/lib/service-details";
 import { BOOKING_ITEM_MOVES, CAMPAIGN_MOVES, QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, TASK_MOVES, type DocumentTarget } from "@/lib/crm-params";
@@ -1124,15 +1125,42 @@ export function QuotationForm({ since, customer, lead, currency }: { since: stri
 }
 
 /** A line on a draft quotation: a service, how many and the unit price in the quotation's currency; the database totals it. */
-export function QuotationItemForm({ quotationId, since, services, currency }: { quotationId: string; since: string; services: string[]; currency: string }) {
+export function QuotationItemForm({
+  quotationId,
+  since,
+  services,
+  categories,
+  caps,
+  currency,
+}: {
+  quotationId: string;
+  since: string;
+  services: string[];
+  categories: string[];
+  /** Today's price caps in the quotation's currency; a service with any cap needs a category. */
+  caps: { service: string; category: string; amount: number }[];
+  currency: string;
+}) {
+  const crm = useTranslations("Crm");
+  const format = useFormatter();
   const t = useTranslations("Quotations");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(addQuotationItem, undefined);
   const hydrated = useHydrated();
   const v = state?.values;
+  const [service, setService] = useState("");
+  const capped = caps.filter((cap) => cap.service === service);
   return (
-    <form action={action} aria-label={t("addItem")} className="surface p-4">
+    <form
+      action={action}
+      aria-label={t("addItem")}
+      className="surface p-4"
+      onChange={(event) => {
+        const field = event.target;
+        if (field instanceof HTMLSelectElement && field.name === "serviceType") setService(field.value);
+      }}
+    >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="since" value={since} />
       <input type="hidden" name="quotationId" value={quotationId} />
@@ -1151,6 +1179,26 @@ export function QuotationItemForm({ quotationId, since, services, currency }: { 
             <Input id="unitPrice" name="unitPrice" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required defaultValue={v?.unitPrice} />
           </Field>
         </div>
+        {isPilgrimage(service) ? (
+          <div className="flex flex-col gap-2">
+            <CodeSelect
+              id="category"
+              label={t("category")}
+              group="pilgrimageCategory"
+              codes={categories}
+              required={capped.length > 0}
+              empty={capped.length > 0 ? undefined : t("noCategory")}
+              value={v?.category}
+            />
+            {capped.length > 0 ? (
+              <p className="text-sm text-muted-foreground" data-testid="cap-hint">
+                {t("capHint", {
+                  caps: capped.map((cap) => `${codeLabel(crm, "pilgrimageCategory", cap.category) ?? cap.category} ${format.number(cap.amount, { style: "currency", currency })}`).join(" · "),
+                })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <Field>
           <FieldLabel htmlFor="description">{t("description")}</FieldLabel>
           <Textarea id="description" name="description" maxLength={500} rows={2} defaultValue={v?.description} />
@@ -1205,8 +1253,32 @@ export function QuotationMoves({ quotationId, from, keys, hasItems }: { quotatio
   );
 }
 
+/** A sent quotation given a later last day, instead of a new quotation with the same prices (renew_quotation). */
+export function QuotationRenewal({ quotationId }: { quotationId: string }) {
+  const t = useTranslations("Quotations");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(renewQuotation, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} aria-label={t("renew")} className="flex flex-col gap-3 surface p-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="quotationId" value={quotationId} />
+      <WriteAlert error={state?.error} />
+      <Field>
+        <FieldLabel htmlFor="validUntil">{t("renewUntil")}</FieldLabel>
+        <Input id="validUntil" name="validUntil" type="date" dir="ltr" required className="w-fit" aria-describedby="validUntil-hint" defaultValue={state?.values?.validUntil} />
+        <FieldDescription id="validUntil-hint">{t("renewHint")}</FieldDescription>
+      </Field>
+      <Button type="submit" size="sm" variant="outline" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : t("renew")}
+      </Button>
+    </form>
+  );
+}
+
 /** A country select, named and sorted by the server; `id` is unique on the page, `name` is the field the parser reads. */
-function CountrySelect({ id, name, label, countries, value }: { id: string; name: string; label: string; countries: readonly Country[]; value?: string }) {
+export function CountrySelect({ id, name, label, countries, value }: { id: string; name: string; label: string; countries: readonly Country[]; value?: string }) {
   const t = useTranslations("Crm.write");
   return (
     <Field>

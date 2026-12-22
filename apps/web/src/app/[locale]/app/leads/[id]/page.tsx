@@ -10,6 +10,7 @@ import { RecordQuotations } from "@/components/crm/quotation-list";
 import { RecordTasks } from "@/components/crm/task-list";
 import { Timeline } from "@/components/crm/timeline";
 import { AssignForm, CloseForm, ConversionForm, ConvertForm, InteractionForm, MoveForm, Tags } from "@/components/crm/write-forms";
+import { WhatsApp } from "@/components/crm/whatsapp";
 import { Link } from "@/i18n/navigation";
 import { getInteractionTypes, getLead, getLeadAssignments, getLeadControls, getMarketingOptions, getTenantCurrency, listConversions } from "@/lib/crm";
 import { isFinished, LEAD_MOVES } from "@/lib/crm-params";
@@ -69,6 +70,13 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
             <PriorityBadge t={t} code={lead.priority_code} />
             <span>{codeLabel(t, "serviceType", lead.requested_service_type_code)}</span>
           </>
+        }
+        actions={
+          <WhatsApp
+            locale={locale}
+            phone={phone}
+            messages={(["hello", "followUp"] as const).map((key) => [key, { name: lead.customer?.full_name ?? lead.customer_name_snapshot ?? "" }] as const)}
+          />
         }
       >
         <BackLink href="/app/leads">{t("leads")}</BackLink>

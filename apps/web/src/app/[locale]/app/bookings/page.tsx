@@ -82,6 +82,7 @@ async function Bookings({ locale, searchParams }: { locale: string; searchParams
         placeholder={crm("searchHint.bookings")}
         submit={crm("searchSubmit")}
         clear={crm("clear")}
+        exportLabel={crm("exportCsv")}
       />
       <FilterLinks
         look="chips"

@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import Form from "next/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ export function SearchForm({
   placeholder,
   submit,
   clear,
+  exportLabel,
 }: {
   locale: string;
   pathname: string;
@@ -33,6 +34,8 @@ export function SearchForm({
   placeholder: string;
   submit: string;
   clear: string;
+  /** Names the CSV link of a list `app/export/[list]` serves; the file holds every row this search and these filters find. */
+  exportLabel?: string;
 }) {
   const kept = compactQuery(keep);
   return (
@@ -52,6 +55,14 @@ export function SearchForm({
         {q ? (
           <Button asChild variant="ghost">
             <Link href={{ pathname, query: kept }}>{clear}</Link>
+          </Button>
+        ) : null}
+        {exportLabel ? (
+          <Button asChild variant="outline">
+            <a href={getPathname({ href: { pathname: pathname.replace("/app/", "/app/export/"), query: compactQuery({ ...kept, q: q || undefined }) }, locale })} data-testid="export-csv">
+              <Download aria-hidden />
+              {exportLabel}
+            </a>
           </Button>
         ) : null}
       </div>

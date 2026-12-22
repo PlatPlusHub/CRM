@@ -66,7 +66,7 @@ export function PageHeader({
 /** The way back to the list a record or form belongs to; the chevron turns with the reading direction. */
 export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-8 w-fit items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+    <Link href={href} data-print="hide" className="inline-flex min-h-8 w-fit items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
       <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
       {children}
     </Link>

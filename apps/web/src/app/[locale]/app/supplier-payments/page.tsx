@@ -67,6 +67,7 @@ async function SupplierPayments({ locale, searchParams }: { locale: string; sear
         placeholder={crm("searchHint.supplier_payments")}
         submit={crm("searchSubmit")}
         clear={crm("clear")}
+        exportLabel={crm("exportCsv")}
       />
       <SortLinks t={crm} list="supplier_payments" pathname={pathname} sort={sort} query={{ q: rest.q }} />
       {rows.length === 0 ? (

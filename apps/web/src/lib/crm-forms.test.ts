@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseCompanySettingsForm,
+  parseReminderChoices,
+  parseSegmentForm,
   backPath,
   DISTRIBUTE_MAX,
   DOCUMENT_MAX_BYTES,
+  parseInstalmentPlanForm,
+  parseSettlementForm,
   documentFile,
   echo,
   MESSAGE_MAX,
@@ -42,6 +47,8 @@ import {
   parseReceiptForm,
   parseRefundForm,
   parseRefundMoveForm,
+  parseSalesTargetForm,
+  parseSalesTargetRemoval,
   parseSupplierPaymentForm,
   parseManifestForm,
   parseMemberEditForm,
@@ -56,8 +63,11 @@ import {
   parseNotificationReadForm,
   parsePassengerForm,
   parseQuotationForm,
+  parsePriceCapForm,
+  parsePriceCapId,
   parseQuotationItemForm,
   parseQuotationMoveForm,
+  parseQuotationRenewalForm,
   parseServiceRequestForm,
   parseServiceRequestMoveForm,
   parseRoleAssignForm,
@@ -201,6 +211,13 @@ describe("writeError", () => {
     expect(writeError({ code: "42501", message: "permission denied: CREATE_LEAD" })).toBe("denied");
     expect(writeError({ code: "23514", message: "the booking item is closed to new service details" })).toBe("stale");
     expect(writeError({ code: "23514", message: "a removed service detail does not change" })).toBe("stale");
+    for (const message of [
+      "a hajj line needs a pilgrimage category: a price cap is set for this season",
+      "no hajj price cap for category premium in EGP this season",
+      "price above the hajj cap for category economy: 300 EGP, cap 200 EGP",
+    ]) {
+      expect(writeError({ code: "23514", message })).toBe("priceCap");
+    }
     expect(writeError({ code: "42501", message: 'new row violates row-level security policy for table "leads"' })).toBe("denied");
     expect(writeError({ code: "P0001", message: "lead is not in your tenant" })).toBe("denied");
     expect(writeError({ code: "P0001", message: "no active tenant for caller" })).toBe("denied");
@@ -633,11 +650,49 @@ describe("parseQuotationForm", () => {
   });
 });
 
+describe("parsePriceCapForm", () => {
+  const cap = (over: Record<string, string> = {}) =>
+    form({ service: "hajj", category: "economy", season: " Hajj 1448 ", amount: "250000", from: "2025-12-01", to: "2026-06-30", source: "Circular 12", ...over });
+  it("reads a season's cap, also for a single day", () => {
+    expect(parsePriceCapForm(cap())).toEqual({
+      ok: true,
+      value: { service: "hajj", category: "economy", season: "Hajj 1448", amount: 250000, from: "2025-12-01", to: "2026-06-30", source: "Circular 12" },
+    });
+    expect(parsePriceCapForm(cap({ service: "umrah", to: "2025-12-01" }))).toMatchObject({ ok: true, value: { service: "umrah", to: "2025-12-01" } });
+  });
+  it("refuses another service, a missing field, no price, an impossible day and an end before the start", () => {
+    for (const over of <Record<string, string>[]>[
+      { service: "hotel" },
+      { category: "" },
+      { season: "" },
+      { season: "a".repeat(61) },
+      { amount: "0" },
+      { amount: "-1" },
+      { from: "2026-02-30" },
+      { to: "" },
+      { to: "2025-11-30" },
+      { source: "" },
+    ]) {
+      expect(parsePriceCapForm(cap(over))).toEqual({ ok: false });
+    }
+  });
+  it("reads a cap's own id only", () => {
+    expect(parsePriceCapId(form({ capId: KEY }))).toBe(KEY);
+    expect(parsePriceCapId(form({ capId: "1; drop" }))).toBeNull();
+  });
+});
+
 describe("parseQuotationItemForm", () => {
   const item = (over: Record<string, string> = {}) => form({ quotationId: KEY, serviceType: "hotel", unitPrice: "1500.50", ...over });
   it("reads a line with one unit by default, and a quantity and description", () => {
-    expect(parseQuotationItemForm(item())).toEqual({ ok: true, value: { quotationId: KEY, serviceTypeCode: "hotel", quantity: 1, unitPrice: 1500.5, description: null, since: null } });
+    expect(parseQuotationItemForm(item())).toEqual({ ok: true, value: { quotationId: KEY, serviceTypeCode: "hotel", quantity: 1, unitPrice: 1500.5, description: null, category: null, since: null } });
     expect(parseQuotationItemForm(item({ quantity: "2.5", unitPrice: "0", description: " غرفة مزدوجة " }))).toMatchObject({ ok: true, value: { quantity: 2.5, unitPrice: 0, description: "غرفة مزدوجة" } });
+  });
+  it("keeps the category of a Hajj or Umrah line only", () => {
+    expect(parseQuotationItemForm(item({ serviceType: "hajj", category: "standard" }))).toMatchObject({ ok: true, value: { category: "standard" } });
+    expect(parseQuotationItemForm(item({ serviceType: "umrah", category: "" }))).toMatchObject({ ok: true, value: { category: null } });
+    expect(parseQuotationItemForm(item({ category: "standard" }))).toMatchObject({ ok: true, value: { category: null } });
+    expect(parseQuotationItemForm(item({ serviceType: "hajj", category: "Standard!" }))).toEqual({ ok: false });
   });
   it("refuses a zero or forged quantity, a negative or missing price, a bad service and a long description", () => {
     for (const over of <Record<string, string>[]>[
@@ -1279,4 +1334,125 @@ describe("parseServiceDetailRemoval", () => {
       expect(parseServiceDetailRemoval(form({ bookingId: B, itemId: I, kind: "visa", detailId: D, ...over }))).toEqual({ ok: false });
     }
   });
+});
+
+describe("sales targets", () => {
+  const U = "1b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+  it("sets an employee's month to an amount", () => {
+    const good = { userId: U, month: "2025-12", amount: "250000.50" };
+    expect(parseSalesTargetForm(form(good))).toEqual({ ok: true, value: { userId: U, month: "2025-12-01", amount: 250000.5 } });
+    // An empty amount must never reach the database: it reads a null amount as "remove the target".
+    for (const over of <Record<string, string>[]>[{ userId: "" }, { month: "2025-13" }, { month: "" }, { amount: "" }, { amount: "-1" }, { amount: "0" }, { amount: "1.234" }]) {
+      expect(parseSalesTargetForm(form({ ...good, ...over })), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("removes one target in its own currency", () => {
+    const good = { userId: U, month: "2025-12", currency: "USD" };
+    expect(parseSalesTargetRemoval(form(good))).toEqual({ ok: true, value: { userId: U, month: "2025-12-01", currency: "USD" } });
+    for (const over of <Record<string, string>[]>[{ userId: "x" }, { month: "12-2025" }, { currency: "usd" }, { currency: "" }]) {
+      expect(parseSalesTargetRemoval(form({ ...good, ...over }))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("the money of one booking", () => {
+  const U = "7b1f6a0e-0000-4000-8000-00000000000a";
+  const plan = (rows: [string, string][], over: Record<string, string> = {}) => {
+    const data = form({ bookingId: U, currency: "EGP", ...over });
+    for (const [due, amount] of rows) {
+      data.append("dueDate", due);
+      data.append("instalment", amount);
+    }
+    return data;
+  };
+
+  it("reads each instalment's day with its amount", () => {
+    expect(parseInstalmentPlanForm(plan([["2026-01-31", "500.50"], ["2026-02-28", "499.50"]]))).toEqual({
+      ok: true,
+      value: { bookingId: U, currency: "EGP", instalments: [{ due_date: "2026-01-31", amount: 500.5 }, { due_date: "2026-02-28", amount: 499.5 }] },
+    });
+  });
+  it("refuses an empty, uneven, repeated, malformed or oversized plan", () => {
+    const days = (n: number) => Array.from({ length: n }, (_, i): [string, string] => [new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), "1"]);
+    expect(parseInstalmentPlanForm(plan([]))).toEqual({ ok: false });
+    const uneven = plan([["2026-01-01", "1"]]);
+    uneven.append("dueDate", "2026-02-01");
+    expect(parseInstalmentPlanForm(uneven)).toEqual({ ok: false });
+    expect(parseInstalmentPlanForm(plan([["2026-01-01", "1"], ["2026-01-01", "2"]]))).toEqual({ ok: false });
+    for (const due of ["2026-02-30", "", "x"]) expect(parseInstalmentPlanForm(plan([[due, "1"]]))).toEqual({ ok: false });
+    for (const amount of ["", "0", "-1", "1.234", "x"]) expect(parseInstalmentPlanForm(plan([["2026-01-01", amount]]))).toEqual({ ok: false });
+    expect(parseInstalmentPlanForm(plan([["2026-01-01", "1"]], { currency: "egp" }))).toEqual({ ok: false });
+    expect(parseInstalmentPlanForm(plan([["2026-01-01", "1"]], { bookingId: "x" }))).toEqual({ ok: false });
+    expect(parseInstalmentPlanForm(plan(days(60))).ok).toBe(true);
+    expect(parseInstalmentPlanForm(plan(days(61)))).toEqual({ ok: false });
+  });
+  it("reads a settlement whose refunds may be zero, and one with no supplier", () => {
+    const good = { bookingId: U, itemId: U, customerRefund: "0", refundReason: "customer_cancelled" };
+    const value = { bookingId: U, itemId: U, customerRefund: 0, supplierRefund: 0, cancellationReason: null, refundReason: "customer_cancelled", reason: null };
+    expect(parseSettlementForm(form(good))).toEqual({ ok: true, value });
+    expect(parseSettlementForm(form({ ...good, customerRefund: "80.5", supplierRefund: "60", cancellationReason: "customer_request", reason: " by phone " }))).toEqual({
+      ok: true,
+      value: { ...value, customerRefund: 80.5, supplierRefund: 60, cancellationReason: "customer_request", reason: "by phone" },
+    });
+    for (const over of <Record<string, string>[]>[{ itemId: "x" }, { customerRefund: "" }, { customerRefund: "-1" }, { supplierRefund: "1.234" }, { refundReason: "" }, { cancellationReason: "A b" }, { reason: "x".repeat(501) }]) {
+      expect(parseSettlementForm(form({ ...good, ...over }))).toEqual({ ok: false });
+    }
+  });
+  it("sorts the two functions' refusals", () => {
+    expect(writeError({ code: "P0001", message: "booking already has an invoice in EGP; void it before writing a plan" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "booking item is already settled; reject or cancel its refunds first" })).toBe("stale");
+    expect(writeError({ code: "P0001", message: "booking has no price in USD" })).toBe("invalid");
+    expect(writeError({ code: "P0001", message: "instalments total 90 but the booking price in EGP is 100" })).toBe("invalid");
+  });
+});
+
+describe("parseQuotationRenewalForm", () => {
+  const quotationId = "3f0c3c1e-8f7b-4a53-9d3e-1c2b3a4d5e6f";
+  it("ends the quotation at the close of the day in Cairo", () =>
+    expect(parseQuotationRenewalForm(form({ quotationId, validUntil: "2026-01-31" }))).toEqual({ ok: true, value: { quotationId, validUntil: "2026-01-31T21:59:00.000Z" } }));
+  it.each([[{ quotationId }], [{ quotationId, validUntil: "2026-02-30" }], [{ quotationId: "x", validUntil: "2026-01-31" }], [{ validUntil: "2026-01-31" }]])("refuses %j", (fields) =>
+    expect(parseQuotationRenewalForm(form(fields as Record<string, string>))).toEqual({ ok: false }),
+  );
+});
+
+describe("settings and segments", () => {
+  const ID = "3f0c3c1e-8f7b-4a53-9d3e-1c2b3a4d5e6f";
+  const many = (values: Record<string, string>, lists: Record<string, string[]> = {}) => {
+    const data = form(values);
+    for (const [name, list] of Object.entries(lists)) for (const value of list) data.append(name, value);
+    return data;
+  };
+  it("keeps only the reminder kinds it knows", () => expect([...parseReminderChoices(many({}, { kind: ["payment_due", "x", "passport_expiry"] }))]).toEqual(["passport_expiry", "payment_due"]));
+
+  const company = { logo: "", licenceNumber: " 123 ", expiryDays: "7, 30\u060c 90 30", paymentDays: "7", quotationDays: "2" };
+  it("reads the company's settings, the days in any order and with either comma", () => {
+    const value = { logo: null, licenceNumber: "123", expiryDays: [90, 30, 7], paymentDays: 7, quotationDays: 2 };
+    expect(parseCompanySettingsForm(form(company))).toEqual({ ok: true, value });
+    expect(parseCompanySettingsForm(form({ ...company, logo: ID }))).toEqual({ ok: true, value: { ...value, logo: ID } });
+    expect(parseCompanySettingsForm(form({ ...company, logo: "current" }))).toEqual({ ok: true, value: { ...value, logo: "current" } });
+  });
+  it.each([{ logo: "tenant/logo.png" }, { licenceNumber: "x".repeat(101) }, { expiryDays: "" }, { expiryDays: "0" }, { expiryDays: "366" }, { expiryDays: "1.5" }, { expiryDays: "1 2 3 4 5 6" }, { paymentDays: "91" }, { paymentDays: "" }, { quotationDays: "31" }])("refuses company settings with %j", (over) =>
+    expect(parseCompanySettingsForm(form({ ...company, ...over }))).toEqual({ ok: false }),
+  );
+
+  const rules = { name: " Lapsed Umrah ", lastTripMin: "180", lastTripMax: "", country: "SA", minSpend: "" };
+  it("reads a segment's rules, and one with no rule", () => {
+    expect(parseSegmentForm(many({ ...rules, segmentId: ID, minSpend: "1000.50" }, { tag: ["vip", "vip"], month: ["9", "3"] }))).toEqual({
+      ok: true,
+      value: { segmentId: ID, name: "Lapsed Umrah", tags: ["vip"], lastTripMin: 180, lastTripMax: null, country: "SA", months: [3, 9], minSpend: 1000.5 },
+    });
+    expect(parseSegmentForm(form({ name: "All" }))).toEqual({ ok: true, value: { segmentId: null, name: "All", tags: [], lastTripMin: null, lastTripMax: null, country: null, months: [], minSpend: null } });
+  });
+  it.each([
+    [{ name: "" }, {}],
+    [{ segmentId: "x" }, {}],
+    [{ lastTripMax: "10" }, {}],
+    [{ lastTripMin: "-1" }, {}],
+    [{ lastTripMin: "36501" }, {}],
+    [{ country: "Saudi" }, {}],
+    [{ minSpend: "0" }, {}],
+    [{}, { month: ["13"] }],
+    [{}, { month: ["x"] }],
+    [{}, { tag: ["A b"] }],
+  ])("refuses a segment with %j %j", (over, lists) => expect(parseSegmentForm(many({ ...rules, ...(over as Record<string, string>) }, lists as Record<string, string[]>))).toEqual({ ok: false }));
 });

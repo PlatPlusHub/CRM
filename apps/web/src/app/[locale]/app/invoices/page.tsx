@@ -69,6 +69,7 @@ async function Invoices({ locale, searchParams }: { locale: string; searchParams
         placeholder={crm("searchHint.invoices")}
         submit={crm("searchSubmit")}
         clear={crm("clear")}
+        exportLabel={crm("exportCsv")}
       />
       <FilterLinks
         look="chips"

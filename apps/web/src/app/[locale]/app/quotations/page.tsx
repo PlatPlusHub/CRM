@@ -82,6 +82,7 @@ async function Quotations({ locale, searchParams }: { locale: string; searchPara
         placeholder={crm("searchHint.quotations")}
         submit={crm("searchSubmit")}
         clear={crm("clear")}
+        exportLabel={crm("exportCsv")}
       />
       <FilterLinks
         look="chips"

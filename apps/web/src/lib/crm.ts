@@ -16,8 +16,10 @@ import {
   ilikeAny,
   type InvoiceStatus,
   isUuid,
+  PAYABLE_INVOICE_STATUSES,
   monthStart,
   OPEN_STATUSES,
+  type MarginGroup,
   OPEN_TASK_STATUSES,
   type TaskRelated,
   type TaskView,
@@ -30,8 +32,11 @@ import {
   type StatusView,
   type SupplierType,
   TYPES_BY_TARGET,
+  monthNames,
+  zonedDay,
 } from "@/lib/crm-params";
 import { dailySeries, totalsBy, utcDays } from "@/lib/charts";
+import { REMINDER_KINDS } from "@/lib/crm-forms";
 import { everyRow } from "@/lib/rows";
 import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
 import { managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
@@ -57,6 +62,21 @@ function fail(what: string, cause?: unknown): never {
 /** PostgREST answers a page past the end with PGRST103; that is an empty page, not a failure. */
 const pastEnd = (error: { code?: string } | null) => error?.code === "PGRST103";
 
+/** A page of a list, or all of it for its CSV file. */
+type ListPage = number | "all";
+
+/** One page of a list with its full count, or every row. `read` sets the range of a query already ordered by a unique key. */
+async function listed<T>(what: string, page: ListPage, read: Parameters<typeof everyRow<T>>[1]) {
+  if (page === "all") {
+    const rows = await everyRow(what, read);
+    return { rows, total: rows.length };
+  }
+  const { from, to } = pageRange(page);
+  const { data, count, error } = await read(from, to);
+  if (error && !pastEnd(error)) fail(what, error);
+  return { rows: data ?? [], total: count ?? 0 };
+}
+
 const LEAD_ROW =
   "id, title, lead_status_code, assigned_user_id, priority_code, requested_service_type_code, expected_value, next_follow_up_at, last_contact_at, created_at, customer_name_snapshot, customer:customers!leads_customer_id_fkey(id, full_name), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name)";
 
@@ -69,9 +89,8 @@ export const getTenantCurrency = cache(async () => {
 const CUSTOMER_MATCH = ["full_name", "primary_phone", "primary_email"] as const;
 
 /** Customers by name (or last contact, or newest), optionally those whose name, phone or email holds `q`. */
-export async function listCustomers({ q, page, sort = "name", branch }: { q: string; page: number; sort?: SortOf<"customers">; branch?: string }) {
+export async function listCustomers({ q, page, sort = "name", branch }: { q: string; page: ListPage; sort?: SortOf<"customers">; branch?: string }) {
   const supabase = await database();
-  const { from, to } = pageRange(page);
   let query = supabase
     .from("customers")
     .select("id, full_name, customer_type_code, primary_phone, primary_email, last_interaction_at", { count: "exact" })
@@ -81,9 +100,8 @@ export async function listCustomers({ q, page, sort = "name", branch }: { q: str
   if (sort === "recent") query = query.order("last_interaction_at", { ascending: false, nullsFirst: false }).order("full_name");
   else if (sort === "newest") query = query.order("created_at", { ascending: false });
   else query = query.order("full_name");
-  const { data, count, error } = await query.order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("customers", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("id");
+  return listed("customers", page, (from, to) => ordered.range(from, to));
 }
 
 /**
@@ -167,13 +185,12 @@ export async function listLeads({
 }: {
   status: StatusView;
   priority: Priority | null;
-  page: number;
+  page: ListPage;
   q?: string;
   sort?: SortOf<"leads">;
   branch?: string;
 }) {
   const supabase = await database();
-  const { from, to } = pageRange(page);
   let query = supabase.from("leads").select(LEAD_ROW, { count: "exact" }).eq("is_archived", false);
   if (status === "open") query = query.in("lead_status_code", [...OPEN_STATUSES]);
   else if (status === "closed") query = query.in("lead_status_code", [...CLOSED_STATUSES]);
@@ -183,9 +200,8 @@ export async function listLeads({
   if (q) query = query.or(ilikeAny(["title", "customer_name_snapshot", "customer_phone_snapshot"], q));
   if (sort === "value") query = query.order("expected_value", { ascending: false, nullsFirst: false });
   else if (sort === "follow_up") query = query.order("next_follow_up_at", { ascending: true, nullsFirst: false });
-  const { data, count, error } = await query.order("created_at", { ascending: false }).order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("leads", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("created_at", { ascending: false }).order("id");
+  return listed("leads", page, (from, to) => ordered.range(from, to));
 }
 
 export const getLead = cache(async (id: string) => {
@@ -815,14 +831,13 @@ export async function listQuotations({
   branch,
 }: {
   status: QuotationStatus | null;
-  page: number;
+  page: ListPage;
   leadId?: string;
   customerId?: string;
   q?: string;
   sort?: SortOf<"quotations">;
   branch?: string;
 }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("quotations").select(QUOTATION_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("quotation_status_code", status);
   if (leadId) query = query.eq("lead_id", leadId);
@@ -831,9 +846,8 @@ export async function listQuotations({
   if (q) query = query.or(ilikeAny(["quotation_number"], q) + (await customerClause(q)));
   if (sort === "value") query = query.order("total_amount", { ascending: false });
   else if (sort === "valid_until") query = query.order("valid_until", { ascending: true, nullsFirst: false });
-  const { data, count, error } = await query.order("created_at", { ascending: false }).order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("quotations", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("created_at", { ascending: false }).order("id");
+  return listed("quotations", page, (from, to) => ordered.range(from, to));
 }
 
 /** One quotation with its lead and its items in the order they were added, or null when RLS hides it or it is archived. */
@@ -842,7 +856,7 @@ export const getQuotation = cache(async (id: string) => {
   const supabase = await database();
   const { data: quotation, error } = await supabase
     .from("quotations")
-    .select(`${QUOTATION_ROW}, sent_at, accepted_at, rejected_at, updated_at, lead:leads!quotations_lead_id_fkey(id, title)`)
+    .select(`${QUOTATION_ROW}, sent_at, accepted_at, rejected_at, updated_at, owner_branch_id, lead:leads!quotations_lead_id_fkey(id, title)`)
     .eq("id", id)
     .eq("is_archived", false)
     .maybeSingle();
@@ -850,7 +864,7 @@ export const getQuotation = cache(async (id: string) => {
   if (!quotation) return null;
   const items = await supabase
     .from("quotation_items")
-    .select("id, service_type_code, description, quantity, unit_price, total_amount, currency_code")
+    .select("id, service_type_code, program_category_code, description, quantity, unit_price, total_amount, currency_code")
     .eq("quotation_id", id)
     .order("created_at")
     .order("id");
@@ -860,15 +874,15 @@ export const getQuotation = cache(async (id: string) => {
 
 /** What a quotation holds now: how a refused move tells a replay from a quotation that changed. */
 export async function getQuotationState(id: string) {
-  const { data, error } = await (await database()).from("quotations").select("quotation_status_code").eq("id", id).maybeSingle();
+  const { data, error } = await (await database()).from("quotations").select("quotation_status_code, valid_until").eq("id", id).maybeSingle();
   if (error) return null;
   return data;
 }
 
 /** What the quotation screens offer: the service codes, the company currency and the caller's quotation permissions. */
 export async function getQuotationOptions() {
-  const [keys, codes, currency] = await Promise.all([getPermissionKeys(), catalogCodes(["service_type"]), getTenantCurrency()]);
-  return { keys, currency, services: codes.get("service_type") ?? [], mayCreate: keys.has("CREATE_QUOTATION") };
+  const [keys, codes, currency] = await Promise.all([getPermissionKeys(), catalogCodes(["service_type", "pilgrimage_category"]), getTenantCurrency()]);
+  return { keys, currency, services: codes.get("service_type") ?? [], categories: codes.get("pilgrimage_category") ?? [], mayCreate: keys.has("CREATE_QUOTATION") };
 }
 
 /** The replay check of create_quotation: the caller's quotation for the same customer and lead made at or after `since`. */
@@ -883,7 +897,7 @@ export async function findOwnQuotation({ customerId, leadId, since }: { customer
 }
 
 /** The replay check of add_quotation_item, whose rows carry no author: the same line added to the quotation at or after `since`. */
-export async function findQuotationItem(input: { quotationId: string; serviceTypeCode: string; quantity: number; unitPrice: number; description: string | null; since: string }) {
+export async function findQuotationItem(input: { quotationId: string; serviceTypeCode: string; quantity: number; unitPrice: number; description: string | null; category: string | null; since: string }) {
   let query = (await database())
     .from("quotation_items")
     .select("id")
@@ -893,6 +907,7 @@ export async function findQuotationItem(input: { quotationId: string; serviceTyp
     .eq("unit_price", input.unitPrice)
     .gte("created_at", input.since);
   query = input.description ? query.eq("description", input.description) : query.is("description", null);
+  query = input.category ? query.eq("program_category_code", input.category) : query.is("program_category_code", null);
   const { data, error } = await query.limit(1);
   if (error) fail("quotation items", error);
   return data[0]?.id ?? null;
@@ -929,34 +944,30 @@ const COMPLAINT_ROW =
 const CONVERSATION_ROW =
   "id, channel_code, conversation_status_code, started_at, closed_at, created_at, updated_at, customer:customers!conversations_customer_id_fkey(id, full_name), owner:users!conversations_owner_user_id_fkey(full_name)";
 
-type DeskList<S> = { status: S | null; page: number; customerId?: string; q?: string; branch?: string };
+type DeskList<S> = { status: S | null; page: ListPage; customerId?: string; q?: string; branch?: string };
 
 /** Service requests as the caller may see them, newest first (or last changed); `q` matches the title or the customer. */
 export async function listServiceRequests({ status, page, customerId, q = "", sort = "newest", branch }: DeskList<ServiceRequestStatus> & { sort?: SortOf<"service_requests"> }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("service_requests").select(SERVICE_REQUEST_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("service_request_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
   if (branch) query = query.eq("owner_branch_id", branch);
   if (q) query = query.or(ilikeAny(["title"], q) + (await customerClause(q)));
   query = query.order(sort === "updated" ? "updated_at" : "created_at", { ascending: false });
-  const { data, count, error } = await query.order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("service requests", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("id");
+  return listed("service requests", page, (from, to) => ordered.range(from, to));
 }
 
 /** Complaints as the caller may see them, newest first (or last changed); `q` matches the title or the customer. */
 export async function listComplaints({ status, page, customerId, q = "", sort = "newest", branch }: DeskList<ComplaintStatus> & { sort?: SortOf<"complaints"> }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("complaints").select(COMPLAINT_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("complaint_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
   if (branch) query = query.eq("owner_branch_id", branch);
   if (q) query = query.or(ilikeAny(["title"], q) + (await customerClause(q)));
   query = query.order(sort === "updated" ? "updated_at" : "created_at", { ascending: false });
-  const { data, count, error } = await query.order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("complaints", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("id");
+  return listed("complaints", page, (from, to) => ordered.range(from, to));
 }
 
 /**
@@ -964,7 +975,6 @@ export async function listComplaints({ status, page, customerId, q = "", sort = 
  * matches the customer. Conversations are never archived.
  */
 export async function listConversations({ status, page, customerId, q = "", sort = "updated", branch }: DeskList<ConversationStatus> & { sort?: SortOf<"conversations"> }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("conversations").select(CONVERSATION_ROW, { count: "exact" });
   if (status) query = query.eq("conversation_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
@@ -976,9 +986,8 @@ export async function listConversations({ status, page, customerId, q = "", sort
     query = query.or(customers);
   }
   query = query.order(sort === "newest" ? "created_at" : "updated_at", { ascending: false });
-  const { data, count, error } = await query.order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("conversations", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("id");
+  return listed("conversations", page, (from, to) => ordered.range(from, to));
 }
 
 // Generic and `as const` so the select keeps its literal type and the client can type the row it returns.
@@ -1158,7 +1167,7 @@ export async function listBookings({
   branch,
 }: {
   status: BookingStatus | null;
-  page: number;
+  page: ListPage;
   customerId?: string;
   leadId?: string;
   quotationId?: string;
@@ -1166,7 +1175,6 @@ export async function listBookings({
   sort?: SortOf<"bookings">;
   branch?: string;
 }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("bookings").select(BOOKING_ROW, { count: "exact" }).eq("is_archived", false);
   if (status) query = query.eq("booking_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
@@ -1175,9 +1183,8 @@ export async function listBookings({
   if (branch) query = query.eq("branch_id", branch);
   if (q) query = query.or(ilikeAny(["title", "booking_reference", "destination_city"], q) + (await customerClause(q)));
   if (sort === "travel") query = query.order("travel_start_date", { ascending: true, nullsFirst: false });
-  const { data, count, error } = await query.order("created_at", { ascending: false }).order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("bookings", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("created_at", { ascending: false }).order("id");
+  return listed("bookings", page, (from, to) => ordered.range(from, to));
 }
 
 /**
@@ -1191,7 +1198,7 @@ export const getBooking = cache(async (id: string) => {
   const { data: booking, error } = await supabase
     .from("bookings")
     .select(
-      `${BOOKING_ROW}, updated_at, cancelled_at, completed_at, quotation:quotations!bookings_quotation_id_fkey(id, quotation_number), lead:leads!bookings_lead_id_fkey(id, title), branch:branches!bookings_branch_id_fkey(name), department:departments!bookings_department_id_fkey(name)`,
+      `${BOOKING_ROW}, updated_at, contact:customers!bookings_customer_id_fkey(primary_phone), cancelled_at, completed_at, quotation:quotations!bookings_quotation_id_fkey(id, quotation_number), lead:leads!bookings_lead_id_fkey(id, title), branch:branches!bookings_branch_id_fkey(name), department:departments!bookings_department_id_fkey(name)`,
     )
     .eq("id", id)
     .eq("is_archived", false)
@@ -1346,7 +1353,7 @@ export async function getBookingOptions(locale: string) {
   const supabase = await database();
   const [keys, codes, currency, place, countries, suppliers, staff] = await Promise.all([
     getPermissionKeys(),
-    catalogCodes(["service_type", "booking_cancellation_reason_code", "passenger_type", ...DETAIL_CATALOG_TYPES]),
+    catalogCodes(["service_type", "booking_cancellation_reason_code", "refund_reason_code", "passenger_type", ...DETAIL_CATALOG_TYPES]),
     getTenantCurrency(),
     placeOptions(),
     supabase.from("countries").select("code, is_active"),
@@ -1362,6 +1369,7 @@ export async function getBookingOptions(locale: string) {
     ...place,
     services: codes.get("service_type") ?? [],
     cancellationReasons: codes.get("booking_cancellation_reason_code") ?? [],
+    refundReasons: codes.get("refund_reason_code") ?? [],
     passengerTypes: codes.get("passenger_type") ?? [],
     detailCatalogs: Object.fromEntries(DETAIL_CATALOG_TYPES.map((t) => [t, codes.get(t) ?? []])) as Record<DetailCatalog, string[]>,
     countries: countryList(locale, countries.data),
@@ -1376,7 +1384,24 @@ export async function getBookingOptions(locale: string) {
     mayRequestFinance: keys.has("CREATE_BOOKING_ITEM"),
     mayApproveFinance: keys.has("APPROVE_FINANCE"),
     mayWithdrawFinance: keys.has("WITHDRAW_FINANCE_APPROVAL"),
+    mayPlanInstalments: keys.has("CREATE_INVOICE"),
+    maySettle: keys.has("RECORD_REFUND"),
   };
+}
+
+/** The booking's live invoices by due date, each with what is paid and what is still owed (booking_payment_schedule). */
+export async function getPaymentSchedule(bookingId: string) {
+  const { data, error } = await (await database()).rpc("booking_payment_schedule", { p_booking_id: bookingId });
+  if (error) fail("the payment schedule", error);
+  return data;
+}
+
+/** What each cancelled service gave back and what the company kept (cancellation_settlement); null where the cost is hidden. */
+export async function getCancellationSettlement(bookingId: string) {
+  const { data, error } = await (await database()).rpc("cancellation_settlement", { p_booking_id: bookingId });
+  if (error) fail("the cancellation settlement", error);
+  type Hidden = { cost_amount: number | null; supplier_penalty: number | null; agency_result: number | null };
+  return data as (Omit<(typeof data)[number], keyof Hidden> & Hidden)[];
 }
 
 /*
@@ -1728,17 +1753,34 @@ const cents = (value: number | string | null) => Math.round(Number(value ?? 0) *
 
 /** Invoices as the caller may see them, newest first (or soonest due, or largest): all, one status or one customer's; `q` matches the number or the customer. */
 export async function listInvoices({ status, page, customerId, q = "", sort = "newest" }: DeskList<InvoiceStatus> & { sort?: SortOf<"invoices"> }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("invoices").select(INVOICE_ROW, { count: "exact" }).eq("is_archived", false);
-  if (status) query = query.eq("status_code", status);
+  // Nothing in the database turns an unpaid invoice "overdue" when its day passes, so the filter reads the due date.
+  if (status === "overdue") query = query.in("status_code", PAYABLE_INVOICE_STATUSES).lt("due_date", zonedDay(new Date().toISOString()));
+  else if (status) query = query.eq("status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
   if (q) query = query.or(ilikeAny(["invoice_number"], q) + (await customerClause(q)));
   if (sort === "due") query = query.order("due_date", { ascending: true, nullsFirst: false });
   else if (sort === "amount") query = query.order("total_amount", { ascending: false });
-  const { data, count, error } = await query.order("created_at", { ascending: false }).order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("invoices", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("created_at", { ascending: false }).order("id");
+  return listed("invoices", page, (from, to) => ordered.range(from, to));
 }
+
+/** One receipt with the payment it proves and the invoices that payment settles; the branch is the first invoice's booking's. */
+export const getReceipt = cache(async (id: string) => {
+  if (!isUuid(id)) return null;
+  const { data, error } = await (await database())
+    .from("receipts")
+    .select(
+      "id, receipt_number, issued_at, payment:payments!receipts_payment_id_fkey(id, amount, currency_code, payment_method_code, reference_number, paid_at, customer:customers!payments_customer_id_fkey(id, full_name), allocations:payment_allocations!payment_allocations_payment_id_fkey(invoice:invoices!payment_allocations_invoice_id_fkey(id, invoice_number, booking:bookings!invoices_booking_id_fkey(branch_id))))",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) fail("the receipt", error);
+  if (!data?.payment) return null;
+  const { payment, ...receipt } = data;
+  const invoices = payment.allocations.flatMap((a) => (a.invoice ? [a.invoice] : []));
+  return { receipt, payment, invoices, branchId: invoices[0]?.booking?.branch_id ?? null };
+});
 
 /**
  * One invoice with its booking, its payments (each with its receipts) in the order they were made, what is paid and
@@ -1751,7 +1793,7 @@ export const getInvoice = cache(async (id: string) => {
   const { data: invoice, error } = await supabase
     .from("invoices")
     .select(
-      `${INVOICE_ROW}, voided_at, void_reason, updated_at, booking:bookings!invoices_booking_id_fkey(id, title, booking_reference), author:users!invoices_created_by_fkey(full_name)`,
+      `${INVOICE_ROW}, voided_at, void_reason, updated_at, booking:bookings!invoices_booking_id_fkey(id, title, booking_reference, branch_id), author:users!invoices_created_by_fkey(full_name)`,
     )
     .eq("id", id)
     .eq("is_archived", false)
@@ -1791,7 +1833,6 @@ const REFUND_ROW =
 
 /** Refunds as the caller may see them, newest (or last changed) first: all, one status or one customer's; `q` matches the customer. */
 export async function listRefunds({ status, page, customerId, q = "", sort = "newest" }: DeskList<RefundStatus> & { sort?: SortOf<"refunds"> }) {
-  const { from, to } = pageRange(page);
   let query = (await database()).from("refunds").select(REFUND_ROW, { count: "exact" });
   if (status) query = query.eq("refund_status_code", status);
   if (customerId) query = query.eq("customer_id", customerId);
@@ -1802,9 +1843,8 @@ export async function listRefunds({ status, page, customerId, q = "", sort = "ne
     query = query.or(clause.slice(1));
   }
   query = query.order(sort === "updated" ? "updated_at" : "created_at", { ascending: false });
-  const { data, count, error } = await query.order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("refunds", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("id");
+  return listed("refunds", page, (from, to) => ordered.range(from, to));
 }
 
 /** One refund with its booking, the payment it returns and its history; null when RLS hides it. */
@@ -1833,8 +1873,7 @@ const SUPPLIER_PAYMENT_ROW =
   "id, amount, currency_code, payment_method_code, reference_number, paid_at, created_at, supplier:suppliers!payments_supplier_id_fkey(id, name), author:users!payments_created_by_fkey(full_name)";
 
 /** Payments made to suppliers, newest (or largest) first; `q` matches the reference or the supplier's name. */
-export async function listSupplierPayments({ page, q = "", sort = "newest" }: { page: number; q?: string; sort?: SortOf<"supplier_payments"> }) {
-  const { from, to } = pageRange(page);
+export async function listSupplierPayments({ page, q = "", sort = "newest" }: { page: ListPage; q?: string; sort?: SortOf<"supplier_payments"> }) {
   const supabase = await database();
   let query = supabase.from("payments").select(SUPPLIER_PAYMENT_ROW, { count: "exact" }).eq("payment_direction_code", "supplier_payment");
   if (q) {
@@ -1844,35 +1883,30 @@ export async function listSupplierPayments({ page, q = "", sort = "newest" }: { 
     query = query.or(ilikeAny(["reference_number"], q) + clause);
   }
   if (sort === "amount") query = query.order("amount", { ascending: false });
-  const { data, count, error } = await query.order("paid_at", { ascending: false }).order("id").range(from, to);
-  if (error && !pastEnd(error)) fail("supplier payments", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("paid_at", { ascending: false }).order("id");
+  return listed("supplier payments", page, (from, to) => ordered.range(from, to));
 }
 
 /** What customers owe, largest first, one row per customer and currency with a balance; `q` matches the name. */
 export async function listCustomerOutstanding({ page, q = "" }: { page: number; q?: string }) {
-  const { from, to } = pageRange(page);
   let query = (await database())
     .from("customer_outstanding")
     .select("customer_id, full_name, currency_code, invoiced_amount, paid_amount, refunded_amount, outstanding_balance", { count: "exact" })
     .neq("outstanding_balance", 0);
   if (q) query = query.or(ilikeAny(["full_name"], q));
-  const { data, count, error } = await query.order("outstanding_balance", { ascending: false }).order("customer_id").order("currency_code").range(from, to);
-  if (error && !pastEnd(error)) fail("customer balances", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("outstanding_balance", { ascending: false }).order("customer_id").order("currency_code");
+  return listed("customer balances", page, (from, to) => ordered.range(from, to));
 }
 
 /** What the company owes suppliers, largest first; only for VIEW_FINANCIAL_DOCUMENTS, as supplier_balance refuses anyone else. */
 export async function listSupplierOutstanding({ page, q = "" }: { page: number; q?: string }) {
-  const { from, to } = pageRange(page);
   let query = (await database())
     .from("supplier_outstanding")
     .select("supplier_id, supplier_name, currency_code, cost_amount, paid_amount, outstanding_payable", { count: "exact" })
     .neq("outstanding_payable", 0);
   if (q) query = query.or(ilikeAny(["supplier_name"], q));
-  const { data, count, error } = await query.order("outstanding_payable", { ascending: false }).order("supplier_id").order("currency_code").range(from, to);
-  if (error && !pastEnd(error)) fail("supplier balances", error);
-  return { rows: data ?? [], total: count ?? 0 };
+  const ordered = query.order("outstanding_payable", { ascending: false }).order("supplier_id").order("currency_code");
+  return listed("supplier balances", page, (from, to) => ordered.range(from, to));
 }
 
 /** What the finance screens offer: the codes, the company currency, the active suppliers and the caller's finance permissions. */
@@ -2050,6 +2084,74 @@ export async function listTeamSales({ from, to, branch }: { from: string; to: st
   ]);
   if (error) fail("team sales", error);
   return { rows: data, currency };
+}
+
+/**
+ * Sales, cost and profit in [from, to) per booking, supplier, seller or month and currency: months in order, anything
+ * else by sales, largest first. margin_report adds up and authorises it (VIEW_FINANCIAL_DOCUMENTS).
+ */
+export async function listMargins({ by, from, to, branch }: { by: MarginGroup; from: string; to: string; branch?: string }) {
+  const supabase = await database();
+  const [rows, currency] = await Promise.all([
+    everyRow("margins", (first, last) =>
+      supabase
+        .rpc("margin_report", { p_by: by, p_from: from, p_to: to, ...(branch ? { p_branch_id: branch } : {}) }, { count: "exact" })
+        .order("group_key")
+        .order("currency_code")
+        .range(first, last),
+    ),
+    getTenantCurrency(),
+  ]);
+  return { rows: by === "month" ? rows : rows.sort((a, b) => Number(b.selling_total) - Number(a.selling_total)), currency };
+}
+
+/** Money in and out on one Cairo day per branch and currency (daily_cash_summary, VIEW_FINANCIAL_DOCUMENTS). */
+export async function getDailyCash({ date, branch }: { date: string; branch?: string }) {
+  const { data, error } = await (await database()).rpc("daily_cash_summary", { p_date: date });
+  if (error) fail("the day's cash", error);
+  return branch ? data.filter((row) => row.branch_id === branch) : data;
+}
+
+type StatementParty = "customer" | "supplier";
+
+/**
+ * Whose statement it is, and the currencies it can be read in: the company's first, then any other the party has a
+ * balance in. Null when RLS hides the party.
+ */
+export async function getStatementParty(party: StatementParty, id: string) {
+  if (!isUuid(id)) return null;
+  const supabase = await database();
+  const [record, balances, currency] = await Promise.all([
+    party === "customer"
+      ? supabase.from("customers").select("id, name:full_name, branch_id").eq("id", id).maybeSingle()
+      : supabase.from("suppliers").select("id, name, branch_id:internal_branch_id").eq("id", id).maybeSingle(),
+    party === "customer"
+      ? supabase.from("customer_outstanding").select("currency_code").eq("customer_id", id)
+      : supabase.from("supplier_outstanding").select("currency_code").eq("supplier_id", id),
+    getTenantCurrency(),
+  ]);
+  if (record.error || balances.error) fail("the statement's party", record.error || balances.error);
+  if (!record.data) return null;
+  const currencies = [...new Set([currency, ...balances.data.map((b) => b.currency_code).sort()])].filter((c) => c !== null);
+  return { ...record.data, currencies };
+}
+
+/** Every line of one party's statement in one currency, opening to closing balance (account_statement, VIEW_FINANCIAL_DOCUMENTS). */
+export async function getStatement({ party, id, currency, from, to }: { party: StatementParty; id: string; currency: string; from: string; to: string }) {
+  const supabase = await database();
+  return everyRow("the statement", (first, last) =>
+    supabase
+      .rpc("account_statement", { p_party: party, p_party_id: id, p_currency_code: currency, p_from: from, p_to: to }, { count: "exact" })
+      .order("line_no")
+      .range(first, last),
+  );
+}
+
+/** The month's sales targets and what each employee sold against them: everyone's for managers and finance, else the caller's own. */
+export async function listSalesTargets(month: string) {
+  const { data, error } = await (await database()).rpc("sales_target_progress", { p_month: month });
+  if (error) fail("sales targets", error);
+  return data;
 }
 
 /*
@@ -2336,4 +2438,241 @@ export async function findNewBranch({ slug, since }: { slug: string; since: stri
 export async function findNewDepartment({ branchId, name, since }: { branchId: string; name: string; since: string }) {
   const query = (await database()).from("departments").select("id").eq("branch_id", branchId).eq("name", name).eq("is_active", true).gte("created_at", since).limit(1);
   return (await newest(query, "recent departments"))?.id ?? null;
+}
+
+/*
+ * F3: the agenda, the departure checklist and the visa board. staff_agenda and visa_application_board return only what
+ * RLS lets the caller see; the agenda takes no branch.
+ */
+
+/** Everything dated between two Cairo days, each day's whole-day entries first. */
+export async function getAgenda({ from, to }: { from: string; to: string }) {
+  const supabase = await database();
+  return everyRow("the agenda", (first, last) =>
+    supabase
+      .rpc("staff_agenda", { p_from: from, p_to: to }, { count: "exact" })
+      .order("agenda_on")
+      .order("starts_at", { nullsFirst: true })
+      .order("kind")
+      .order("entity_id")
+      .range(first, last),
+  );
+}
+
+/** Each traveller's customer, for the agenda entries that are about a traveller; one the caller may not see is missing. */
+export async function getPassengerCustomers(ids: string[]) {
+  const supabase = await database();
+  const unique = [...new Set(ids)];
+  const chunks = Array.from({ length: Math.ceil(unique.length / 100) }, (_, i) => unique.slice(i * 100, i * 100 + 100));
+  const parts = await Promise.all(
+    chunks.map(async (chunk) => {
+      const { data, error } = await supabase.from("passengers").select("id, customer:customers(id, full_name, primary_phone)").in("id", chunk);
+      if (error) fail("the travellers' customers", error);
+      return data;
+    }),
+  );
+  return new Map(parts.flat().flatMap((p) => (p.customer ? [[p.id, p.customer] as const] : [])));
+}
+
+/** What still stands between a booking and its departure: passports, visas, tickets and the balance. */
+export async function getDepartureChecklist(bookingId: string) {
+  const { data, error } = await (await database()).rpc("booking_departure_checklist", { p_booking_id: bookingId });
+  if (error) fail("the departure checklist", error);
+  return data;
+}
+
+/** The visa applications in progress, issued or expired, the longest waiting first. */
+export async function getVisaBoard(branch?: string) {
+  const supabase = await database();
+  return everyRow("the visa board", (first, last) =>
+    supabase
+      .rpc("visa_application_board", { p_branch_id: branch }, { count: "exact" })
+      .order("days_waiting", { ascending: false, nullsFirst: false })
+      .order("visa_application_id")
+      .range(first, last),
+  );
+}
+
+/** Leads by the month they came and their source: how many were quoted and booked, and what was paid (lead_conversion_report). */
+export async function getLeadConversion(from: string, to: string) {
+  const { data, error } = await (await database()).rpc("lead_conversion_report", { p_from: from, p_to: to });
+  if (error) fail("the lead conversion", error);
+  return data;
+}
+
+const SEGMENT_ROW = "id, name, tag_codes, last_trip_min_days_ago, last_trip_max_days_ago, destination_country_code, season_months, min_spend, spend_currency_code, is_archived";
+
+/** The company's customer segments by name (RLS: MANAGE_MARKETING_CAMPAIGN). */
+export async function listSegments() {
+  const supabase = await database();
+  return everyRow("segments", (first, last) => supabase.from("customer_segments").select(SEGMENT_ROW, { count: "exact" }).eq("is_archived", false).order("name").order("id").range(first, last));
+}
+
+export const getSegment = cache(async (id: string) => {
+  const { data, error } = await (await database()).from("customer_segments").select(SEGMENT_ROW).eq("id", id).maybeSingle();
+  if (error) fail("the segment", error);
+  return data;
+});
+
+/** Every customer who meets the segment's rules now. */
+export async function listSegmentCustomers(id: string) {
+  const supabase = await database();
+  return everyRow("the segment's customers", (first, last) => supabase.rpc("segment_customers", { p_segment_id: id }, { count: "exact" }).order("full_name").order("customer_id").range(first, last));
+}
+
+/** What a segment's form offers. The least spend is money: only for someone who may see the company's finances. */
+export async function getSegmentOptions(locale: string) {
+  const [codes, countries, currency, keys] = await Promise.all([
+    catalogCodes(["record_tag"]),
+    (await database()).from("countries").select("code, is_active"),
+    getTenantCurrency(),
+    getPermissionKeys(),
+  ]);
+  if (countries.error) fail("countries", countries.error);
+  return { tags: codes.get("record_tag") ?? [], months: monthNames(locale), countries: countryList(locale, countries.data), currency, maySpend: keys.has("VIEW_FINANCIAL_DOCUMENTS") };
+}
+
+/** The company's branding and reminder days; a company that saved none has the database's defaults. */
+export const getCompanySettings = cache(async () => {
+  const { data, error } = await (await database()).from("tenant_settings").select("logo_path, licence_number, expiry_lead_days, payment_lead_days, quotation_lead_days").maybeSingle();
+  if (error) fail("the company settings", error);
+  return {
+    logoPath: data?.logo_path ?? null,
+    licenceNumber: data?.licence_number ?? null,
+    expiryDays: data?.expiry_lead_days ?? [90, 30, 7],
+    paymentDays: data?.payment_lead_days ?? 7,
+    quotationDays: data?.quotation_lead_days ?? 2,
+  };
+});
+
+/** How long a printed document's logo link lives: a page left open is still printable, its image is already loaded. */
+const LOGO_SECONDS = 300;
+
+/** A short-lived link to the company's logo, or null when none is chosen or this caller may not read its document. */
+export const getCompanyLogoUrl = cache(async () => {
+  const { logoPath } = await getCompanySettings();
+  if (!logoPath) return null;
+  const { data } = await (await database()).storage.from("documents").createSignedUrl(logoPath, LOGO_SECONDS);
+  return data?.signedUrl ?? null;
+});
+
+/** The Hajj and Umrah price caps in use, the current and coming ones first. A wrong cap is switched off, never deleted. */
+export const listPriceCaps = cache(async () => {
+  const { data, error } = await (await database())
+    .from("pilgrimage_price_caps")
+    .select("id, service_type_code, program_category_code, season_label, currency_code, cap_amount, source_reference, valid_from, valid_to")
+    .eq("is_active", true)
+    .order("valid_to", { ascending: false })
+    .order("service_type_code")
+    .order("cap_amount")
+    .limit(200);
+  if (error) fail("the price caps", error);
+  return data;
+});
+
+/** What the price cap form offers: the pilgrimage categories and the company's currency, the one its quotations use. */
+export async function getPriceCapOptions() {
+  const [codes, currency] = await Promise.all([catalogCodes(["pilgrimage_category"]), getTenantCurrency()]);
+  return { categories: codes.get("pilgrimage_category") ?? [], currency };
+}
+
+/** Each reminder kind and whether the caller receives it: a kind they never chose is on. */
+export async function getReminderChoices() {
+  const staff = await getStaff();
+  if (!staff) return [];
+  const { data, error } = await (await database()).from("user_reminder_preferences").select("notification_type_code, is_enabled").eq("user_id", staff.id);
+  if (error) fail("your reminders", error);
+  return REMINDER_KINDS.map((kind) => ({ kind, on: data.find((row) => row.notification_type_code === kind)?.is_enabled ?? true }));
+}
+
+/** The images that may be the company's logo: a photo or other document, open to all staff and not archived, whose current file is an image. */
+const logoImages = (supabase: Awaited<ReturnType<typeof database>>) =>
+  supabase
+    .from("documents")
+    .select("id, title, current:document_versions!documents_current_version_id_fkey!inner(storage_path)", { count: "exact" })
+    .eq("is_archived", false)
+    .eq("is_confidential", false)
+    .in("document_type_code", ["photo", "other"])
+    .in("current.file_type_code", ["jpg", "jpeg", "png", "webp"]);
+
+export async function listLogoImages() {
+  const supabase = await database();
+  const rows = await everyRow("images", (first, last) => logoImages(supabase).order("title").order("id").range(first, last));
+  return rows.map(({ id, title, current }) => ({ id, title, path: current.storage_path }));
+}
+
+/** Where the chosen logo's image is kept, or null when it is not one listLogoImages offers. */
+export async function findLogoPath(id: string) {
+  const { data, error } = await logoImages(await database()).eq("id", id).maybeSingle();
+  if (error) fail("the logo", error);
+  return data?.current.storage_path ?? null;
+}
+
+/** One count, or null when the database refuses it: a figure that cannot be read shows as unknown, never as zero. */
+const counted = async (read: PromiseLike<{ count: number | null; error: unknown }>) => {
+  const { count, error } = await read;
+  return error ? null : (count ?? 0);
+};
+
+const HEAD = { count: "exact", head: true } as const;
+
+/**
+ * The workspace's live figures, per module the caller has. Each one counts what the list it opens shows: the lists that
+ * follow the chosen branch are counted for that branch, the others for everything RLS lets the caller see.
+ */
+export async function getModuleFigures(modules: readonly string[], branch?: string) {
+  const supabase = await database();
+  const has = (module: string) => modules.includes(module);
+  const quotations = () => {
+    const query = supabase.from("quotations").select("id", HEAD).eq("is_archived", false).eq("quotation_status_code", "sent");
+    return counted(branch ? query.eq("owner_branch_id", branch) : query);
+  };
+  const requests = () => {
+    const query = supabase.from("service_requests").select("id", HEAD).eq("is_archived", false).eq("service_request_status_code", "requested");
+    return counted(branch ? query.eq("owner_branch_id", branch) : query);
+  };
+  const complaints = () => {
+    const query = supabase.from("complaints").select("id", HEAD).eq("is_archived", false).eq("complaint_status_code", "new");
+    return counted(branch ? query.eq("owner_branch_id", branch) : query);
+  };
+  const bookings = () => {
+    const query = supabase.from("bookings").select("id", HEAD).eq("is_archived", false).eq("booking_status_code", "pending_approval");
+    return counted(branch ? query.eq("branch_id", branch) : query);
+  };
+  const today = zonedDay(new Date().toISOString());
+  const [crm, booking, finance, documents, marketing, organization] = await Promise.all([
+    has("CRM") ? Promise.all([countMyOpenTasks(), quotations(), requests(), complaints()]) : null,
+    has("Booking") ? Promise.all([bookings(), counted(supabase.rpc("visa_application_board", { p_branch_id: branch }, { count: "exact" }).range(0, 0))]) : null,
+    has("Finance")
+      ? Promise.all([
+          counted(supabase.from("invoices").select("id", HEAD).eq("is_archived", false).in("status_code", PAYABLE_INVOICE_STATUSES).lt("due_date", today)),
+          counted(supabase.from("refunds").select("id", HEAD).eq("refund_status_code", "requested")),
+        ])
+      : null,
+    has("Documents") ? counted(supabase.rpc("expiring_documents", { p_within_days: 30 }, { count: "exact" }).range(0, 0)) : null,
+    has("Marketing")
+      ? Promise.all([
+          counted(supabase.from("marketing_campaigns").select("id", HEAD).eq("status_code", "active")),
+          counted(supabase.from("customer_segments").select("id", HEAD).eq("is_archived", false)),
+        ])
+      : null,
+    has("Organization")
+      ? Promise.all([counted(supabase.from("users").select("id", HEAD).eq("is_active", true)), counted(supabase.from("branches").select("id", HEAD).eq("is_active", true))])
+      : null,
+  ]);
+  return { crm, booking, finance, documents, marketing, organization };
+}
+
+/** How much of the company's own data exists, for the first-steps checklist; null is a count the database refused. */
+export async function getSetupCounts() {
+  const supabase = await database();
+  const [branches, staff, suppliers, caps, customers, quotations] = await Promise.all([
+    counted(supabase.from("branches").select("id", HEAD).eq("is_active", true)),
+    counted(supabase.from("users").select("id", HEAD).eq("is_active", true)),
+    counted(supabase.from("suppliers").select("id", HEAD).eq("is_archived", false)),
+    counted(supabase.from("pilgrimage_price_caps").select("id", HEAD).eq("is_active", true)),
+    counted(supabase.from("customers").select("id", HEAD).eq("is_archived", false)),
+    counted(supabase.from("quotations").select("id", HEAD)),
+  ]);
+  return { branches, staff, suppliers, caps, customers, quotations };
 }
