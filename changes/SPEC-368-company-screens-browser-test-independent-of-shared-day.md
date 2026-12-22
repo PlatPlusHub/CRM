@@ -1,8 +1,8 @@
 # Change Request — SPEC-368
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -289,6 +289,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-22 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-368 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), first the owner order to add the features before the hosted launch (owner-2026-12-19-features-before-hosted-launch.txt, SHA-256 4E1D906D07B9315BC811F7210550B4CDD1CE28050D4B46CB58091149BC6D0823) with more-features (SHA-256 87621D048C529B44363C2167C845508E23F5B2BBB547F1B5D03E7EC2F827EC0F), more-features-worth-it (SHA-256 CBC9D8346B4E9829DA927FF30172FCEA1FBC7AFC145B0E8FA04D8B20A6230763), features-improve-refine (SHA-256 FDE568863F1D7E3B9EA88CFAB61B52A3933826C0077AD37AF705DC2EF8703A95), ok-go-ahead (SHA-256 924D9DE2D86DC28AEC4FE7EBAC913F9D7C6138A868283A0D7C1FEB14BAC1BB41) and the simplicity rule set-aside-heavy-keep-simple (SHA-256 7E7F3E15EC3FC897CAC6623953E7E33C98107722C4ACB7291406FE5A9E4C5932), the owner words of 2026-12-21 trusting the agent's own assessment (SHA-256 8AECAB1FA87C8C58A7D72C0CB9C574341B38E075E9A9FC8366B84F15D8A65174), then the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); the owner words ok continue (SHA-256 A5269492DB0E3DBC3AC655B518DE4DE13150504A5259D967116A8D2842E8B377); Cancel and carry decision spec367/DELEGATED-CANCEL.md (SHA-256 4C6163145E7216F59F31BE912C9F008F1C0C461729D85230A3DFB300E381DABE). Exact Draft SHA-256 9EE1D594613414829BDAC7FBE6753AA1D32571524A3659D969F4529EBC67BE88, Git blob e89c6d1d08e96b4feb86b90aaa62bf1e473c2d42, CRM baseline 2a621c8 (the Cancel commit of the superseded contract). One corrected end-to-end test, the 90 other outputs carried at their exact blobs, no migration and no Primary write. Web CI steps on the exact tree e656edf1e856e9c6baf309694fee7bf5b583487e all exit 0 with 320 unit and 290 end-to-end tests (proto367-checks.log SHA-256 4CDFECD94592DBBAA997B02593A2102AE023B67E3FD5D2646F724368D298E9CB); account security on tree 149aa160 with no application file changed since, 26 and 30 checks, 0 failed (SHA-256 28FD2C1724EC6E7C4377AA7D72975DE7F0E73E18C859E3B95E752A928ABB97F3); exact Draft apply proof (SHA-256 803668BAE0923D6FB8B551B4777FA567C7CAE7E1CB07735E6794FF924FEFFE8A); repository consistency CLEAN; native isolated Approve 225a119 and implement 6992e6f, criterion checks 105 of 105 (sandbox-criteria.log SHA-256 D14EA8FA655765D2A256FA355C025FCFB0586D81A00383F541EDA4AFA1EF516E), failing with one baseline file (SHA-256 FED7D76462DA3A999471A182D9393CF9B90CA890ACB4D56C1B23A4A888D2AC5C); range gate exit 0 (SHA-256 137871D95EFE16F87F5839C8B8956198794C5FBF9F445206FBE66D19C687DADA). Gate 1 only; no Gate 2 is needed. Immediately before allocation the hash, the Draft blob e89c6d1d08e96b4feb86b90aaa62bf1e473c2d42, all 1 source anchors, the baseline HEAD 2a621c89937194ea6748556900eb4b9705a1d224 against refreshed origin/main 50d35c9aebeb1ea1f6632715c1eb7635a9f8f255 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as f83e513. No implementation performed before this transition.
 
 ## Review Gate
 
