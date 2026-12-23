@@ -9,11 +9,14 @@ $work=Join-Path ([IO.Path]::GetTempPath()) ('ov-read-'+[guid]::NewGuid().ToStrin
 [void][IO.Directory]::CreateDirectory($work)
 Add-Type -TypeDefinition @'
 using System; using System.IO; using System.Net; using System.Net.Sockets; using System.Text;
-using System.Threading; using System.Collections.Concurrent;
+using System.Threading; using System.Collections.Concurrent; using System.Net.Http;
 public sealed class OrvionHttpFixture : IDisposable {
  public ConcurrentQueue<string> Replies=new ConcurrentQueue<string>();
  public ConcurrentQueue<string> Requests=new ConcurrentQueue<string>();
  public TcpListener Listener; public Thread Worker; public int Port; volatile bool Done;
+ // A handler whose first stalls connections never complete, as when a network drops the opening packet.
+ public int Connects; int Stalls;
+ public SocketsHttpHandler Handler(int stalls){Connects=0;Stalls=stalls;var h=new SocketsHttpHandler();h.ConnectCallback=async(ctx,ct)=>{if(Interlocked.Increment(ref Connects)<=Stalls)await System.Threading.Tasks.Task.Delay(Timeout.Infinite,ct);var s=new Socket(SocketType.Stream,ProtocolType.Tcp);try{await s.ConnectAsync(ctx.DnsEndPoint,ct);return (Stream)new NetworkStream(s,true);}catch{s.Dispose();throw;}};return h;}
  public int RateDelayMs=0; public int ForcedReserveReads=0; public long Remaining=60; public long Reset=0; public long Window=3600; public int RateReads=0; public int RateFail=0;
  public OrvionHttpFixture(){Listener=new TcpListener(IPAddress.Loopback,0);Listener.Start();Port=((IPEndPoint)Listener.LocalEndpoint).Port;Worker=new Thread(Loop);Worker.IsBackground=true;Worker.Start();}
  void Loop(){while(!Done){try{using(var c=Listener.AcceptTcpClient()){c.ReceiveTimeout=2000;var s=c.GetStream();var reader=new StreamReader(s,Encoding.ASCII,false,1024,true);string line=reader.ReadLine(),h;var req=line+"\n";while(!String.IsNullOrEmpty(h=reader.ReadLine())) req+=h+"\n";string reply;if(line!=null&&line.StartsWith("GET /rate_limit")){RateReads++;if(RateDelayMs>0)Thread.Sleep(RateDelayMs);if(RateFail>0){RateFail--;byte[] fb=Encoding.UTF8.GetBytes("HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");s.Write(fb,0,fb.Length);continue;}long now=DateTimeOffset.UtcNow.ToUnixTimeSeconds();if(Reset==0||now>=Reset){if(Reset!=0)Remaining=60;Reset=now+Window;}if(ForcedReserveReads>0){ForcedReserveReads--;Remaining=10;Reset=now+1;}string body="{\"resources\":{\"core\":{\"limit\":60,\"remaining\":"+Remaining+",\"reset\":"+Reset+",\"used\":"+(60-Remaining)+"}}}";reply="HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "+Encoding.UTF8.GetByteCount(body)+"\r\nConnection: close\r\n\r\n"+body;byte[] rb=Encoding.UTF8.GetBytes(reply);s.Write(rb,0,rb.Length);continue;}Requests.Enqueue(req);if(!Replies.TryDequeue(out reply))reply="HTTP/1.1 500 Missing fixture\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";if(reply.StartsWith("BODYDELAY")){reply=reply.Substring(9);int k=reply.IndexOf("\r\n\r\n")+4;byte[] hbytes=Encoding.UTF8.GetBytes(reply.Substring(0,k));s.Write(hbytes,0,hbytes.Length);Thread.Sleep(1800);reply=reply.Substring(k);}byte[] b=Encoding.UTF8.GetBytes(reply);s.Write(b,0,b.Length);}}catch{if(Done)return;}}}
@@ -158,6 +161,20 @@ try {
     Check 'real HTTP response body timeout fails closed' (Refuses {Invoke-OrvionPublicHttp ([uri]"http://127.0.0.1:$($server.Port)/slow") 1} 'TRANSPORT_UNREADABLE')
     $closed=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0);$closed.Start();$port=([Net.IPEndPoint]$closed.LocalEndpoint).Port;$closed.Stop()
     Check 'real HTTP inaccessible port fails closed' (Refuses {Invoke-OrvionPublicHttp ([uri]"http://127.0.0.1:$port/") 1} 'TRANSPORT_UNREADABLE')
+    # A lost connection attempt is made again inside the same limit; a request that may have been sent never is.
+    $reconnect=Join-Path $work 'adapter-reconnect.ps1'
+    [IO.File]::WriteAllText($reconnect,$original.Replace('[Net.Http.SocketsHttpHandler]::new()','$server.Handler($stalls)'))
+    & {
+        . $reconnect
+        $url=[uri]"http://127.0.0.1:$($server.Port)/reconnect";$clock=[Diagnostics.Stopwatch]::new()
+        $stalls=1;$count=$server.Requests.Count;Reply '{"ok":1}';$got=try{Invoke-OrvionPublicHttp $url 10}catch{$null}
+        Check 'a connection that never opened is opened again and the request is sent once' ($got.Status-eq200-and$got.Body-eq'{"ok":1}'-and$server.Connects-eq2-and$server.Requests.Count-eq$count+1) "connects=$($server.Connects)"
+        $stalls=99;$count=$server.Requests.Count;$clock.Restart();$refused=Refuses {Invoke-OrvionPublicHttp $url 4} 'TRANSPORT_UNREADABLE'
+        Check 'connections that never open are refused at the unchanged total limit' ($refused-and$server.Connects-eq2-and$clock.Elapsed.TotalSeconds-lt5.5-and$server.Requests.Count-eq$count) "connects=$($server.Connects) seconds=$($clock.Elapsed.TotalSeconds)"
+        $stalls=0;$count=$server.Requests.Count;$server.Replies.Enqueue('garbage')
+        Check 'a request that reached the server is never repeated' ((Refuses {Invoke-OrvionPublicHttp $url 5} 'TRANSPORT_UNREADABLE')-and$server.Connects-eq1-and$server.Requests.Count-eq$count+1) "connects=$($server.Connects)"
+        Check 'a refused connection is not opened again' ((Refuses {Invoke-OrvionPublicHttp ([uri]"http://127.0.0.1:$port/") 5} 'TRANSPORT_UNREADABLE')-and$server.Connects-eq1) "connects=$($server.Connects)"
+    }
     # Watcher cases below run under a two-second budget window, so polls are spaced about a second apart.
     $server.Window=2;Budget 60 2
     # Actual watcher subprocess: supplied fixture origin only, same adapter and authority functions.

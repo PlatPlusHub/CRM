@@ -34,7 +34,7 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
  * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
  * currency is not set, or anything else.
  */
-export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "needsApproval" | "failed";
+export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "needsApproval" | "priceChanged" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
@@ -1487,6 +1487,8 @@ export function writeError(error: { code?: string | null; message?: string | nul
   if (/needs a pilgrimage category|price cap for category|^price above the/.test(message)) return "priceCap";
   // The finance gate and the company minimum price: a service neither starts nor completes without its approval.
   if (message.startsWith("execution blocked")) return "needsApproval";
+  // An approval holds for the price it was asked for (app.guard_approval_request_decision).
+  if (message.startsWith("the price has changed since this approval was requested")) return "priceChanged";
   if (message.startsWith("unknown ") || INVALID_VALUE.some((m) => message.includes(m)) || ["22023", "22P02", "23502", "23503", "23514"].includes(code)) {
     return "invalid";
   }

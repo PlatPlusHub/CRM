@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -75,7 +75,7 @@ Every file under `supabase/` stays as it is: both SPEC-373 migrations are alread
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -446,6 +446,21 @@ Post-Implementation Proof Obligation: All of the following must hold:
 ## Execution Log
 
 None.
+
+
+### 2026-12-23 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was ea56db32212327d434d45a4a8751777b3d8ead27 and every source anchor matched there; Draft allocated as e1b5ea2 and approved as f9add53 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `apps/web/src/lib/crm-forms.ts` edited exactly as the step states; blob 0c91b7bfb4b3487fc81d09543f1c51f47bd69dbd (3 insertions, 1 deletions).
+- Step 3 Applied: `apps/web/src/lib/crm-forms.test.ts` edited exactly as the step states; blob af4deda3149973adb0be329f50303f72daa4d094 (1 insertions, 0 deletions).
+- Step 4 Applied: `apps/web/messages/en.json` edited exactly as the step states; blob ed0534dacd09fa9b7e9dae99b88d43007020e8f6 (2 insertions, 1 deletions).
+- Step 5 Applied: `apps/web/messages/ar.json` edited exactly as the step states; blob 952195816957c306409b1f452da834bcf53b6bf6 (2 insertions, 1 deletions).
+- Step 6 Applied: `apps/web/e2e/stewards.spec.ts` edited exactly as the step states; blob e0c9b9e59eb42c1ebf29adfced0a666bb98c9635 (15 insertions, 0 deletions).
+- Step 7 Applied: `scripts/github_public_read.ps1` edited exactly as the step states; blob 886c3fcb01c3f3453212a9e589e8e879da634324 (16 insertions, 4 deletions).
+- Step 8 Applied: `scripts/test_github_public_read.ps1` edited exactly as the step states; blob ca67bf71ba1a058ac06cc8ef092482c76247300f (18 insertions, 1 deletions).
+- Step 9 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

@@ -1,8 +1,16 @@
 # Anonymous transport and schema only. Certification and watcher judgments stay with their callers.
-# No gh, credential discovery, cookies, default credentials, retries, cache or verdicts.
+# No gh, credential discovery, cookies, default credentials, cache or verdicts. No request is ever repeated: only a
+# connection that was never established is opened again, inside the caller's one time limit (RFC 8305's idea).
+# True only when no connection was made in time: no request byte left this machine.
+function Test-OrvionConnectTimeout([Exception]$Exception) {
+    for ($e = $Exception; $e; $e = $e.InnerException) {
+        if ($e -is [TimeoutException] -and $e.Message -like '*ConnectTimeout*') { return $true }
+    }
+    $false
+}
 function Invoke-OrvionPublicHttp([uri]$Uri, [double]$TimeoutSeconds = 20) {
-    $handler = [Net.Http.HttpClientHandler]::new()
-    $handler.UseDefaultCredentials = $false
+    $handler = [Net.Http.SocketsHttpHandler]::new()
+    $handler.ConnectTimeout = [TimeSpan]::FromSeconds(3)
     $handler.UseCookies = $false
     $handler.AllowAutoRedirect = $false
     $client = [Net.Http.HttpClient]::new($handler)
@@ -12,7 +20,11 @@ function Invoke-OrvionPublicHttp([uri]$Uri, [double]$TimeoutSeconds = 20) {
         $client.DefaultRequestHeaders.Add('User-Agent', 'ORVION-public-reader')
         $client.DefaultRequestHeaders.Add('Accept', 'application/vnd.github+json')
         $client.DefaultRequestHeaders.Add('X-GitHub-Api-Version', '2026-03-10')
-        $response = $client.GetAsync($Uri, [Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cancel.Token).GetAwaiter().GetResult()
+        $response = $null
+        while (-not $response) {
+            try { $response = $client.GetAsync($Uri, [Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cancel.Token).GetAwaiter().GetResult() }
+            catch { if ($cancel.IsCancellationRequested -or -not (Test-OrvionConnectTimeout $_.Exception)) { throw } }
+        }
         try {
             # Bound memory, including an error body. Do not echo response bodies or redirect URLs.
             if ($response.Content.Headers.ContentLength -gt 16MB) { throw 'PUBLIC_READ:BODY_LIMIT' }

@@ -231,12 +231,27 @@ test("a CEO holds and releases a document, approves a finance request and withdr
   await expect(writeError(page)).toHaveText(en.Crm.write.error.stale);
   expect(approvals(service, "pending")).toBe(1);
   expect(approvals(service, "approved")).toBe(0);
+  // Read again, the request still names the old price: it cannot be approved, and the refusal changes nothing.
   await page.reload();
+  const superseded = await unfold(page, B.financeReview, line);
+  await superseded.getByRole("button", { name: B.approve }).click();
+  await expect(writeError(page)).toHaveText(en.Crm.write.error.priceChanged);
+  expect(approvals(service, "pending")).toBe(1);
+  expect(approvals(service, "approved")).toBe(0);
+  expect(item(service, "finance_approval_status_code")).toBe("pending");
+  expect(Number(item(service, "selling_amount"))).toBe(3950);
+  // The way out is on the page: cancel the outdated request, ask again at the new price, approve that one.
+  await superseded.getByRole("button", { name: B.cancelRequest }).click();
+  const again = await unfold(page, B.financeRequest, line);
+  expect(approvals(service, "cancelled")).toBe(1);
+  await again.getByRole("button", { name: B.financeRequest }).click();
   const review = await unfold(page, B.financeReview, line);
+  expect(approvals(service, "pending")).toBe(1);
   const approving = await capture(page, () => review.getByRole("button", { name: B.approve }).click());
   for (let i = 0; i < 2; i++) expect((await approving(page.request)).status()).toBeLessThan(400);
   expect(approvals(service, "approved")).toBe(1);
   expect(approvals(service, "pending")).toBe(0);
+  expect(approvals(service, "cancelled")).toBe(1);
   expect(item(service, "finance_approval_status_code")).toBe("approved");
 
   // Once granted, the requirement stands (app.guard_booking_item_financials): no withdrawal is offered.

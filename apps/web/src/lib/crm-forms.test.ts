@@ -226,6 +226,7 @@ describe("writeError", () => {
     }
     expect(writeError({ code: "P0001", message: "execution blocked: finance approval is required and not approved for this booking item" })).toBe("needsApproval");
     expect(writeError({ code: "23514", message: "execution blocked: the price is under the company minimum and is not approved" })).toBe("needsApproval");
+    expect(writeError({ code: "23514", message: "the price has changed since this approval was requested: ask for approval again" })).toBe("priceChanged");
     expect(writeError({ code: "42501", message: 'new row violates row-level security policy for table "leads"' })).toBe("denied");
     expect(writeError({ code: "P0001", message: "lead is not in your tenant" })).toBe("denied");
     expect(writeError({ code: "P0001", message: "no active tenant for caller" })).toBe("denied");

@@ -617,7 +617,8 @@
         "noHandler": "Nobody in this lead's branch and department can take it right now.",
         "noCurrency": "The company's currency is not set yet, so amounts cannot be saved. Ask ORVION support to set it.",
         "priceCap": "The Hajj or Umrah price cap does not allow this line. Choose its category, and a unit price no higher than that category's cap.",
-        "needsApproval": "This service needs finance approval before it can start or be completed. Request the approval first."
+        "needsApproval": "This service needs finance approval before it can start or be completed. Request the approval first.",
+        "priceChanged": "The price changed after this approval was requested. This request must be cancelled and approval asked for again at the new price."
       },
       "newCustomer": "New customer",
       "createCustomer": "Create customer",
