@@ -1,10 +1,11 @@
 "use server";
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { WriteState } from "@/app/actions/crm";
+import { refresh } from "next/cache";
+import type { SavedState, WriteState } from "@/app/actions/crm";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
-import { findNewBranch, findNewDepartment, findNewMember, findOwnGrant, findOwnPlacement, getPermissionSaveState } from "@/lib/crm";
+import { findNewBranch, findNewDepartment, findNewMember, findOwnGrant, findOwnPlacement } from "@/lib/crm";
 import {
   echo,
   parseBranchAssignForm,
@@ -12,13 +13,17 @@ import {
   parseBranchForm,
   parseDepartmentEditForm,
   parseDepartmentForm,
+  parseFeatureChanges,
+  parseFeatureGroupForm,
+  parseGroupCode,
+  parseListValueForm,
+  parseMemberFeatureChanges,
   parseMemberEditForm,
   parseRoleAssignForm,
-  parsePermissionsForm,
   parseRoleRevokeForm,
   parseStructureActiveForm,
-  planPermissionChanges,
   parseUserForm,
+  type WriteError,
   writeError,
 } from "@/lib/crm-forms";
 import { writer } from "@/lib/writes";
@@ -90,28 +95,109 @@ export async function revokeRole(_prev: WriteState, formData: FormData): Promise
   return page(`/app/admin/users/${parsed.value.userId}`, formData);
 }
 
+/** What a tick form shows after a save: nothing yet, "Saved.", or a refusal (`partly` when some of it was saved first). */
+export type FeatureState = { saved: true } | { error: WriteError; partly?: boolean } | undefined;
+
 /**
- * One member's permission ticks (SPEC-356 G20), saved through the override RPCs. What may change and the live override
- * ids are re-read here, never taken from the form; the database still checks the key, step-up, the org chart and that the
- * caller holds what it grants. There is no batch RPC, so the writes run in order: each is idempotent and the plan is
- * recomputed from fresh state, so saving again after a partial refusal converges on the ticked state.
+ * Runs the calls in order and stops at the first refusal. The page is read again whenever something was saved, so the
+ * ticks show what the database holds and what is left stays marked as not saved.
  */
-export async function savePermissions(_prev: WriteState, formData: FormData): Promise<WriteState> {
-  const parsed = parsePermissionsForm(formData);
-  if (!parsed.ok) return { error: "invalid", values: {} };
+async function saveTicks(calls: (() => PromiseLike<{ error: Parameters<typeof writeError>[0] | null }>)[]): Promise<FeatureState> {
+  for (const [done, call] of calls.entries()) {
+    const { error } = await call();
+    if (!error) continue;
+    if (done > 0) refresh();
+    return { error: writeError(error), partly: done > 0 };
+  }
+  refresh();
+  return { saved: true };
+}
+
+/**
+ * The changed ticks of one or more members (set_member_features): one transaction per member, so a member is saved
+ * whole or not at all. The database checks the key, step-up, the org chart and that the caller holds what it grants.
+ */
+export async function saveMemberFeatures(_prev: FeatureState, formData: FormData): Promise<FeatureState> {
+  const parsed = parseMemberFeatureChanges(formData);
+  if (!parsed.ok) return { error: "invalid" };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied" };
+  return saveTicks(parsed.value.map(({ userId, on, off }) => () => supabase.rpc("set_member_features", { p_user_id: userId, p_keys_on: on, p_keys_off: off })));
+}
+
+/** The features the whole company uses (switch_features). */
+export async function saveCompanyFeatures(_prev: FeatureState, formData: FormData): Promise<FeatureState> {
+  const parsed = parseFeatureChanges(formData);
+  if (!parsed.ok) return { error: "invalid" };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied" };
+  const { on, off } = parsed.value;
+  const calls = [
+    { keys: on, isOn: true },
+    { keys: off, isOn: false },
+  ].filter((c) => c.keys.length > 0);
+  return saveTicks(calls.map(({ keys, isOn }) => () => supabase.rpc("switch_features", { p_permission_keys: keys, p_is_enabled: isOn })));
+}
+
+const NO_NAME = null as unknown as string; // the generated types miss that these arguments may be null
+
+/** A group's name, place and features: ticked ones move in, unticked ones go back to the group they came from. */
+export async function saveFeatureGroup(_prev: FeatureState, formData: FormData): Promise<FeatureState> {
+  const code = parseGroupCode(formData);
+  const parsed = parseFeatureGroupForm(formData);
+  if (!code || !parsed.ok) return { error: "invalid" };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied" };
+  const { name, sortOrder, on, off } = parsed.value;
+  return saveTicks([
+    () => supabase.rpc("save_feature_group", { p_code: code, p_name: name ?? NO_NAME, p_sort_order: sortOrder }),
+    ...(on.length > 0 ? [() => supabase.rpc("move_features", { p_permission_keys: on, p_group_code: code })] : []),
+    ...(off.length > 0 ? [() => supabase.rpc("move_features", { p_permission_keys: off, p_group_code: NO_NAME })] : []),
+  ]);
+}
+
+/** A new group, opened at once so its features can be ticked. */
+export async function addFeatureGroup(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["name", "sortOrder"]);
+  const parsed = parseFeatureGroupForm(formData);
+  if (!parsed.ok || !parsed.value.name) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { data, error } = await supabase.rpc("save_feature_group", { p_code: NO_NAME, p_name: parsed.value.name, p_sort_order: parsed.value.sortOrder });
+  if (error) return { error: writeError(error), values };
+  return page(`/app/admin/features?view=groups&group=${encodeURIComponent(data)}`, formData);
+}
+
+/** Takes a company's own group away, after its features go back to the groups they came from. */
+export async function removeFeatureGroup(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const code = parseGroupCode(formData);
+  if (!code) return { error: "invalid", values: {} };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values: {} };
-  const { userId, offered, ticked } = parsed.value;
-  const state = await getPermissionSaveState(userId);
-  if (!state) return { error: "invalid", values: {} };
-  for (const change of planPermissionChanges(state.permissions, state.changeable, offered, ticked, state.grantIds, state.denyIds)) {
-    const { error } =
-      change.op === "revoke"
-        ? await supabase.rpc("revoke_user_permission", { p_grant_id: change.grantId })
-        : await supabase.rpc("grant_user_permission", { p_user_id: userId, p_permission_key: change.key, p_effect: change.effect });
+  const catalog = await supabase.rpc("feature_catalog");
+  if (catalog.error) return { error: writeError(catalog.error), values: {} };
+  const keys = catalog.data.filter((f) => f.group_code === code).map((f) => f.permission_key);
+  if (keys.length > 0) {
+    const { error } = await supabase.rpc("move_features", { p_permission_keys: keys, p_group_code: NO_NAME });
     if (error) return { error: writeError(error), values: {} };
   }
-  return page(`/app/admin/users/${userId}`, formData);
+  const { error } = await supabase.rpc("remove_feature_group", { p_code: code });
+  if (error) return { error: writeError(error), values: {} };
+  return page("/app/admin/features?view=groups", formData);
+}
+
+/** One choice of a company list: its name, place and whether it is offered, or a new one (save_list_value). */
+export async function saveListValue(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const values = echo(formData, ["name", "sortOrder", "isActive"]);
+  const parsed = parseListValueForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { list, code, label, sortOrder, isActive } = parsed.value;
+  const { error } = await supabase.rpc("save_list_value", { p_list_code: list, p_code: code ?? NO_NAME, p_label: label, p_sort_order: sortOrder, p_is_active: isActive });
+  if (error) return { error: writeError(error), values };
+  refresh();
+  return { saved: true };
 }
 
 /** A placement in a branch, optionally in one of its departments (assign_user_branch). */

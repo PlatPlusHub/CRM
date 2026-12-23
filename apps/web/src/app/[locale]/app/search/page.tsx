@@ -7,6 +7,7 @@ import { Busy } from "@/components/crm/busy";
 import { Empty, Ltr } from "@/components/crm/display";
 import { SearchForm } from "@/components/crm/search-form";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { listBookings, listCustomers, listDocuments, listLeads, listQuotations, listSuppliers } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { getModules, requireStaff } from "@/lib/dal";
@@ -43,7 +44,7 @@ async function Results({ locale, searchParams }: { locale: string; searchParams:
   const [modules, t, crm, nav] = await Promise.all([
     getModules(),
     getTranslations({ locale, namespace: "Search" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getTranslations({ locale, namespace: "Nav" }),
   ]);
   const has = (m: string) => modules.some((x) => x.module === m);

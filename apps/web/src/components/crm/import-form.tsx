@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { type ImportRow, type ImportStatus, importRecords } from "@/app/actions/import";
 import { Surface } from "@/components/app/page";
 import { codeLabel } from "@/components/crm/display";
+import { useLabels } from "@/components/crm/labels";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -25,7 +26,7 @@ const STATUSES: ImportStatus[] = ["saved", "duplicate", "repeat", "invalid", "de
  */
 export function ImportForm({ entity, lead }: { entity: ImportEntity; lead: Pick<LeadFormOptions, "places" | "defaultPlace" | "leadSources"> | null }) {
   const t = useTranslations("Import");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const [state, action, pending] = useActionState(importRecords, undefined);
   const hydrated = useHydrated();
   const rows = state?.ok ? state.rows : null;

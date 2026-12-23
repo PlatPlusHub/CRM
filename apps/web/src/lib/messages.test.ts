@@ -10,8 +10,8 @@ import en from "../../messages/en.json";
 // names the whole key (`label: "Shell.groupCrm"`).
 
 /** Keys the database names at run time, never the source: a function's refusal signal is shown by its own code, and a
- * capability group (Modules.<group>) by the permission catalog the admin pages list. */
-const FROM_THE_DATABASE = ["Crm.write.signal.", "Modules."];
+ * capability group (Modules.<group>) and a permission (Permissions.<key>) by the catalog the admin pages list. */
+const FROM_THE_DATABASE = ["Crm.write.signal.", "Modules.", "Permissions."];
 
 type Tree = { [key: string]: string | Tree };
 

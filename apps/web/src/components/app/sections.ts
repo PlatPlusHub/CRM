@@ -1,9 +1,9 @@
-import { BadgeDollarSign, Building2, CalendarClock, CalendarDays, ChartNoAxesColumn, FileText, FolderOpen, Funnel, HandCoins, Inbox, LayoutDashboard, LifeBuoy, ListTodo, Megaphone, MessageSquareWarning, MessagesSquare, Plane, ReceiptText, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Truck, Undo2, UserCog, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeDollarSign, Building2, CalendarClock, CalendarDays, ChartNoAxesColumn, FileText, FolderOpen, Funnel, HandCoins, History, Inbox, LayoutDashboard, LifeBuoy, ListChecks, ListTodo, Megaphone, MessageSquareWarning, MessagesSquare, Plane, ReceiptText, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Target, TrendingUp, Truck, Undo2, UserCog, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 
 /** module: the capability group a section needs; the server passes the user's modules (effective permissions). */
 export type Section = {
   href: string;
-  key: "workspace" | "agenda" | "customers" | "leads" | "tasks" | "calendar" | "quotations" | "mySales" | "serviceRequests" | "complaints" | "conversations" | "bookings" | "suppliers" | "invoices" | "refunds" | "supplierPayments" | "statements" | "teamSales" | "targets" | "cash" | "margins" | "documents" | "marketing" | "segments" | "conversion" | "adminUsers" | "adminBranches" | "adminRoles" | "settings";
+  key: "workspace" | "agenda" | "customers" | "leads" | "tasks" | "calendar" | "quotations" | "mySales" | "serviceRequests" | "complaints" | "conversations" | "bookings" | "suppliers" | "invoices" | "refunds" | "supplierPayments" | "statements" | "teamSales" | "targets" | "cash" | "margins" | "documents" | "marketing" | "segments" | "conversion" | "adminUsers" | "adminBranches" | "adminRoles" | "adminFeatures" | "adminLists" | "adminActivity" | "settings";
   icon: LucideIcon;
   module: string | null;
 };
@@ -78,6 +78,9 @@ const GROUPS = [
       { href: "/app/admin/users", key: "adminUsers", icon: UserCog, module: "Organization" },
       { href: "/app/admin/branches", key: "adminBranches", icon: Building2, module: "Organization" },
       { href: "/app/admin/roles", key: "adminRoles", icon: ShieldCheck, module: "Organization" },
+      { href: "/app/admin/features", key: "adminFeatures", icon: SlidersHorizontal, module: "Organization" },
+      { href: "/app/admin/lists", key: "adminLists", icon: ListChecks, module: "Organization" },
+      { href: "/app/admin/activity", key: "adminActivity", icon: History, module: "Organization" },
     ],
   },
 ] as const satisfies readonly { id: string; label: string; items: readonly Section[] }[];

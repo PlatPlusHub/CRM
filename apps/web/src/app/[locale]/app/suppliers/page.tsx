@@ -9,6 +9,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getSupplierOptions, listSuppliers } from "@/lib/crm";
 import { pageNumber, searchTerm, sortOf, sortQuery, SUPPLIER_TYPES, supplierType } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -40,7 +41,7 @@ async function Suppliers({ locale, searchParams }: { locale: string; searchParam
   const [{ rows, total }, s, crm, i, format] = await Promise.all([
     listSuppliers({ type, page, credit: options.mayViewCredit, q: term, sort }),
     getTranslations({ locale, namespace: "Suppliers" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getTranslations({ locale, namespace: "Import" }),
     getFormatter({ locale }),
   ]);

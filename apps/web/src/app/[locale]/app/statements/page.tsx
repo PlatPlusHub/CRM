@@ -10,6 +10,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm } from "@/components/crm/search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, listCustomerOutstanding, listSupplierOutstanding } from "@/lib/crm";
 import { pageNumber, searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -43,7 +44,7 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
   const page = pageNumber(query.page);
   const term = searchTerm(query.q);
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: "Statements" }), getFormatter({ locale })]);
-  const crm = await getTranslations({ locale, namespace: "Crm" });
+  const crm = await getLabels(locale);
   const pathname = "/app/statements";
   const viewQuery = view === "customers" ? undefined : view;
   const header = <PageHeader icon={ScrollText} title={t("title")} description={t("intro")} actions={<PrintButton label={t("print")} />} />;

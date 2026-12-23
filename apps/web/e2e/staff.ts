@@ -7,7 +7,7 @@ import { type api, readSession, signIn } from "./support";
 
 // The staff write tests' shared helpers. The writers are Sinai Trips staff, so nothing they write changes what the read
 // tests count.
-type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger" | "keeper" | "steward" | "cashier" | "admin" | "director" | "reporter";
+type Who = "seller" | "manager" | "newcomer" | "other" | "marketer" | "merger" | "keeper" | "steward" | "cashier" | "admin" | "director" | "reporter" | "controller" | "curator";
 const email = (who: Who) => accountEmail(test.info().project.name, who);
 export const SINAI = { branch: place("c", "b1"), sales: place("c", "d1") };
 

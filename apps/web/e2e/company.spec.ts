@@ -318,27 +318,58 @@ test("the company's settings, reminders and price caps are kept, and a cap binds
   await page.goto("/en/app/settings");
   // Both projects write the same company, so they write the same licence.
   const company = page.getByRole("form", { name: S.companySettings });
+  // Each setting the database keeps for a company has its control here; one added without a control fails.
+  const controls = {
+    expiry_lead_days: "#expiryDays",
+    licence_number: "#licenceNumber",
+    logo_path: "#logo",
+    minimum_markup_percent: "#markup",
+    payment_lead_days: "#paymentDays",
+    quotation_lead_days: "#quotationDays",
+  };
+  expect(
+    sql(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'tenant_settings'
+        and column_name not in ('id', 'tenant_id', 'created_by', 'created_at', 'updated_by', 'updated_at') order by column_name collate "C"`,
+    ).split(/\r?\n/),
+  ).toEqual(Object.keys(controls));
+  for (const control of Object.values(controls)) await expect(page.locator(control)).toBeEditable();
   await company.locator("#logo").selectOption({ label: picture });
   await company.locator("#licenceNumber").fill("TA-2041");
   await company.getByRole("button", { name: S.save }).click();
-  await expect(page.getByTestId("settings-saved")).toBeVisible();
+  await expect(company.getByTestId("settings-saved")).toHaveText(S.saved);
   await expect(company.locator("#licenceNumber")).toHaveValue("TA-2041");
+  await expect(company.locator("#logo").locator("option:checked")).toHaveText(picture);
+  const cap = page.getByRole("form", { name: S.capAdd });
+  await cap.locator("#cap-source").fill("Half typed");
   const reminders = page.getByRole("form", { name: S.reminders });
   const kind = reminders.getByLabel(S.reminder.ticketing_deadline);
   await kind.uncheck();
   await reminders.getByRole("button").click();
-  // The company's own save has already shown the same notice, so the address says which one this is.
-  await expect(page).toHaveURL(/saved=reminders$/);
-  await expect(page.getByTestId("settings-saved")).toBeVisible();
+  await expect(reminders.getByTestId("settings-saved")).toHaveText(S.saved);
+  await expect(kind).not.toBeChecked();
+  // Saving one form leaves what is typed in another as it is.
+  await expect(cap.locator("#cap-source")).toHaveValue("Half typed");
   await page.goto("/en/app/settings");
   await expect(kind).not.toBeChecked();
+  // The rule binds every price of the company, so one project writes it, at the value no other test's price is under.
+  if (project() === "desktop") {
+    const kept = () => sql(`select coalesce(minimum_markup_percent::text, 'none') from public.branches b left join public.tenant_settings s using (tenant_id) where b.id = '${SINAI.branch}'`);
+    const markup = page.getByRole("form", { name: S.markup });
+    for (const [typed, stored] of [["0", "0.00"], ["", "none"]] as const) {
+      await markup.locator("#markup").fill(typed);
+      await markup.getByRole("button", { name: S.save }).click();
+      await expect.poll(kept).toBe(stored);
+      await expect(markup.getByTestId("settings-saved")).toHaveText(S.saved);
+      await expect(markup.locator("#markup")).toHaveValue(typed);
+    }
+  }
 
   // A cap per project's own category, so neither project's quotation meets the other's cap.
   const category = project() === "desktop" ? "premium" : "economy";
   const season = unique("Season");
   // A run that stopped half way leaves its cap in force; this project's own category starts without one.
   sql(`update public.pilgrimage_price_caps set is_active = false where program_category_code = '${category}' and season_label like 'Season ${project()} %'`);
-  const cap = page.getByRole("form", { name: S.capAdd });
   await cap.locator("#cap-service").selectOption("umrah");
   await cap.locator("#cap-category").selectOption(category);
   await cap.locator("#cap-season").fill(season);
@@ -355,10 +386,27 @@ test("the company's settings, reminders and price caps are kept, and a cap binds
   await cap.getByRole("button").click();
   const caps = page.getByTestId("price-caps").getByRole("listitem").filter({ hasText: season });
   await expect(caps).toHaveCount(1);
+  await expect(cap.getByTestId("settings-saved")).toHaveText(S.saved);
+  await expect(cap.locator("#cap-season")).toHaveValue("");
+  await expect(cap.locator("#cap-category")).toHaveValue("");
 
   const quotation = await ok(db.rpc("create_quotation", { p_customer_id: made.customer, p_currency_code: "EGP", p_valid_until: `${cairo(5)}T21:59:59Z` }));
+  // The customer still owes on this booking's invoices: over the limit, whoever quotes and may read the figures is told.
+  const limit = (value: string) => sql(`update public.customers set credit_limit_amount = ${value}, credit_limit_currency_code = ${value === "null" ? value : "'EGP'"} where id = '${made.customer}' returning 1`);
+  const warning = page.getByTestId("credit-warning");
+  limit("1234");
+  await page.goto(`/en/app/quotations/new?customer=${made.customer}`);
+  await expect(warning).toContainText(amount("1,234"));
   await page.goto(`/en/app/quotations/${quotation}`);
+  await expect(warning).toContainText(amount("1,234"));
+  await page.emulateMedia({ media: "print" });
+  await expect(warning).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  limit("null");
+  await page.reload();
   const line = page.getByRole("form", { name: en.Quotations.addItem });
+  await expect(line).toBeVisible();
+  await expect(warning).toHaveCount(0);
   await expect(line.locator("#category")).toHaveCount(0);
   await line.locator("#serviceType").selectOption("umrah");
   await line.locator("#category").selectOption(category);
@@ -388,6 +436,7 @@ test("the company's settings, reminders and price caps are kept, and a cap binds
   await page.goto("/en/app/settings");
   await caps.getByRole("button").click();
   await expect(caps).toHaveCount(0);
+  await expect(page.getByTestId("settings-saved").filter({ hasText: S.saved })).toHaveCount(1);
 });
 
 test("a cancelled service records both refunds and what the company keeps", async ({ page }) => {
@@ -436,6 +485,16 @@ test("a seller holds none of the company's figures, files or settings", async ({
   await expect(page.getByRole("form", { name: en.Settings.reminders })).toBeVisible();
   await expect(page.getByRole("form", { name: en.Settings.companySettings })).toHaveCount(0);
   await expect(page.getByRole("form", { name: en.Settings.capAdd })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: en.Settings.markup })).toHaveCount(0);
+  // Their own access, read by themselves: the count and the reasons, and nothing to change.
+  const access = page.getByTestId("settings-access");
+  await access.locator("summary").click();
+  await expect(access.locator('[data-permission="CREATE_CUSTOMER"]')).toHaveAttribute("data-effective", "true");
+  await expect(access.locator('[data-permission="MANAGE_TENANT_SETTINGS"]')).toHaveAttribute("data-effective", "false");
+  await expect(access.locator("summary")).toHaveText(
+    en.Settings.accessCount.replace("{usable}", String(await access.locator('[data-effective="true"]').count())).replace("{all}", String(await access.locator("[data-permission]").count())),
+  );
+  await expect(access.locator("input")).toHaveCount(0);
   await page.goto(`/en/app/bookings/${made.booking}`);
   await expect(page.getByRole("heading", { level: 1, name: made.reference })).toBeVisible();
   await expect(page.locator(`form[aria-label="${en.Bookings.settlement.cancel}"], form[aria-label^="Create an instalment plan"]`)).toHaveCount(0);

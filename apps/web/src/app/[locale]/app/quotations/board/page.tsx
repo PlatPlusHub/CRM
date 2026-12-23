@@ -10,6 +10,7 @@ import { codeLabel, Detail, money, QuotationStatusBadge, When } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { listQuotations } from "@/lib/crm";
 import { QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, QUOTATION_STATUSES } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -62,7 +63,7 @@ async function QuotationBoard({ locale }: { locale: string }) {
     Promise.all(QUOTATION_STATUSES.map((status) => listQuotations({ status, page: 1, branch }))),
     getPermissionKeys(),
     getTranslations({ locale, namespace: "Quotations" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const columns: BoardColumn[] = QUOTATION_STATUSES.map((status, i) => ({

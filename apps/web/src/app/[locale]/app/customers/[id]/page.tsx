@@ -1,6 +1,6 @@
 import { Users } from "lucide-react";
 import { notFound } from "next/navigation";
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { Disclosure } from "@/components/app/disclosure";
 import { BackLink, Page, PageHeader } from "@/components/app/page";
@@ -16,6 +16,7 @@ import { ConsentForm, ContactForm, CustomerBranchForm, MergeForm, NoteForm, Tags
 import { WhatsApp } from "@/components/crm/whatsapp";
 import { Badge } from "@/components/ui/badge";
 import { Link, permanentRedirect } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget, listBranches } from "@/lib/crm";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
@@ -41,7 +42,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
     getCustomer360(id),
     getPermissionKeys(),
     getCustomerFormOptions(),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) {

@@ -50,6 +50,26 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
   await expect(page.getByRole("main").getByText(A.invited, { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByText(A.noGrants)).toBeVisible();
 
+  // The team list finds them by email among the invited, says so when nobody matches, and clears back to everyone.
+  await page.goto("/en/app/admin/users");
+  const search = page.getByRole("searchbox", { name: A.searchMembers });
+  await search.fill(mail.toUpperCase());
+  await search.press("Enter");
+  await expect(page).toHaveURL(/[?&]q=/);
+  await expect(page.getByTestId("member-row")).toHaveCount(1);
+  await expect(page.getByTestId("member-row")).toContainText(name);
+  const status = page.getByRole("group", { name: en.Crm.status });
+  await status.getByRole("link", { name: A.invited, exact: true }).click();
+  await expect(status.getByRole("link", { name: A.invited, exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("member-row")).toHaveCount(1);
+  await status.getByRole("link", { name: A.active, exact: true }).click();
+  await expect(page.getByRole("main").getByText(A.noMemberMatches)).toBeVisible();
+  await expect(search).toHaveValue(mail.toUpperCase());
+  await expectAccessible(page);
+  await page.goto("/en/app/admin/users?role=ceo&status=nonsense");
+  await expect(page.getByTestId("member-row").first()).toBeVisible();
+  for (const row of await page.getByTestId("member-row").all()) await expect(row).toContainText(en.Settings.role.ceo);
+
   // The same email again is the database's duplicate, said on the form; nothing more is written.
   await page.goto("/en/app/admin/users/new");
   const again = page.getByRole("form", { name: A.newMember });
@@ -140,6 +160,37 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
   expect(sql(`select a.is_active || ':' || (a.ends_at is not null) ${grantOf}`)).toBe("false:true");
   await expect(permissions.locator('[data-permission="CREATE_CUSTOMER"]')).toHaveAttribute("data-effective", "false");
 
+  // A colleague's access is marked for review and changes nothing until it is saved; then the member can do what the
+  // colleague can, and it stays the member's own when the page is opened again.
+  const usable = async () => (await permissions.locator('[data-effective="true"]').evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset.permission))).sort();
+  const memberPage = `/en/app/admin/users/${memberId}`;
+  await page.goto(`/en/app/admin/users/${userId("seller")}`);
+  await expect(permissions.locator('[data-permission="CREATE_CUSTOMER"]')).toHaveAttribute("data-effective", "true");
+  const sellers = await usable();
+  await page.goto(memberPage);
+  await expect(permissions).toBeVisible();
+  expect(await usable()).toEqual([]);
+  await expect(page.locator(`#copyFrom option[value="${memberId}"]`)).toHaveCount(0);
+  await page.locator("#copyFrom").selectOption(userId("seller"));
+  await page.getByRole("button", { name: A.markAccess, exact: true }).click();
+  await expect(page.getByTestId("access-copied")).toBeVisible();
+  await expect(box("CREATE_CUSTOMER")).toBeChecked();
+  await expect(box("MANAGE_USERS")).not.toBeChecked();
+  expect(sql(`select count(*) ${overrides} and g.is_active`)).toBe("0");
+  await expectAccessible(page);
+  await save.getByRole("button", { name: A.savePermissions, exact: true }).click();
+  await expect(permissions.locator('[data-permission="CREATE_CUSTOMER"]')).toHaveAttribute("data-effective", "true");
+  expect(await usable()).toEqual(sellers);
+  expect(sql(`select count(*) ${overrides} and g.is_active and g.effect = 'grant'`)).toBe(String(sellers.length));
+  await page.goto(memberPage);
+  await expect(box("CREATE_CUSTOMER")).toBeChecked();
+  await expect(page.getByTestId("access-copied")).toHaveCount(0);
+
+  // The member's own line in the activity log is one step away.
+  await page.getByRole("link", { name: A.memberActivity, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/app/admin/activity\\?person=${memberId}$`));
+  await expect(page.locator("#person")).toHaveValue(memberId);
+
   // A new branch, then the same short name again is the database's duplicate.
   await (await navLink(page, en.Nav.adminBranches)).click();
   await expect(page).toHaveURL(/\/en\/app\/admin\/branches$/);
@@ -225,8 +276,8 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
   await expect(page).toHaveURL(/\/en\/app\/admin\/roles$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(A.rolesTitle);
   const employee = page.locator('[data-testid="role-card"][data-role="employee"]');
-  await expect(employee).toContainText("CREATE_CUSTOMER");
-  await expect(employee).not.toContainText("MANAGE_USERS");
+  await expect(employee).toContainText(en.Permissions.CREATE_CUSTOMER);
+  await expect(employee).not.toContainText(en.Permissions.MANAGE_USERS);
   await expect(page.getByRole("main").locator("form")).toHaveCount(0);
   await expectAccessible(page);
   await closeNav(page);

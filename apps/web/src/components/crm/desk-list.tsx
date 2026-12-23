@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Surface } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { type ComplaintRow, type ConversationRow, getDeskOptions, listComplaints, listConversations, listServiceRequests, type ServiceRequestRow } from "@/lib/crm";
 import { codeLabel, DeskStatusBadge, Detail, Empty, type Formatter, type Labels, Section, SeverityBadge, When } from "./display";
 
@@ -146,7 +147,7 @@ export async function RecordDesk({ locale, format, kind, customerId }: { locale:
       : kind === "complaints"
         ? listComplaints({ status: null, page: 1, customerId })
         : listConversations({ status: null, page: 1, customerId });
-  const [{ rows, total }, options, t, crm] = await Promise.all([read, getDeskOptions(), getTranslations({ locale, namespace: k.ns }), getTranslations({ locale, namespace: "Crm" })]);
+  const [{ rows, total }, options, t, crm] = await Promise.all([read, getDeskOptions(), getTranslations({ locale, namespace: k.ns }), getLabels(locale)]);
   const may = kind === "service_requests" ? options.mayFileRequest : kind === "complaints" ? options.mayFileComplaint : options.mayConverse;
   const add = may ? (
     <Button asChild variant="outline" size="sm">

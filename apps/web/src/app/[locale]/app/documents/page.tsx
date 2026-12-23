@@ -11,6 +11,7 @@ import { SearchForm } from "@/components/crm/search-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { listDocuments } from "@/lib/crm";
 import { DOCUMENT_VIEWS, documentView, pageNumber, searchTerm } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -43,7 +44,7 @@ async function Documents({ locale, searchParams }: { locale: string; searchParam
     listDocuments({ view, page, q: term }),
     getPermissionKeys(),
     getTranslations({ locale, namespace: "Documents" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/documents";

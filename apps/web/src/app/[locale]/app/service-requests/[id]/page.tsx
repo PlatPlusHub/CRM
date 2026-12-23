@@ -8,6 +8,7 @@ import { ServiceRequestMoves } from "@/components/crm/desk-forms";
 import { codeLabel, DeskStatusBadge, Facts, Section, SeverityBadge, When } from "@/components/crm/display";
 import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getDeskOptions, getServiceRequest } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -30,7 +31,7 @@ async function ServiceRequest({ params }: { params: Promise<{ locale: string; id
     getServiceRequest(id),
     getDeskOptions(),
     getTranslations({ locale, namespace: "ServiceRequests" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

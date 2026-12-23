@@ -8,6 +8,7 @@ import { BookingItemStatusBadge, codeLabel, Detail, Empty, money } from "@/compo
 import { SalesPeriod } from "@/components/crm/sales-period";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { listMySales } from "@/lib/crm";
 import { salesPeriod } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -38,7 +39,7 @@ async function Sales({ locale, searchParams }: { locale: string; searchParams: P
   const [{ rows, currency }, t, crm, format] = await Promise.all([
     listMySales(period),
     getTranslations({ locale, namespace: "MySales" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const totals = salesTotals(rows, currency ?? "");

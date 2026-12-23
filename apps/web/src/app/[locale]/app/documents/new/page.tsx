@@ -5,6 +5,7 @@ import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { FilterLinks } from "@/components/crm/filter-links";
 import { DocumentForm } from "@/components/crm/write-forms";
+import { getLabels } from "@/lib/company-names";
 import { getDocumentOptions } from "@/lib/crm";
 import { DOCUMENT_TARGETS, documentTarget } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -29,7 +30,7 @@ async function NewDocument({ params, searchParams }: { params: Promise<{ locale:
   await requireStaff(locale);
   const query = await searchParams;
   const target = documentTarget(query.target) ?? "booking";
-  const [options, d, crm] = await Promise.all([getDocumentOptions(target), getTranslations({ locale, namespace: "Documents" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, d, crm] = await Promise.all([getDocumentOptions(target), getTranslations({ locale, namespace: "Documents" }), getLabels(locale)]);
   const wanted = typeof query.id === "string" ? query.id : null;
   const selected = options.choices.some((c) => c.id === wanted) ? wanted : null;
   // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.

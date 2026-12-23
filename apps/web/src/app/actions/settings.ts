@@ -1,10 +1,11 @@
 "use server";
 
-import type { WriteState } from "@/app/actions/crm";
+import { refresh } from "next/cache";
+import type { SavedState, WriteState } from "@/app/actions/crm";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
 import { findLogoPath, getCompanySettings, getReminderChoices, getSegment, getTenantCurrency, listPriceCaps } from "@/lib/crm";
-import { echo, parseCompanySettingsForm, parsePriceCapForm, parsePriceCapId, parseReminderChoices, parseSegmentForm, parseSegmentId, writeError } from "@/lib/crm-forms";
+import { echo, parseCompanySettingsForm, parseMinimumMarkup, parsePriceCapForm, parsePriceCapId, parseReminderChoices, parseSegmentForm, parseSegmentId, writeError } from "@/lib/crm-forms";
 import { getPermissionKeys, getStaff } from "@/lib/dal";
 import { settle, writer } from "@/lib/writes";
 
@@ -16,7 +17,7 @@ import { settle, writer } from "@/lib/writes";
 const page = (path: string, formData: FormData) => redirect({ href: path, locale: localeOf(formData) });
 
 /** Which reminders the caller wants (set_my_reminder_preference): one call for each kind that changed. */
-export async function saveReminders(_prev: WriteState, formData: FormData): Promise<WriteState> {
+export async function saveReminders(_prev: SavedState, formData: FormData): Promise<SavedState> {
   const supabase = await writer();
   if (!supabase) return { error: "denied", values: {} };
   const wanted = parseReminderChoices(formData);
@@ -24,14 +25,15 @@ export async function saveReminders(_prev: WriteState, formData: FormData): Prom
   const results = await Promise.all(changed.map(({ kind, on }) => supabase.rpc("set_my_reminder_preference", { p_kind: kind, p_is_enabled: !on })));
   const refused = results.find(({ error }) => error)?.error;
   if (refused) return { error: writeError(refused), values: {} };
-  return page("/app/settings?saved=reminders", formData);
+  refresh();
+  return { saved: true };
 }
 
 /**
  * The company's logo, licence number and reminder days (set_tenant_settings writes them all). The form names a document,
  * never a storage path: the path is read here from that document's current image.
  */
-export async function saveCompanySettings(_prev: WriteState, formData: FormData): Promise<WriteState> {
+export async function saveCompanySettings(_prev: SavedState, formData: FormData): Promise<SavedState> {
   const values = echo(formData, ["logo", "licenceNumber", "expiryDays", "paymentDays", "quotationDays"]);
   const parsed = parseCompanySettingsForm(formData);
   if (!parsed.ok) return { error: "invalid", values };
@@ -48,14 +50,28 @@ export async function saveCompanySettings(_prev: WriteState, formData: FormData)
     p_quotation_lead_days: quotationDays,
   });
   if (error) return { error: writeError(error), values };
-  return page("/app/settings?saved=company", formData);
+  refresh();
+  return { saved: true };
+}
+
+/** The lowest markup the company sells at without an approval (set_minimum_markup); empty takes the rule away. */
+export async function saveMinimumMarkup(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const values = echo(formData, ["markup"]);
+  const parsed = parseMinimumMarkup(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { error } = await supabase.rpc("set_minimum_markup", parsed.value === null ? {} : { p_percent: parsed.value });
+  if (error) return { error: writeError(error), values };
+  refresh();
+  return { saved: true };
 }
 
 /**
  * A new Hajj or Umrah price cap in the company's currency (RLS and its guard: MANAGE_TENANT_SETTINGS). The same cap sent
  * twice is a replay; a cap is never edited: the wrong one is switched off and the right one added.
  */
-export async function addPriceCap(_prev: WriteState, formData: FormData): Promise<WriteState> {
+export async function addPriceCap(_prev: SavedState, formData: FormData): Promise<SavedState> {
   const values = echo(formData, ["service", "category", "season", "amount", "from", "to", "source"]);
   const parsed = parsePriceCapForm(formData);
   if (!parsed.ok) return { error: "invalid", values };
@@ -89,11 +105,12 @@ export async function addPriceCap(_prev: WriteState, formData: FormData): Promis
     });
     if (error) return { error: writeError(error), values };
   }
-  return page("/app/settings?saved=caps", formData);
+  refresh();
+  return { saved: true };
 }
 
 /** Switch a price cap off: quotations stop being checked against it. One already off is a replay. */
-export async function endPriceCap(_prev: WriteState, formData: FormData): Promise<WriteState> {
+export async function endPriceCap(_prev: SavedState, formData: FormData): Promise<SavedState> {
   const capId = parsePriceCapId(formData);
   if (!capId) return { error: "invalid", values: {} };
   const supabase = await writer();
@@ -101,7 +118,8 @@ export async function endPriceCap(_prev: WriteState, formData: FormData): Promis
   const { error } = await supabase.from("pilgrimage_price_caps").update({ is_active: false }).eq("id", capId);
   if (error) return { error: writeError(error), values: {} };
   if ((await listPriceCaps()).some((cap) => cap.id === capId)) return { error: "denied", values: {} };
-  return page("/app/settings?saved=caps", formData);
+  refresh();
+  return { saved: true };
 }
 
 /**

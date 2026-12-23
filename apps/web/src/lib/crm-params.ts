@@ -66,9 +66,9 @@ export function pageNumber(value: Raw) {
   return Number.isInteger(n) && n >= 1 && n <= 1000 ? n : 1;
 }
 
-export function pageRange(page: number) {
-  const from = (page - 1) * PAGE_SIZE;
-  return { from, to: from + PAGE_SIZE - 1 };
+export function pageRange(page: number, size = PAGE_SIZE) {
+  const from = (page - 1) * size;
+  return { from, to: from + size - 1 };
 }
 
 export function statusView(value: Raw): StatusView {
@@ -189,7 +189,7 @@ export function zonedDay(at: string, zone = BUSINESS_ZONE) {
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** A plain "YYYY-MM-DD" date that exists, in 2000 to 2100, as its parts and its UTC day number; otherwise null. */
-function plainDate(value: Raw) {
+export function plainDate(value: Raw) {
   const match = DATE.exec(one(value));
   if (!match) return null;
   const [year, month, day] = match.slice(1).map(Number);

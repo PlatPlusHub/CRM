@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
-import { as, capture, count, leadBody, SINAI, sql, tokenOf, unique, writeError } from "./staff";
+import { as, capture, count, leadBody, SINAI, sql, tokenOf, unfold, unique, userId, writeError } from "./staff";
 import { api, expectAccessible, freshCode, signIn } from "./support";
 
 // FE-4d: round-robin lead routing, the assignment history and the customer identity merge, on the local stack only.
@@ -11,6 +11,7 @@ import { api, expectAccessible, freshCode, signIn } from "./support";
 const K = en.Crm.work;
 const R = en.Crm.routing;
 const M = en.Crm.merge;
+const B = en.Crm.bulk;
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
 const leadState = (id: string) => sql(`select concat_ws('|', lead_status_code, assigned_user_id) from public.leads where id = '${id}'`);
@@ -76,6 +77,62 @@ test("a manager hands new leads out round-robin and the lead keeps its assignmen
   expect(leadState(leadId)).toBe(`assigned|${other}`);
   await expect(page.locator('[data-testid="assignment"][data-current="true"]')).toContainText(why);
   await expect(page.locator('[data-testid="assignment"][data-current="false"]')).toContainText(K.ended);
+  await expectAccessible(page);
+});
+
+test("the size check judges a filter chip clear of the top bar, and still refuses chips that are too small", async ({ page }) => {
+  await as(page, "manager");
+  await page.goto("/en/app/leads");
+  const chip = page.locator('a[href$="status=assigned"]').filter({ visible: true });
+  const almostUnderTheBar = () =>
+    chip.evaluate((link) => {
+      const bar = document.querySelector("header")!.getBoundingClientRect();
+      scrollBy({ top: link.getBoundingClientRect().bottom - bar.bottom - 6, behavior: "instant" });
+    });
+  await almostUnderTheBar();
+  await expectAccessible(page);
+  await page.addStyleTag({ content: '*:has(> a[href*="status="]) { gap: 0 } a[href*="status="] { width: 1rem; height: 1rem; min-height: 0; padding: 0; overflow: hidden }' });
+  await almostUnderTheBar();
+  await expect(expectAccessible(page)).rejects.toThrow("target-size");
+});
+
+test("a manager gives several leads to one person, and one taken meanwhile is named", async ({ page, request }) => {
+  await as(page, "manager");
+  const db = api(request, await tokenOf(page.context()));
+  const titles = ["Aswan cruise", "Dahab family week", "Cairo stopover"].map(unique);
+  const ids: string[] = [];
+  for (const title of titles) {
+    const created = await db.rpc("create_lead", leadBody(title));
+    expect(created.status()).toBe(200);
+    ids.push(await created.json());
+  }
+  const assign = (id: string) => db.rpc("assign_lead", { p_lead_id: id, p_assignee_user_id: userId("manager"), p_reason: null });
+  expect((await assign(ids[0])).status()).toBeLessThan(300);
+
+  // A lead that is held needs a reason, one that is new does not; the form asks as the ticks change.
+  await page.goto("/en/app/leads");
+  await unfold(page, B.leads);
+  const form = page.getByRole("form", { name: B.leads });
+  await form.getByRole("checkbox", { name: titles[1] }).check();
+  await form.getByRole("checkbox", { name: titles[2] }).check();
+  await expect(form.getByLabel(K.note)).not.toHaveAttribute("required");
+  await form.getByRole("checkbox", { name: titles[0] }).check();
+  await expect(form.getByLabel(K.why)).toHaveAttribute("required");
+  await expectAccessible(page);
+
+  // The third is taken behind the open page: it stays with who took it, and the other two reach the seller.
+  expect((await assign(ids[2])).status()).toBeLessThan(300);
+  const why = unique("Season desk");
+  await form.getByLabel(K.handler).selectOption(userId("seller"));
+  await form.getByLabel(K.why).fill(why);
+  await button(page, K.assign).click();
+  const report = page.getByRole("status").filter({ hasText: "changed" });
+  await expect(report).toContainText("2 changed");
+  await expect(report.locator("[data-error]")).toHaveCount(1);
+  await expect(report.locator('[data-error="stale"]')).toContainText(titles[2]);
+  expect(ids.map(leadState)).toEqual([`assigned|${userId("seller")}`, `assigned|${userId("seller")}`, `assigned|${userId("manager")}`]);
+  expect(ids.map(assignments)).toEqual([2, 1, 1]);
+  expect(sql(`select assignment_reason from public.lead_assignments where lead_id = '${ids[0]}' and is_current`)).toBe(why);
   await expectAccessible(page);
 });
 
@@ -149,6 +206,7 @@ test("a seller is offered neither routing nor merging, and the database refuses 
   await page.goto("/en/app/leads");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator('input[name="leadId"]')).toHaveCount(0);
+  await expect(page.locator(`form[aria-label="${B.leads}"]`)).toHaveCount(0);
   await page.goto(`/en/app/customers/${ids[1]}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByTestId("duplicate")).toHaveCount(0);

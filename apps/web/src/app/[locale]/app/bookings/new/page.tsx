@@ -6,6 +6,7 @@ import { Busy } from "@/components/crm/busy";
 import { CustomerPicker } from "@/components/crm/customer-picker";
 import { Empty } from "@/components/crm/display";
 import { BookingForm } from "@/components/crm/write-forms";
+import { getLabels } from "@/lib/company-names";
 import { getBookingOptions, getBookingParties } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -33,7 +34,7 @@ async function NewBooking({ params, searchParams }: { params: Promise<{ locale: 
   await requireStaff(locale);
   const query = await searchParams;
   const customerId = one(query.customer);
-  const [options, b, crm] = await Promise.all([getBookingOptions(locale), getTranslations({ locale, namespace: "Bookings" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, b, crm] = await Promise.all([getBookingOptions(locale), getTranslations({ locale, namespace: "Bookings" }), getLabels(locale)]);
   const header = (
     <PageHeader title={b("new")}>
       <BackLink href="/app/bookings">{b("title")}</BackLink>

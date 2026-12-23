@@ -6,6 +6,7 @@ import { Busy } from "@/components/crm/busy";
 import { CustomerPicker } from "@/components/crm/customer-picker";
 import { Empty } from "@/components/crm/display";
 import { InvoiceForm } from "@/components/crm/finance-forms";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getFinanceParties } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -33,7 +34,7 @@ async function NewInvoice({ params, searchParams }: { params: Promise<{ locale: 
   await requireStaff(locale);
   const query = await searchParams;
   const customerId = one(query.customer);
-  const [options, t, crm] = await Promise.all([getFinanceOptions(), getTranslations({ locale, namespace: "Invoices" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, t, crm] = await Promise.all([getFinanceOptions(), getTranslations({ locale, namespace: "Invoices" }), getLabels(locale)]);
   const header = (
     <PageHeader title={t("new")}>
       <BackLink href="/app/invoices">{t("title")}</BackLink>

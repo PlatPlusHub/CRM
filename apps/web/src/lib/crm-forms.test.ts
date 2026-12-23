@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   parseCompanySettingsForm,
+  parseMinimumMarkup,
+  parseListValueForm,
   parseReminderChoices,
   parseSegmentForm,
   backPath,
-  DISTRIBUTE_MAX,
+  BATCH_MAX,
   DOCUMENT_MAX_BYTES,
   parseInstalmentPlanForm,
   parseSettlementForm,
@@ -20,6 +22,8 @@ import {
   parseBookingItemForm,
   parseBookingItemMoveForm,
   parseBookingMoveForm,
+  parseBulkAssignForm,
+  parseBulkTaskForm,
   parseCampaignForm,
   parseCampaignMoveForm,
   parseComplaintForm,
@@ -38,6 +42,7 @@ import {
   parseDistributeForm,
   parseFinanceRequestForm,
   parseFinanceReviewForm,
+  priceSeen,
   parseFinanceWithdrawForm,
   parseHoldForm,
   parseInternalLinkForm,
@@ -72,9 +77,10 @@ import {
   parseServiceRequestMoveForm,
   parseRoleAssignForm,
   parseRoleRevokeForm,
-  parsePermissionsForm,
-  planPermissionChanges,
-  PERMISSIONS_MAX,
+  parseFeatureChanges,
+  parseMemberFeatureChanges,
+  parseFeatureGroupForm,
+  parseGroupCode,
   parseServiceDetailForm,
   parseServiceDetailRemoval,
   parseStructureActiveForm,
@@ -218,6 +224,8 @@ describe("writeError", () => {
     ]) {
       expect(writeError({ code: "23514", message })).toBe("priceCap");
     }
+    expect(writeError({ code: "P0001", message: "execution blocked: finance approval is required and not approved for this booking item" })).toBe("needsApproval");
+    expect(writeError({ code: "23514", message: "execution blocked: the price is under the company minimum and is not approved" })).toBe("needsApproval");
     expect(writeError({ code: "42501", message: 'new row violates row-level security policy for table "leads"' })).toBe("denied");
     expect(writeError({ code: "P0001", message: "lead is not in your tenant" })).toBe("denied");
     expect(writeError({ code: "P0001", message: "no active tenant for caller" })).toBe("denied");
@@ -318,9 +326,77 @@ describe("parseDistributeForm", () => {
   it("refuses none, a malformed id and more than a page", () => {
     expect(parseDistributeForm(many([])).ok).toBe(false);
     expect(parseDistributeForm(many([LEAD, "x"])).ok).toBe(false);
-    const ids = Array.from({ length: DISTRIBUTE_MAX + 1 }, (_, i) => `fe3c0000-0000-0000-0000-${String(i).padStart(12, "0")}`);
+    const ids = Array.from({ length: BATCH_MAX + 1 }, (_, i) => `fe3c0000-0000-0000-0000-${String(i).padStart(12, "0")}`);
     expect(parseDistributeForm(many(ids)).ok).toBe(false);
-    expect(parseDistributeForm(many(ids.slice(0, DISTRIBUTE_MAX))).ok).toBe(true);
+    expect(parseDistributeForm(many(ids.slice(0, BATCH_MAX))).ok).toBe(true);
+  });
+});
+
+/** A bulk form's fields: its ticked rows, then the rest. */
+const bulk = (rows: string[], rest: Record<string, string>) => {
+  const data = form(rest);
+  for (const row of rows) data.append("row", row);
+  return data;
+};
+const manyRows = (tail: string) => Array.from({ length: BATCH_MAX + 1 }, (_, i) => `fe3c0000-0000-0000-0000-${String(i).padStart(12, "0")}${tail}`);
+
+describe("parseBulkAssignForm", () => {
+  const person = STAFF.toLowerCase();
+
+  it("reads each ticked lead with the handler the page showed", () => {
+    expect(parseBulkAssignForm(bulk([`${LEAD}|`, `${STAFF}|${LEAD}`, ` ${LEAD.toUpperCase()}| `], { assignee: STAFF, reason: " On leave " }))).toEqual({
+      ok: true,
+      value: [
+        { leadId: LEAD, current: null, assigneeId: person, reason: "On leave" },
+        { leadId: person, current: LEAD, assigneeId: person, reason: "On leave" },
+      ],
+    });
+  });
+
+  it("asks for a reason only once a ticked lead has a handler", () => {
+    expect(parseBulkAssignForm(bulk([`${LEAD}|`], { assignee: STAFF }))).toEqual({ ok: true, value: [{ leadId: LEAD, current: null, assigneeId: person, reason: null }] });
+    expect(parseBulkAssignForm(bulk([`${LEAD}|`, `${STAFF}|${LEAD}`], { assignee: STAFF, reason: "  " })).ok).toBe(false);
+  });
+
+  it("refuses nobody to assign, no row, a malformed row and more than the limit", () => {
+    expect(parseBulkAssignForm(bulk([`${LEAD}|`], {})).ok).toBe(false);
+    for (const rows of [[], [LEAD], ["x|"], [`${LEAD}|x`], [`${LEAD}||`], manyRows("|")]) {
+      expect(parseBulkAssignForm(bulk(rows, { assignee: STAFF, reason: "r" })).ok, rows[0]).toBe(false);
+    }
+    expect(parseBulkAssignForm(bulk(manyRows("|").slice(1), { assignee: STAFF })).ok).toBe(true);
+  });
+});
+
+describe("parseBulkTaskForm", () => {
+  const person = STAFF.toLowerCase();
+
+  it("moves every ticked task from the status the page showed", () => {
+    expect(parseBulkTaskForm(bulk([`${LEAD}|open|`, `${STAFF}|overdue|${LEAD}`], { do: "status:completed", reason: " Done by phone " }))).toEqual({
+      ok: true,
+      value: [
+        { taskId: LEAD, from: "open", to: "completed", reason: "Done by phone" },
+        { taskId: person, from: "overdue", to: "completed", reason: "Done by phone" },
+      ],
+    });
+  });
+
+  it("hands every ticked task from the owner the page showed", () => {
+    expect(parseBulkTaskForm(bulk([`${LEAD}|open|${LEAD}`], { do: `owner:${STAFF}` }))).toEqual({ ok: true, value: [{ taskId: LEAD, current: LEAD, ownerId: person, reason: null }] });
+  });
+
+  it("refuses the lot when one task may not make the move", () => {
+    expect(parseBulkTaskForm(bulk([`${LEAD}|open|`, `${STAFF}|completed|`], { do: "status:cancelled" })).ok).toBe(false);
+    expect(parseBulkTaskForm(bulk([`${LEAD}|open|${LEAD}`, `${STAFF}|open|`], { do: `owner:${STAFF}` })).ok).toBe(false);
+    expect(parseBulkTaskForm(bulk([`${LEAD}|constructor|`], { do: "status:completed" })).ok).toBe(false);
+  });
+
+  it("refuses no action, an unknown one, no row and more than the limit", () => {
+    for (const what of ["", "status:", "status:archived", "owner:", "owner:x", `delete:${LEAD}`]) {
+      expect(parseBulkTaskForm(bulk([`${LEAD}|open|${LEAD}`], { do: what })).ok, what).toBe(false);
+    }
+    for (const rows of [[], [LEAD], [`${LEAD}|open`], manyRows("|open|")]) {
+      expect(parseBulkTaskForm(bulk(rows, { do: "status:completed" })).ok, rows[0]).toBe(false);
+    }
   });
 });
 
@@ -926,11 +1002,19 @@ describe("booking item action forms", () => {
     });
     expect(parseInternalLinkForm(form({ ...item, placement: BRANCH }))).toEqual({ ok: false });
   });
+  it("tells one price from another, and never shows a cost the reader may not see", () => {
+    const price = { selling_amount: 3900, cost_amount: 3000, currency_code: "EGP" };
+    expect(priceSeen(price)).toBe("3900.00/3000.00/EGP");
+    expect(priceSeen({ ...price, selling_amount: "3900.00" })).toBe(priceSeen(price));
+    for (const changed of [{ selling_amount: 3900.01 }, { cost_amount: 3000.01 }, { cost_amount: null }, { currency_code: "USD" }])
+      expect(priceSeen({ ...price, ...changed })).not.toBe(priceSeen(price));
+    expect(priceSeen({ ...price, cost_amount: null })).toBe("3900.00/-/EGP");
+  });
   it("reads finance requests, reviews and withdrawals", () => {
     expect(parseFinanceRequestForm(form(item))).toEqual({ ok: true, value: { ...item, reason: null } });
-    expect(parseFinanceReviewForm(form({ bookingId: KEY, approvalId: DEPARTMENT, decision: "approved" }))).toEqual({
+    expect(parseFinanceReviewForm(form({ bookingId: KEY, approvalId: DEPARTMENT, decision: "approved", seen: "3900.00/3000.00/EGP" }))).toEqual({
       ok: true,
-      value: { bookingId: KEY, approvalId: DEPARTMENT, decision: "approved", reason: null },
+      value: { bookingId: KEY, approvalId: DEPARTMENT, decision: "approved", reason: null, seen: "3900.00/3000.00/EGP" },
     });
     expect(parseFinanceReviewForm(form({ bookingId: KEY, approvalId: DEPARTMENT, decision: "pending" }))).toEqual({ ok: false });
     expect(parseFinanceWithdrawForm(form({ ...item, reason: "waived" }))).toEqual({ ok: true, value: { ...item, reason: "waived" } });
@@ -1114,58 +1198,93 @@ describe("parseRoleRevokeForm", () => {
   });
 });
 
-describe("parsePermissionsForm", () => {
-  const perms = (offered: string[], ticked: string[], userId = BRANCH) => {
-    const data = new FormData();
-    data.set("userId", userId);
-    for (const k of offered) data.append("offered", k);
-    for (const k of ticked) data.append("perm", k);
-    return data;
-  };
-  it("reads the offered and ticked keys and collapses repeats", () => {
-    expect(parsePermissionsForm(perms(["VIEW_LEADS", "EDIT_LEADS", "VIEW_LEADS"], ["EDIT_LEADS"]))).toEqual({ ok: true, value: { userId: BRANCH, offered: ["VIEW_LEADS", "EDIT_LEADS"], ticked: ["EDIT_LEADS"] } });
-    expect(parsePermissionsForm(perms(["VIEW_LEADS"], []))).toEqual({ ok: true, value: { userId: BRANCH, offered: ["VIEW_LEADS"], ticked: [] } });
+const changesOf = (changes: string[], fields: Record<string, string> = {}) => {
+  const data = form(fields);
+  for (const change of changes) data.append("change", change);
+  return data;
+};
+
+describe("parseFeatureChanges", () => {
+  it("sorts the changed ticks into on and off, each once", () => {
+    expect(parseFeatureChanges(changesOf(["CREATE_LEAD:on", "CREATE_TASK:off", "CREATE_LEAD:on"]))).toEqual({ ok: true, value: { on: ["CREATE_LEAD"], off: ["CREATE_TASK"] } });
   });
-  it("refuses a missing user, no offered key, a malformed key, a tick that was not offered and too many keys", () => {
-    expect(parsePermissionsForm(perms(["VIEW_LEADS"], [], ""))).toEqual({ ok: false });
-    expect(parsePermissionsForm(perms([], []))).toEqual({ ok: false });
-    expect(parsePermissionsForm(perms(["view_leads"], []))).toEqual({ ok: false });
-    expect(parsePermissionsForm(perms(["VIEW_LEADS"], ["MANAGE_PERMISSIONS"]))).toEqual({ ok: false });
-    expect(parsePermissionsForm(perms(Array.from({ length: PERMISSIONS_MAX + 1 }, (_, i) => `KEY_${i}`), []))).toEqual({ ok: false });
+
+  it("refuses nothing, too much, a malformed change and one feature asked for both ways", () => {
+    for (const bad of [[], ["CREATE_LEAD"], ["create_lead:on"], ["CREATE_LEAD:maybe"], ["CREATE_LEAD:on", "CREATE_LEAD:off"], Array.from({ length: 1001 }, (_, i) => `KEY_${i}:on`)])
+      expect(parseFeatureChanges(changesOf(bad)), bad.slice(0, 2).join()).toEqual({ ok: false });
   });
 });
 
-describe("planPermissionChanges", () => {
-  const s = (key: string, over: Partial<{ effective: boolean; fromRole: boolean }> = {}) => ({ key, effective: false, fromRole: false, ...over });
-  const all = new Set(["A_KEY", "B_KEY", "C_KEY", "D_KEY"]);
-  const keys = [...all];
-  it("grants a ticked key no role carries and denies an unticked key a role carries", () => {
-    expect(planPermissionChanges([s("A_KEY"), s("B_KEY", { effective: true, fromRole: true })], all, keys, ["A_KEY"], new Map(), new Map())).toEqual([
-      { op: "grant", key: "A_KEY", effect: "grant" },
-      { op: "grant", key: "B_KEY", effect: "deny" },
-    ]);
+describe("parseMemberFeatureChanges", () => {
+  it("gathers the changes per member", () => {
+    expect(parseMemberFeatureChanges(changesOf([`${BRANCH}:CREATE_LEAD:on`, `${DEPARTMENT}:CREATE_LEAD:off`, `${BRANCH}:CREATE_TASK:off`]))).toEqual({
+      ok: true,
+      value: [
+        { userId: BRANCH, on: ["CREATE_LEAD"], off: ["CREATE_TASK"] },
+        { userId: DEPARTMENT, on: [], off: ["CREATE_LEAD"] },
+      ],
+    });
   });
-  it("lifts a live deny instead of adding a grant when a role carries the key", () => {
-    expect(planPermissionChanges([s("A_KEY", { fromRole: true })], all, keys, ["A_KEY"], new Map(), new Map([["A_KEY", "d1"]]))).toEqual([{ op: "revoke", grantId: "d1" }]);
+
+  it("refuses the whole save when any part is wrong", () => {
+    for (const bad of [[], ["CREATE_LEAD:on"], ["x:CREATE_LEAD:on"], [`${BRANCH}:CREATE_LEAD:on`, `${BRANCH}:CREATE_LEAD:off`], [`${BRANCH}:CREATE_LEAD:on`, `${DEPARTMENT}:`]])
+      expect(parseMemberFeatureChanges(changesOf(bad)), bad.join()).toEqual({ ok: false });
   });
-  it("lifts a live deny and adds a grant when no role carries the key", () => {
-    expect(planPermissionChanges([s("A_KEY")], all, keys, ["A_KEY"], new Map(), new Map([["A_KEY", "d1"]]))).toEqual([
-      { op: "revoke", grantId: "d1" },
-      { op: "grant", key: "A_KEY", effect: "grant" },
-    ]);
+});
+
+describe("parseFeatureGroupForm", () => {
+  it("reads the name, the place and the features moved", () => {
+    expect(parseFeatureGroupForm(changesOf(["CREATE_LEAD:on", "CREATE_TASK:off"], { name: " Front desk ", sortOrder: "15" }))).toEqual({
+      ok: true,
+      value: { name: "Front desk", sortOrder: 15, on: ["CREATE_LEAD"], off: ["CREATE_TASK"] },
+    });
   });
-  it("ends a live grant, and also denies when a role still carries the key", () => {
-    const grants = new Map([["A_KEY", "g1"], ["B_KEY", "g2"]]);
-    expect(planPermissionChanges([s("A_KEY", { effective: true }), s("B_KEY", { effective: true, fromRole: true })], all, keys, [], grants, new Map())).toEqual([
-      { op: "revoke", grantId: "g1" },
-      { op: "revoke", grantId: "g2" },
-      { op: "grant", key: "B_KEY", effect: "deny" },
-    ]);
+
+  it("keeps a built-in group translated when its shown name is unchanged or cleared", () => {
+    for (const name of ["Bookings", ""])
+      expect(parseFeatureGroupForm(form({ name, shown: "Bookings", sortOrder: "1" }))).toEqual({ ok: true, value: { name: null, sortOrder: 1, on: [], off: [] } });
   });
-  it("writes nothing where the tick matches, for keys the caller may not change, or keys the page did not offer", () => {
-    expect(planPermissionChanges([s("A_KEY", { effective: true, fromRole: true }), s("C_KEY")], all, keys, ["A_KEY"], new Map(), new Map())).toEqual([]);
-    expect(planPermissionChanges([s("D_KEY")], new Set(["A_KEY"]), keys, ["D_KEY"], new Map(), new Map())).toEqual([]);
-    expect(planPermissionChanges([s("D_KEY")], all, ["A_KEY"], ["D_KEY"], new Map(), new Map())).toEqual([]);
+
+  it("refuses a custom group without a name, a long name, a place out of range and a malformed change", () => {
+    for (const bad of [{ name: "", sortOrder: "1" }, { name: "x".repeat(61), sortOrder: "1" }, { name: "A", sortOrder: "1001" }, { name: "A", sortOrder: "-1" }])
+      expect(parseFeatureGroupForm(form(bad))).toEqual({ ok: false });
+    expect(parseFeatureGroupForm(changesOf(["nope"], { name: "A", sortOrder: "1" }))).toEqual({ ok: false });
+  });
+});
+
+describe("parseListValueForm", () => {
+  const choice = (over: Record<string, string> = {}) =>
+    form({ list: "lead_source", code: "walk_in", name: "Walk-in", shown: "Walk-in", label: "Walk in", original: "Walk in", sortOrder: "3", isActive: "on", ...over });
+  const saved = (over: Record<string, string> = {}) => parseListValueForm(choice(over));
+
+  it("reads a renamed choice, its place and whether it is offered", () => {
+    expect(saved({ name: " Came to the office ", sortOrder: "7" })).toEqual({ ok: true, value: { list: "lead_source", code: "walk_in", label: "Came to the office", sortOrder: 7, isActive: true } });
+    expect(parseListValueForm(form({ list: "lead_source", code: "walk_in", name: "Other", shown: "Walk-in", label: "Walk in", original: "Walk in", sortOrder: "3" }))).toMatchObject({ ok: true, value: { isActive: false } });
+  });
+
+  it("keeps the stored name when the shown translation is unchanged, so moving a choice never renames it", () => {
+    expect(saved({ name: "زيارة", shown: "زيارة", sortOrder: "9" })).toMatchObject({ ok: true, value: { label: "Walk in", sortOrder: 9 } });
+  });
+
+  it("returns to the built-in name when the name is cleared, and refuses that for the company's own choice", () => {
+    expect(saved({ name: "", label: "Came to the office", shown: "Came to the office" })).toMatchObject({ ok: true, value: { label: "Walk in" } });
+    expect(saved({ name: "", original: "" })).toEqual({ ok: false });
+  });
+
+  it("reads a new choice without a code", () => {
+    expect(parseListValueForm(form({ list: "record_tag", name: "VIP family", sortOrder: "", isActive: "on" }))).toEqual({ ok: true, value: { list: "record_tag", code: null, label: "VIP family", sortOrder: 0, isActive: true } });
+  });
+
+  it("refuses a list the company does not own, a malformed code, a long name and a place out of range", () => {
+    for (const over of <Record<string, string>[]>[{ list: "" }, { list: "approval_status_code" }, { list: "toString" }, { code: "a;drop" }, { name: "x".repeat(81) }, { sortOrder: "-1" }, { sortOrder: "10001" }, { sortOrder: "1.5" }])
+      expect(saved(over), JSON.stringify(over)).toEqual({ ok: false });
+  });
+});
+
+describe("parseGroupCode", () => {
+  it("reads a code and nothing else", () => {
+    expect(parseGroupCode(form({ code: "custom_1f" }))).toBe("custom_1f");
+    for (const code of ["", "1a", "a b", "a;drop", "x".repeat(61)]) expect(parseGroupCode(form({ code }))).toBeNull();
   });
 });
 
@@ -1434,6 +1553,11 @@ describe("settings and segments", () => {
   it.each([{ logo: "tenant/logo.png" }, { licenceNumber: "x".repeat(101) }, { expiryDays: "" }, { expiryDays: "0" }, { expiryDays: "366" }, { expiryDays: "1.5" }, { expiryDays: "1 2 3 4 5 6" }, { paymentDays: "91" }, { paymentDays: "" }, { quotationDays: "31" }])("refuses company settings with %j", (over) =>
     expect(parseCompanySettingsForm(form({ ...company, ...over }))).toEqual({ ok: false }),
   );
+
+  it.each([["", null], [" ", null], ["0", 0], ["12.5", 12.5], ["100", 100], ["100.00", 100]])("reads the lowest markup %j", (markup, value) =>
+    expect(parseMinimumMarkup(form({ markup }))).toEqual({ ok: true, value }),
+  );
+  it.each(["-1", "100.01", "101", "1.234", "1e2", "NaN", "ten"])("refuses the lowest markup %j", (markup) => expect(parseMinimumMarkup(form({ markup }))).toEqual({ ok: false }));
 
   const rules = { name: " Lapsed Umrah ", lastTripMin: "180", lastTripMax: "", country: "SA", minSpend: "" };
   it("reads a segment's rules, and one with no rule", () => {

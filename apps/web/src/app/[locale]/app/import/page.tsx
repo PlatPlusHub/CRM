@@ -8,6 +8,7 @@ import { ImportForm } from "@/components/crm/import-form";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getCustomerFormOptions, getLeadFormOptions, getSupplierOptions } from "@/lib/crm";
 import { CSV_MAX_ROWS, IMPORT_COLUMNS, type ImportEntity, csvTemplate, importEntity } from "@/lib/csv";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -43,7 +44,7 @@ async function Import({ params, searchParams }: { params: Promise<{ locale: stri
     getLeadFormOptions(),
     getSupplierOptions(),
     getTranslations({ locale, namespace: "Import" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getTranslations({ locale, namespace: "Suppliers" }),
   ]);
   const allowed = ENTITIES.filter((e) => (e === "customers" ? keys.has("CREATE_CUSTOMER") : e === "leads" ? lead.mayCreate : supplier.mayCreate));

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import type { Request } from "@playwright/test";
 import { expect, type Page, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
@@ -222,6 +224,31 @@ test("a service waiting for finance says so and cannot start", async ({ page, re
   await cancel(db, id);
 });
 
+test("a service under way that comes to need finance approval cannot be completed", async ({ page, request }) => {
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const id = await newBooking(db, await newCustomer(db, unique("Hany Adel")), "Hotel night");
+  const made = await db.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: "hotel", p_currency_code: "EGP", p_cost_amount: 100, p_selling_amount: 150 });
+  expect(made.status()).toBe(200);
+  const item: string = await made.json();
+  for (const to of ["pending", "confirmed", "in_progress"]) expect((await db.rpc("advance_booking_item", { p_booking_item_id: item, p_to_status: to })).status()).toBe(200);
+  await page.goto(`/en/app/bookings/${id}`);
+  const line = page.getByTestId("booking-item");
+  await expect(itemMove(page, "completed")).toBeVisible();
+
+  // The page offered the move before approval was asked of this service: the database refuses, and the form says why.
+  sql(`update public.booking_items set finance_approval_required = true where id = '${item}'`);
+  await itemMove(page, "completed").click();
+  await expect(line.locator("[data-error]")).toHaveText(en.Crm.write.error.needsApproval);
+  expect(itemStatus(item)).toBe("in_progress");
+
+  await page.reload();
+  await expect(line.getByText(B.financeBlocked)).toBeVisible();
+  await expect(itemMove(page, "completed")).toHaveCount(0);
+  await expect(itemMove(page, "cancelled")).toBeVisible();
+  await cancel(db, id);
+});
+
 test("another company sees, books and moves none of a company's bookings", async ({ page, browser, request }) => {
   await as(page, "seller");
   const db = api(request, await tokenOf(page.context()));
@@ -377,5 +404,92 @@ test("a seller records a hotel stay on a hotel service, a wrong stay writes noth
   await expect(line.getByText(D.none)).toBeVisible();
   expect(stays(true)).toBe(0);
   expect(stays(false)).toBe(1);
+  await cancel(db, id);
+});
+
+// The picture is nobody's document: a drawn page with invented details (e2e/specimen-passport.txt, a JPEG kept as
+// base64 text).
+test("a passport picture or its two lines fill the traveller form on this device, and a doubtful one fills nothing", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const id = await newBooking(db, await newCustomer(db, unique("Nour Amin")), "Sharm trip");
+  const made = await db.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: "hotel", p_currency_code: "EGP", p_cost_amount: 100, p_selling_amount: 150, p_finance_approval_required: false });
+  expect(made.status()).toBe(200);
+  const item = itemOf(id);
+  const R = B.passportReader;
+
+  await page.goto(`/en/app/bookings/${id}`);
+  const line = page.getByTestId("booking-item");
+  await line.locator("summary", { hasText: B.addTraveller }).click();
+  const form = line.getByRole("form", { name: B.addTraveller });
+  await form.locator("summary", { hasText: R.title }).click();
+  const input = (name: string) => form.locator(`[id="${item}-${name}"]`);
+  const status = form.getByTestId("passport-status");
+  const holds = async (values: Record<string, string>) => {
+    for (const [name, value] of Object.entries(values)) await expect(input(name), name).toHaveValue(value);
+  };
+  const lines = (number: string) => `P<EGYSPECIMEN<<NOUR<AMIN<<<<<<<<<<<<<<<<<<<<\n${number}9EGY9002144F3511303<<<<<<<<<<<<<<<2`;
+
+  // A wrong sign in the number and in the birth date: the check digits refuse the line, and what was typed by hand stays.
+  await input("firstName").fill("Typed by hand");
+  await input("passport-lines").fill(lines("A41937266").replace("9002144", "9002145"));
+  await form.getByRole("button", { name: R.useLines }).click();
+  await expect(status).toHaveText(R.failed);
+  await holds({ firstName: "Typed by hand", familyName: "", birthDate: "", passportNumber: "", passportExpiry: "" });
+
+  // A file that is no picture is refused the same way.
+  await input("passport-picture").setInputFiles({ name: "page.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a picture") });
+  await expect(status).toHaveText(R.failed);
+  await holds({ firstName: "Typed by hand", passportNumber: "" });
+
+  // The right two lines fill every field.
+  const passportExpiry = new Date("30 Nov 2035 UTC").toISOString().slice(0, 10);
+  const details = { firstName: "NOUR AMIN", familyName: "SPECIMEN", birthDate: "1990-02-14", nationality: "EG", passportNumber: "A41937265", passportExpiry };
+  await input("passport-lines").fill(lines("A41937265"));
+  await form.getByRole("button", { name: R.useLines }).click();
+  await expect(status).toHaveText(R.read);
+  await holds(details);
+  await expectAccessible(page);
+
+  // So does the picture, and nothing leaves this device while it is read: only the reader's own files are fetched.
+  for (const name of ["firstName", "familyName", "birthDate", "passportNumber", "passportExpiry"]) await input(name).fill("");
+  const asked: string[] = [];
+  const note = (sent: Request) => void asked.push(`${sent.method()} ${new URL(sent.url()).origin}${sent.postData() ? " with a body" : ""}`);
+  page.on("request", note);
+  await input("passport-picture").setInputFiles({
+    name: "passport.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(readFileSync("e2e/specimen-passport.txt", "utf8"), "base64"),
+  });
+  await expect(status).toHaveText(R.read, { timeout: 60_000 });
+  page.off("request", note);
+  await holds(details);
+  const own = new URL(page.url()).origin;
+  expect(asked.filter((sent) => sent !== `GET ${own}` && sent !== "GET null")).toEqual([]);
+
+  // Compared and saved by the person: the traveller is stored with these details, and the next form starts empty.
+  await form.getByRole("button", { name: B.addTraveller }).click();
+  await expect(line.getByTestId("traveller")).toHaveCount(1);
+  await expect(form).toBeHidden();
+  await line.locator("summary", { hasText: B.addTraveller }).click();
+  await holds({ firstName: "", familyName: "", birthDate: "", passportNumber: "", passportExpiry: "", "passport-lines": "" });
+  await expect(status).toBeEmpty();
+  const stored = "p.first_name, p.family_name, p.date_of_birth, p.nationality_code, p.passport_number, p.passport_expiry_date";
+  expect(sql(`select concat_ws('|', ${stored}) from public.passengers p join public.booking_item_passengers i on i.passenger_id = p.id where i.booking_item_id = '${item}'`)).toBe(
+    ["NOUR AMIN", "SPECIMEN", "1990-02-14", "EG", "A41937265", passportExpiry].join("|"),
+  );
+
+  // In Arabic the panel reads right to left, its two lines stay left to right, and nothing runs off the screen.
+  await page.goto(`/ar/app/bookings/${id}`);
+  await line.locator("summary", { hasText: ar.Bookings.addTraveller }).click();
+  const arabic = line.getByRole("form", { name: ar.Bookings.addTraveller });
+  const panel = arabic.locator("details", { hasText: ar.Bookings.passportReader.title });
+  if (!(await panel.evaluate((box: HTMLDetailsElement) => box.open))) await panel.locator("summary").click();
+  await expect(arabic.locator(`[id="${item}-passport-lines"]`)).toHaveAttribute("dir", "ltr");
+  await expect(arabic.getByRole("button", { name: ar.Bookings.passportReader.useLines })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectAccessible(page);
   await cancel(db, id);
 });

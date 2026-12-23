@@ -8,6 +8,7 @@ import { FilterLinks } from "@/components/crm/filter-links";
 import { Pagination } from "@/components/crm/pagination";
 import { NotificationRead } from "@/components/crm/write-forms";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { countMyUnreadNotifications, listMyNotifications } from "@/lib/crm";
 import { notificationView, pageNumber } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -47,7 +48,7 @@ async function Inbox({ locale, searchParams }: { locale: string; searchParams: P
     listMyNotifications({ page, unread }),
     countMyUnreadNotifications(),
     getTranslations({ locale, namespace: "Notifications" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/notifications";

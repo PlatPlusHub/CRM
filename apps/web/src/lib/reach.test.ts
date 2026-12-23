@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Manager, managesMember, managesRole, managesUnit, type Position, reaches, type RoleGrant, type Unit } from "./reach";
+import { coversKey, type Manager, managesMember, managesRole, managesUnit, type Position, reaches, type RoleGrant, type Unit } from "./reach";
 
 const whole: Unit = { scope: "tenant", branchId: null, departmentId: null };
 const branch = (branchId: string): Unit => ({ scope: "branch", branchId, departmentId: null });
@@ -52,6 +52,22 @@ describe("managesUnit", () => {
     expect(managesUnit(salesManager, branch("cairo"))).toBe(false);
     expect(managesUnit(who("b", holds("branch_manager", whole)), whole)).toBe(true);
     expect(managesUnit(who("e", holds("employee", branch("cairo"))), branch("cairo"))).toBe(false);
+  });
+});
+
+describe("coversKey", () => {
+  const carried = new Set(["CREATE_LEAD", "VIEW_ALL_BRANCHES", "VIEW_BRANCH_DATA", "VIEW_DEPARTMENT_RECORDS", "ISSUE_BOOKING"]);
+  it("is a key one holds, or one that a wider key includes", () => {
+    const keys = new Set(["CREATE_LEAD", "VIEW_BRANCH_DATA"]);
+    expect(coversKey(cairoManager, keys, carried, "CREATE_LEAD")).toBe(true);
+    expect(coversKey(cairoManager, keys, carried, "VIEW_DEPARTMENT_RECORDS")).toBe(true);
+    expect(coversKey(cairoManager, keys, carried, "VIEW_ALL_BRANCHES")).toBe(false);
+    expect(coversKey(owner, new Set(["VIEW_ALL_BRANCHES"]), carried, "ISSUE_BOOKING")).toBe(false);
+  });
+  it("leaves a key no role carries to whoever runs the whole company", () => {
+    expect(coversKey(owner, new Set(), carried, "ACCESS_API_FULL")).toBe(true);
+    expect(coversKey(ceo, new Set(), carried, "ACCESS_API_FULL")).toBe(true);
+    expect(coversKey(cairoManager, new Set(), carried, "ACCESS_API_FULL")).toBe(false);
   });
 });
 

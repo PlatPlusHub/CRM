@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Surface } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { countryName } from "@/lib/countries";
 import { type BookingRow, getBookingOptions, listBookings } from "@/lib/crm";
 import { BookingStatusBadge, Detail, Empty, type Formatter, type Labels, Section } from "./display";
@@ -99,7 +100,7 @@ export async function RecordBookings({
     listBookings({ status: null, page: 1, ...filter }),
     getBookingOptions(locale),
     getTranslations({ locale, namespace: "Bookings" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
   ]);
   const book =
     options.mayCreate && newQuery ? (

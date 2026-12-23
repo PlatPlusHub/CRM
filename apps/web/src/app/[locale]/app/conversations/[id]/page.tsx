@@ -8,6 +8,7 @@ import { ConversationMoves, MessageComposer } from "@/components/crm/desk-forms"
 import { codeLabel, DeskStatusBadge, Empty, Facts, Section, When } from "@/components/crm/display";
 import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getConversation, getDeskOptions } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -30,7 +31,7 @@ async function Conversation({ params }: { params: Promise<{ locale: string; id: 
     getConversation(id),
     getDeskOptions(),
     getTranslations({ locale, namespace: "Conversations" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

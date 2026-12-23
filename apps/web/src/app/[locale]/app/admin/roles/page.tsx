@@ -58,9 +58,9 @@ async function Roles({ params }: { params: Promise<{ locale: string }> }) {
                           {r.permissions
                             .filter((p) => p.group === g)
                             .map((p) => (
-                              <code key={p.key} dir="ltr" className="rounded border bg-muted/40 px-1.5 py-0.5">
-                                {p.key}
-                              </code>
+                              <span key={p.key} data-permission={p.key} className="rounded border bg-muted/40 px-1.5 py-0.5">
+                                {codeLabel(m, "Permissions", p.key)}
+                              </span>
                             ))}
                         </dd>
                       </div>

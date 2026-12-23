@@ -1,6 +1,6 @@
 import { Inbox, PhoneIncoming, Plus, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
 import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader } from "@/components/app/page";
@@ -8,14 +8,15 @@ import { Busy } from "@/components/crm/busy";
 import { codeLabel, Empty } from "@/components/crm/display";
 import { FilterLinks } from "@/components/crm/filter-links";
 import { LeadList } from "@/components/crm/lead-list";
-import { DistributeForm } from "@/components/crm/write-forms";
+import { BulkAssignForm, DistributeForm } from "@/components/crm/write-forms";
 import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
-import { listLeads } from "@/lib/crm";
-import { CLOSED_STATUSES, OPEN_STATUSES, pageNumber, PRIORITIES, priorityFilter, searchTerm, sortOf, sortQuery, statusView } from "@/lib/crm-params";
+import { getLabels } from "@/lib/company-names";
+import { getLeadAssignees, listLeads } from "@/lib/crm";
+import { CLOSED_STATUSES, isFinished, OPEN_STATUSES, pageNumber, PRIORITIES, priorityFilter, searchTerm, sortOf, sortQuery, statusView } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
 export default function LeadsPage({ params, searchParams }: PageProps<"/[locale]/app/leads">) {
@@ -74,7 +75,7 @@ async function Leads({ locale, searchParams }: { locale: string; searchParams: P
   const [{ rows, total }, keys, t, format] = await Promise.all([
     listLeads({ status, priority, page, q, sort, branch }),
     getPermissionKeys(),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/leads";
@@ -87,6 +88,11 @@ async function Leads({ locale, searchParams }: { locale: string; searchParams: P
   const filters = { status: statusQuery, priority: priority ?? undefined };
   // Round-robin offers only what assign_lead_round_robin takes: a new lead nobody holds yet, to an ASSIGN_LEAD holder.
   const waiting = keys.has("ASSIGN_LEAD") ? rows.filter((r) => r.lead_status_code === "new" && !r.assigned_user_id).map((r) => ({ id: r.id, title: r.title })) : [];
+  // The bulk form (28) offers what the lead's own page would: a new lead to assign, or one still open to hand on.
+  const mayAssign = keys.has("ASSIGN_LEAD");
+  const mayReassign = keys.has("REASSIGN_LEAD");
+  const movable = rows.filter((r) => (r.assigned_user_id ? mayReassign && !isFinished(r.lead_status_code) : mayAssign && r.lead_status_code === "new"));
+  const assignees = mayAssign || mayReassign ? await getLeadAssignees() : [];
   return (
     <>
       <SearchForm
@@ -139,6 +145,7 @@ async function Leads({ locale, searchParams }: { locale: string; searchParams: P
         <SortLinks t={t} list="leads" pathname={pathname} sort={sort} query={{ ...filters, q: rest.q }} />
       </nav>
       {waiting.length ? <DistributeForm key={waiting.map((w) => w.id).join()} leads={waiting} /> : null}
+      {mayAssign || mayReassign ? <BulkAssignForm leads={movable.map((r) => ({ id: r.id, title: r.title, handler: r.assigned_user_id }))} assignees={assignees} /> : null}
       {rows.length === 0 ? (
         <Empty icon={Inbox}>{q ? t("noMatch", { q }) : t("noLeads")}</Empty>
       ) : (

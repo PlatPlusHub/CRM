@@ -5,6 +5,7 @@ import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { SupplierPaymentForm } from "@/components/crm/finance-forms";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getSupplierChoices } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -23,7 +24,7 @@ async function NewSupplierPayment({ params }: { params: Promise<{ locale: string
   const { locale } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [options, t, crm] = await Promise.all([getFinanceOptions(), getTranslations({ locale, namespace: "SupplierPayments" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, t, crm] = await Promise.all([getFinanceOptions(), getTranslations({ locale, namespace: "SupplierPayments" }), getLabels(locale)]);
   const header = (
     <PageHeader title={t("new")}>
       <BackLink href="/app/supplier-payments">{t("title")}</BackLink>

@@ -8,6 +8,7 @@ import { Busy } from "@/components/crm/busy";
 import { codeLabel, Detail, Empty, Ltr } from "@/components/crm/display";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getAdminOptions, listBranches } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -35,7 +36,7 @@ async function Branches({ params }: { params: Promise<{ locale: string }> }) {
     listBranches(),
     getAdminOptions(),
     getTranslations({ locale, namespace: "Admin" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
   ]);
   // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.
   const since = new Date().toISOString();

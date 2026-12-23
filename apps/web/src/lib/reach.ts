@@ -50,8 +50,17 @@ const WIDER: Record<string, string[]> = {
   VIEW_DEPARTMENT_QUEUE: ["VIEW_ALL_BRANCHES", "VIEW_BRANCH_DATA"],
 };
 
+const includesKey = (keys: ReadonlySet<string>, key: string) => keys.has(key) || (WIDER[key] ?? []).some((wider) => keys.has(wider));
+
+/**
+ * Whether the manager may give someone a key (app.caller_covers_key): one they hold, one a wider key of theirs includes,
+ * or, for whoever runs the whole company, one that no role carries and so nobody could hold first.
+ */
+export const coversKey = (manager: Manager, keys: ReadonlySet<string>, carried: ReadonlySet<string>, key: string) =>
+  includesKey(keys, key) || (!carried.has(key) && topRank(manager.grants) >= 4);
+
 /** Whether the manager may grant or end a role: one below theirs, with no permission they do not hold themselves. */
 export function managesRole(manager: Manager, keys: ReadonlySet<string>, role: { code: string; keys: string[] }) {
   if (!isOwner(manager) && (role.code === "owner" || role.code === "system_administrator" || rankOf(role.code) >= topRank(manager.grants))) return false;
-  return role.keys.every((key) => keys.has(key) || (WIDER[key] ?? []).some((wider) => keys.has(wider)));
+  return role.keys.every((key) => includesKey(keys, key));
 }

@@ -17,7 +17,9 @@ export default defineConfig({
   // Three workers, not the default half of the cores: in the FE-6 S5 gate four workers beside the stack left the 16 GB
   // host with its commit near the limit, the whole stack (Kong, auth, PostgREST, pg_cron) went silent for 10-11 s three
   // times, and every test then in flight failed on the app's 10 s call timeout. A starved run proves nothing about the app.
-  workers: 3,
+  // Two on that host since the suite passed 300 tests: with three it held all eight cores at 95 to 100 % for the whole
+  // half hour, and the stack's machine stood still for 22 s. The hosted runner has only this job to do and keeps three.
+  workers: process.env.CI ? 3 : 2,
   use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
   projects: [
     { name: "mobile-390", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } } },

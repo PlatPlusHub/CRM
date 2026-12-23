@@ -10,6 +10,7 @@ import { TodayBlock } from "@/components/app/today-block";
 import { Busy } from "@/components/crm/busy";
 import { ClaimForm } from "@/components/crm/write-forms";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { getBookingCharts, getWorkspaceKpis } from "@/lib/crm";
 import { getMemberships, getModules, getStaff, type Module, requireStaff } from "@/lib/dal";
 
@@ -40,7 +41,7 @@ async function Workspace({ locale }: { locale: string }) {
     getTranslations({ locale, namespace: "App" }),
     getTranslations({ locale, namespace: "Kpi" }),
     getTranslations({ locale, namespace: "Charts" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   // The figures read leads and sales, so only a staff member with the CRM module asks for them; the booking charts read

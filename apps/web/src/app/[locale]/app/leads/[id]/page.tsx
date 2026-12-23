@@ -12,6 +12,7 @@ import { Timeline } from "@/components/crm/timeline";
 import { AssignForm, CloseForm, ConversionForm, ConvertForm, InteractionForm, MoveForm, Tags } from "@/components/crm/write-forms";
 import { WhatsApp } from "@/components/crm/whatsapp";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getInteractionTypes, getLead, getLeadAssignments, getLeadControls, getMarketingOptions, getTenantCurrency, listConversions } from "@/lib/crm";
 import { isFinished, LEAD_MOVES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -42,7 +43,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
     getTenantCurrency(),
     getInteractionTypes(),
     getMarketingOptions(),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

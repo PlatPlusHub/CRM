@@ -7,8 +7,8 @@ import type { Labels } from "./display";
 type Query = Record<string, string | undefined>;
 
 /** Previous and next as plain links that keep the current filters, so every page of a list is a shareable URL. */
-export function Pagination({ t, pathname, query, page, total }: { t: Labels; pathname: string; query: Query; page: number; total: number }) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+export function Pagination({ t, pathname, query, page, total, size = PAGE_SIZE }: { t: Labels; pathname: string; query: Query; page: number; total: number; size?: number }) {
+  const pages = Math.max(1, Math.ceil(total / size));
   if (pages <= 1 && page <= 1) return null;
   const at = (n: number) => ({ pathname, query: compactQuery({ ...query, page: n > 1 ? String(n) : undefined }) });
   return (

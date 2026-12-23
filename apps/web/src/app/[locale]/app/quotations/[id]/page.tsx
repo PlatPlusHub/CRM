@@ -6,11 +6,13 @@ import { BackLink, Page, PageHeader, Surface } from "@/components/app/page";
 import { PrintButton } from "@/components/app/print-button";
 import { RecordBookings } from "@/components/crm/booking-list";
 import { Busy } from "@/components/crm/busy";
+import { CreditWarning } from "@/components/crm/credit-warning";
 import { codeLabel, Facts, money, QuotationStatusBadge, Section, When } from "@/components/crm/display";
 import { Letterhead, TotalInWords } from "@/components/crm/letterhead";
 import { QuotationItemForm, QuotationMoves, QuotationRenewal } from "@/components/crm/write-forms";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getQuotation, getQuotationOptions, listPriceCaps } from "@/lib/crm";
 import { zonedDay } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -35,7 +37,7 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
     getQuotationOptions(),
     listPriceCaps(),
     getTranslations({ locale, namespace: "Quotations" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();
@@ -61,6 +63,7 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
       >
         <BackLink href="/app/quotations">{q("title")}</BackLink>
       </PageHeader>
+      {quotation.customer && ["draft", "sent"].includes(quotation.quotation_status_code) ? <CreditWarning customerId={quotation.customer.id} locale={locale} /> : null}
 
       <QuotationMoves key={quotation.quotation_status_code} quotationId={quotation.id} from={quotation.quotation_status_code} keys={[...options.keys]} hasItems={items.length > 0} />
       {quotation.quotation_status_code === "sent" && options.keys.has("SEND_QUOTATION") ? <QuotationRenewal key={quotation.valid_until} quotationId={quotation.id} /> : null}

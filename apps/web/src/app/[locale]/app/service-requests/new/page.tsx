@@ -6,6 +6,7 @@ import { Busy } from "@/components/crm/busy";
 import { CustomerPicker } from "@/components/crm/customer-picker";
 import { CaseForm } from "@/components/crm/desk-forms";
 import { Empty } from "@/components/crm/display";
+import { getLabels } from "@/lib/company-names";
 import { getCaseParties, getDeskOptions } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -33,7 +34,7 @@ async function NewServiceRequest({ params, searchParams }: { params: Promise<{ l
   await requireStaff(locale);
   const query = await searchParams;
   const customerId = one(query.customer);
-  const [options, t, crm] = await Promise.all([getDeskOptions(), getTranslations({ locale, namespace: "ServiceRequests" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, t, crm] = await Promise.all([getDeskOptions(), getTranslations({ locale, namespace: "ServiceRequests" }), getLabels(locale)]);
   const header = (
     <PageHeader title={t("new")}>
       <BackLink href="/app/service-requests">{t("title")}</BackLink>

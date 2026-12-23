@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { useLabels } from "@/components/crm/labels";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   advanceComplaint,
@@ -219,7 +220,7 @@ export function ConversationMoves({ id, from, keys }: { id: string; from: string
  */
 export function MessageComposer({ conversationId, since, closed, maySend }: { conversationId: string; since: string; closed: boolean; maySend: boolean }) {
   const t = useTranslations("Conversations");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(sendMessage, undefined);

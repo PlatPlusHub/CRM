@@ -129,6 +129,23 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
   await expect(balance.getByTestId("balance")).toContainText("600.00");
   await expectAccessible(page);
 
+  // 600 owed against a limit of 500 is said where more would be sold, to people who read the figures, and never on paper.
+  const limit = (amount: number) =>
+    sql(`update public.customers set credit_limit_amount = ${amount}, credit_limit_currency_code = 'EGP' where id = '${customerId}' returning 1`);
+  const warning = page.getByTestId("credit-warning");
+  limit(500);
+  await page.goto(`/en/app/bookings/${bookingId}`);
+  await expect(warning).toContainText("600.00");
+  await expect(warning).toContainText("500.00");
+  await expectAccessible(page);
+  await page.emulateMedia({ media: "print" });
+  await expect(warning).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  limit(5000);
+  await page.goto(`/en/app/bookings/${bookingId}`);
+  await expect(page.getByRole("heading", { level: 1, name: reference })).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
   // A second draft, voided: the reason is required and kept.
   await page.goto(`/en/app/invoices/new?customer=${customerId}`);
   await page.locator("#totalAmount").fill("250");

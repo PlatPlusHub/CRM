@@ -8,6 +8,7 @@ import { codeLabel, Facts, Section, When } from "@/components/crm/display";
 import { attachedTo, fileSize } from "@/components/crm/document-parts";
 import { ArchiveDocumentForm, DocumentHoldForm, DocumentVersionForm } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
+import { getLabels } from "@/lib/company-names";
 import { getDocument } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -34,7 +35,7 @@ async function DocumentRecord({ params }: { params: Promise<{ locale: string; id
   const [data, d, crm, format] = await Promise.all([
     getDocument(id),
     getTranslations({ locale, namespace: "Documents" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

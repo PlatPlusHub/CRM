@@ -8,6 +8,7 @@ import { Empty } from "@/components/crm/display";
 import { LeadForm } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getCustomerSummary, getLeadFormOptions } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -39,7 +40,7 @@ async function NewLead({ params, searchParams }: { params: Promise<{ locale: str
   const [options, customer, t, m] = await Promise.all([
     getLeadFormOptions(),
     customerId && customerId !== "none" ? getCustomerSummary(customerId) : null,
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getTranslations({ locale, namespace: "Marketing" }),
   ]);
   // After the dynamic reads above, so every render (and every return after a success) is a new request key.

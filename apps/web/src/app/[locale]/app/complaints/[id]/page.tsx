@@ -8,6 +8,7 @@ import { ComplaintMoves } from "@/components/crm/desk-forms";
 import { codeLabel, DeskStatusBadge, Facts, Section, SeverityBadge, When } from "@/components/crm/display";
 import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getComplaint, getDeskOptions } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -30,7 +31,7 @@ async function Complaint({ params }: { params: Promise<{ locale: string; id: str
     getComplaint(id),
     getDeskOptions(),
     getTranslations({ locale, namespace: "Complaints" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

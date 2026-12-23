@@ -7,6 +7,7 @@ import { codeLabel, Empty, money } from "@/components/crm/display";
 import { NUMBER } from "@/components/crm/profit";
 import { SalesPeriod } from "@/components/crm/sales-period";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getLabels } from "@/lib/company-names";
 import { getLeadConversion } from "@/lib/crm";
 import { salesPeriod } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -34,7 +35,7 @@ async function Conversion({ locale, searchParams }: { locale: string; searchPara
   await requireStaff(locale);
   const [t, crm, format, keys, query] = await Promise.all([
     getTranslations({ locale, namespace: "Conversion" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
     getPermissionKeys(),
     searchParams,

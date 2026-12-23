@@ -26,6 +26,7 @@ import {
   zonedLocalToIso,
 } from "./crm-params";
 import { MAX_INSTALMENTS } from "./instalments";
+import { type CompanyList, isCompanyList } from "./labels";
 import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-details";
 
 /**
@@ -33,11 +34,11 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
  * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
  * currency is not set, or anything else.
  */
-export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "failed";
+export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "needsApproval" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
-type Parsed<T> = { ok: true; value: T } | { ok: false };
+export type Parsed<T> = { ok: true; value: T } | { ok: false };
 
 /** A catalog code, as the catalog_values CHECK allows it (digits too: net_7, net_30). */
 const CODE = /^[a-z0-9_]{1,40}$/;
@@ -178,8 +179,32 @@ export function parseAssignForm(fields: Fields): Parsed<AssignInput> {
   return { ok: true, value: { leadId, current, assigneeId, reason: why.value } };
 }
 
-/** The most leads one distribution sends: one page of the inbox. */
-export const DISTRIBUTE_MAX = 25;
+/** The most records one send touches: one page of the inbox. */
+export const BATCH_MAX = 25;
+
+/** The ticked rows (`row`) of a bulk form, each `id|what the page showed of it`; null when none, too many or malformed. */
+function tickedRows(fields: ListFields, size: number) {
+  const rows = new Map<string, string[]>();
+  for (const value of fields.getAll("row")) {
+    const parts = typeof value === "string" ? value.trim().toLowerCase().split("|") : [];
+    if (parts.length !== size || !isUuid(parts[0])) return null;
+    rows.set(parts[0], parts);
+  }
+  return rows.size > 0 && rows.size <= BATCH_MAX ? [...rows.values()] : null;
+}
+
+/**
+ * Several leads handed to one person. Each ticked row is `lead|handler the page showed` (empty when none), so every lead
+ * keeps parseAssignForm's rule: taking one from its handler needs a reason.
+ */
+export function parseBulkAssignForm(fields: Fields & ListFields): Parsed<AssignInput[]> {
+  const rows = tickedRows(fields, 2);
+  const assigneeId = uuid(fields, "assignee");
+  const why = reason(fields);
+  if (!rows || !assigneeId || !why.ok) return { ok: false };
+  if (rows.some(([, current]) => current && (!isUuid(current) || !why.value))) return { ok: false };
+  return { ok: true, value: rows.map(([leadId, current]) => ({ leadId, current: current || null, assigneeId, reason: why.value })) };
+}
 
 /**
  * A round-robin distribution (assign_lead_round_robin, once per lead): the new, unassigned leads the inbox showed. Every
@@ -188,7 +213,7 @@ export const DISTRIBUTE_MAX = 25;
 export function parseDistributeForm(fields: ListFields): Parsed<string[]> {
   const values = fields.getAll("leadId").map((v) => (typeof v === "string" ? v.trim().toLowerCase() : ""));
   const ids = [...new Set(values)];
-  if (ids.length === 0 || ids.length > DISTRIBUTE_MAX || !ids.every(isUuid)) return { ok: false };
+  if (ids.length === 0 || ids.length > BATCH_MAX || !ids.every(isUuid)) return { ok: false };
   return { ok: true, value: ids };
 }
 
@@ -382,6 +407,26 @@ export function parseTaskAssignForm(fields: Fields): Parsed<TaskAssignInput> {
   const why = reason(fields);
   if (!taskId || !current || !ownerId || !why.ok) return { ok: false };
   return { ok: true, value: { taskId, current, ownerId, reason: why.value, back: backPath(fields) } };
+}
+
+/**
+ * Several tasks completed, cancelled or handed over at once. Each ticked row is `task|status|owner` as the page showed
+ * them; `do` is `status:<code>` or `owner:<person>`. Every task keeps the rules its own form has.
+ */
+export type BulkTaskInput = Omit<TaskMoveInput, "back"> | Omit<TaskAssignInput, "back">;
+
+export function parseBulkTaskForm(fields: Fields & ListFields): Parsed<BulkTaskInput[]> {
+  const rows = tickedRows(fields, 3);
+  const [what, target = ""] = text(fields, "do").split(":");
+  const why = reason(fields);
+  if (!rows || !why.ok) return { ok: false };
+  if (what === "status" && rows.every(([, from]) => Object.hasOwn(TASK_MOVES, from) && TASK_MOVES[from].includes(target))) {
+    return { ok: true, value: rows.map(([taskId, from]) => ({ taskId, from, to: target, reason: why.value })) };
+  }
+  if (what === "owner" && isUuid(target) && rows.every(([, , current]) => isUuid(current))) {
+    return { ok: true, value: rows.map(([taskId, , current]) => ({ taskId, current, ownerId: target.toLowerCase(), reason: why.value })) };
+  }
+  return { ok: false };
 }
 
 /** Notifications marked read: one (`id`) or every unread one of the caller's; `view` is the inbox view to return to. */
@@ -827,7 +872,12 @@ export function parseFinanceRequestForm(fields: Fields): Parsed<FinanceRequestIn
 const FINANCE_DECISIONS = ["approved", "rejected", "cancelled"] as const;
 type FinanceDecision = (typeof FINANCE_DECISIONS)[number];
 
-export type FinanceReviewInput = { bookingId: string; approvalId: string; decision: FinanceDecision; reason: string | null };
+export type FinanceReviewInput = { bookingId: string; approvalId: string; decision: FinanceDecision; reason: string | null; seen: string };
+
+/** What a finance approval was looking at: the price, the cost (when the reader may see it) and the currency. */
+export function priceSeen(item: { selling_amount: number | string; cost_amount: number | string | null; currency_code: string }) {
+  return [Number(item.selling_amount).toFixed(2), item.cost_amount === null ? "-" : Number(item.cost_amount).toFixed(2), item.currency_code].join("/");
+}
 
 export function parseFinanceReviewForm(fields: Fields): Parsed<FinanceReviewInput> {
   const bookingId = uuid(fields, "bookingId");
@@ -835,7 +885,7 @@ export function parseFinanceReviewForm(fields: Fields): Parsed<FinanceReviewInpu
   const decision = FINANCE_DECISIONS.find((d) => d === text(fields, "decision"));
   const why = reason(fields);
   if (!bookingId || !approvalId || !decision || !why.ok) return { ok: false };
-  return { ok: true, value: { bookingId, approvalId, decision, reason: why.value } };
+  return { ok: true, value: { bookingId, approvalId, decision, reason: why.value, seen: text(fields, "seen") } };
 }
 
 /** Withdrawing a finance approval requirement (withdraw_finance_approval), which always needs its reason. */
@@ -1079,60 +1129,88 @@ export function parseRoleRevokeForm(fields: Fields): Parsed<RoleRevokeInput> {
   return { ok: true, value: { userId, assignmentId } };
 }
 
-/**
- * One member's permission ticks (SPEC-356 G20): the keys the page offered as changeable and the ones left ticked. A key
- * is SCREAMING_SNAKE as permissions.key holds it; repeats collapse; a ticked key the page did not offer is refused.
- */
-export type PermissionsInput = { userId: string; offered: string[]; ticked: string[] };
-const PERMISSION_KEY = /^[A-Z][A-Z0-9_]{1,63}$/;
-export const PERMISSIONS_MAX = 200;
+/** Features to switch on and to switch off, each named once. */
+export type FeatureChanges = { on: string[]; off: string[] };
+const FEATURE_CHANGES_MAX = 1000;
 
-export function parsePermissionsForm(fields: Fields & ListFields): Parsed<PermissionsInput> {
-  const userId = uuid(fields, "userId");
-  const list = (name: string) => [...new Set(fields.getAll(name).map((v) => (typeof v === "string" ? v.trim() : "")))];
-  const offered = list("offered");
-  const ticked = list("perm");
-  if (!userId || offered.length === 0 || offered.length > PERMISSIONS_MAX) return { ok: false };
-  if (![...offered, ...ticked].every((k) => PERMISSION_KEY.test(k))) return { ok: false };
-  if (!ticked.every((k) => offered.includes(k))) return { ok: false };
-  return { ok: true, value: { userId, offered, ticked } };
+/** Ticks the page changed, each "KEY:on" or "KEY:off"; null when one is malformed or a key is asked for both ways. */
+function featureChanges(values: readonly string[]): FeatureChanges | null {
+  const wanted = new Map<string, string>();
+  for (const value of values) {
+    const [, key, state] = /^([A-Z][A-Z0-9_]{1,63}):(on|off)$/.exec(value) ?? [];
+    if (!key || !state || (wanted.get(key) ?? state) !== state) return null;
+    wanted.set(key, state);
+  }
+  const all = (state: string) => [...wanted].flatMap(([key, s]) => (s === state ? [key] : []));
+  return { on: all("on"), off: all("off") };
 }
 
-/** What a key holds now, as effective_permissions and the live overrides report it. */
-export type PermissionState = { key: string; effective: boolean; fromRole: boolean };
-export type PermissionChange = { op: "revoke"; grantId: string } | { op: "grant"; key: string; effect: "grant" | "deny" };
+const changeValues = (fields: ListFields) => fields.getAll("change").map((v) => (typeof v === "string" ? v.trim() : ""));
+
+/** The company's own switches that changed. */
+export function parseFeatureChanges(fields: ListFields): Parsed<FeatureChanges> {
+  const values = changeValues(fields);
+  const value = values.length > 0 && values.length <= FEATURE_CHANGES_MAX ? featureChanges(values) : null;
+  return value ? { ok: true, value } : { ok: false };
+}
+
+/** The changed ticks of one or more members, each "<member id>:KEY:on|off", gathered per member. */
+export function parseMemberFeatureChanges(fields: ListFields): Parsed<(FeatureChanges & { userId: string })[]> {
+  const values = changeValues(fields);
+  if (values.length === 0 || values.length > FEATURE_CHANGES_MAX) return { ok: false };
+  const perMember = new Map<string, string[]>();
+  for (const value of values) {
+    const at = value.indexOf(":");
+    const userId = value.slice(0, Math.max(at, 0));
+    if (!isUuid(userId)) return { ok: false };
+    perMember.set(userId, [...(perMember.get(userId) ?? []), value.slice(at + 1)]);
+  }
+  const members: (FeatureChanges & { userId: string })[] = [];
+  for (const [userId, own] of perMember) {
+    const changes = featureChanges(own);
+    if (!changes) return { ok: false };
+    members.push({ userId, ...changes });
+  }
+  return { ok: true, value: members };
+}
+
+const GROUP_CODE = /^[A-Za-z][\w-]{0,59}$/;
+
+/** A group's code from a hidden field, or null when it is not one. */
+export function parseGroupCode(fields: Fields) {
+  const code = text(fields, "code");
+  return code && GROUP_CODE.test(code) ? code : null;
+}
 
 /**
- * The override writes that turn the current state into the ticked one, only for keys the caller may change (re-read on
- * the server, never trusted from the form) and only where the tick differs from what the member holds. Ticking lifts a
- * live deny, then adds a grant unless a role already carries the key; unticking ends a live grant, then denies a key a
- * role still carries. The writes are idempotent, so a retry after a partial failure converges on the same state.
+ * A feature group: its name and place, and the features ticked into or out of it. `shown` is the translated name of a
+ * built-in group the company never renamed: sent back unchanged it stays translated (name null).
  */
-export function planPermissionChanges(
-  state: readonly PermissionState[],
-  changeable: ReadonlySet<string>,
-  offered: readonly string[],
-  ticked: readonly string[],
-  grantIds: ReadonlyMap<string, string>,
-  denyIds: ReadonlyMap<string, string>,
-): PermissionChange[] {
-  const wanted = new Set(ticked);
-  const changes: PermissionChange[] = [];
-  for (const p of state) {
-    if (!changeable.has(p.key) || !offered.includes(p.key)) continue;
-    const want = wanted.has(p.key);
-    if (want === p.effective) continue;
-    const denyId = denyIds.get(p.key);
-    const grantId = grantIds.get(p.key);
-    if (want) {
-      if (denyId) changes.push({ op: "revoke", grantId: denyId });
-      if (!p.fromRole && !grantId) changes.push({ op: "grant", key: p.key, effect: "grant" });
-    } else {
-      if (grantId) changes.push({ op: "revoke", grantId });
-      if (p.fromRole && !denyId) changes.push({ op: "grant", key: p.key, effect: "deny" });
-    }
-  }
-  return changes;
+export type FeatureGroupInput = FeatureChanges & { name: string | null; sortOrder: number };
+export function parseFeatureGroupForm(fields: Fields & ListFields): Parsed<FeatureGroupInput> {
+  const name = text(fields, "name");
+  const shown = text(fields, "shown");
+  const sortOrder = whole(fields, "sortOrder", 0, 1000);
+  const values = changeValues(fields);
+  const changes = values.length <= FEATURE_CHANGES_MAX ? featureChanges(values) : null;
+  if ((!name && !shown) || (name && name.length > 60) || sortOrder === undefined || !changes) return { ok: false };
+  return { ok: true, value: { name: name && name !== shown ? name : null, sortOrder: sortOrder ?? 0, ...changes } };
+}
+
+/**
+ * One choice of a company list (save_list_value); no code adds one. A choice still under its translated name (`shown`)
+ * is sent back with the name the database holds (`label`), and a cleared name goes back to the original.
+ */
+export type ListValueInput = { list: CompanyList; code: string | null; label: string; sortOrder: number; isActive: boolean };
+export function parseListValueForm(fields: Fields): Parsed<ListValueInput> {
+  const list = text(fields, "list");
+  const value = code(fields, "code");
+  const name = line(fields, "name", 80);
+  const sortOrder = whole(fields, "sortOrder", 0, 10000);
+  if (!list || !isCompanyList(list) || value === undefined || name === undefined || sortOrder === undefined) return { ok: false };
+  const label = name === null ? line(fields, "original", 80) : name === text(fields, "shown") ? line(fields, "label", 80) : name;
+  if (!label) return { ok: false };
+  return { ok: true, value: { list, code: value, label, sortOrder: sortOrder ?? 0, isActive: flag(fields, "isActive") } };
 }
 
 /**
@@ -1334,7 +1412,6 @@ const INVALID_VALUE = [
   "cannot add items to a",
   "does not support a sub_status",
   "cost and selling amounts must be non-negative",
-  "execution blocked",
   "first_name and family_name are required",
   "passport issue date must be before expiry date",
   "cannot add a passenger to a",
@@ -1408,6 +1485,8 @@ export function writeError(error: { code?: string | null; message?: string | nul
   if (code === "23505") return "duplicate";
   // guard_quotation_item_price_cap: a Hajj or Umrah line above its cap, without a category, or in a category with no cap.
   if (/needs a pilgrimage category|price cap for category|^price above the/.test(message)) return "priceCap";
+  // The finance gate and the company minimum price: a service neither starts nor completes without its approval.
+  if (message.startsWith("execution blocked")) return "needsApproval";
   if (message.startsWith("unknown ") || INVALID_VALUE.some((m) => message.includes(m)) || ["22023", "22P02", "23502", "23503", "23514"].includes(code)) {
     return "invalid";
   }
@@ -1548,6 +1627,13 @@ export function parseCompanySettingsForm(fields: Fields): Parsed<CompanySettings
   if (logo === undefined || licenceNumber === undefined || !paymentDays || !quotationDays) return { ok: false };
   if (!days.every((day) => /^\d{1,3}$/.test(day)) || expiryDays.length < 1 || expiryDays.length > 5 || expiryDays.some((day) => day < 1 || day > 365)) return { ok: false };
   return { ok: true, value: { logo, licenceNumber, expiryDays, paymentDays, quotationDays } };
+}
+
+/** The lowest markup over cost, in percent with at most two decimals; null when empty: no rule. 0 means never below cost. */
+export function parseMinimumMarkup(fields: Fields): Parsed<number | null> {
+  const value = text(fields, "markup");
+  if (!value) return { ok: true, value: null };
+  return /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100 ? { ok: true, value: Number(value) } : { ok: false };
 }
 
 export type PriceCapInput = { service: string; category: string; season: string; amount: number; from: string; to: string; source: string };

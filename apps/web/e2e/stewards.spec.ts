@@ -224,6 +224,14 @@ test("a CEO holds and releases a document, approves a finance request and withdr
   expect((await db.rpc("request_finance_approval", { p_booking_item_id: service, p_reason: "Supplier prepayment" })).status()).toBe(200);
   await page.goto(`/en/app/bookings/${booking}`);
   const line = page.getByTestId("booking-item");
+  // The price changed after the page was read: the approval is refused and nothing is decided until it is read again.
+  const outdated = await unfold(page, B.financeReview, line);
+  sql(`update public.booking_items set selling_amount = 3950 where id = '${service}'`);
+  await outdated.getByRole("button", { name: B.approve }).click();
+  await expect(writeError(page)).toHaveText(en.Crm.write.error.stale);
+  expect(approvals(service, "pending")).toBe(1);
+  expect(approvals(service, "approved")).toBe(0);
+  await page.reload();
   const review = await unfold(page, B.financeReview, line);
   const approving = await capture(page, () => review.getByRole("button", { name: B.approve }).click());
   for (let i = 0; i < 2; i++) expect((await approving(page.request)).status()).toBeLessThan(400);

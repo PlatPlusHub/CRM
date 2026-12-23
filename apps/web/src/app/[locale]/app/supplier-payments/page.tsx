@@ -9,6 +9,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, listSupplierPayments } from "@/lib/crm";
 import { pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -36,7 +37,7 @@ async function SupplierPayments({ locale, searchParams }: { locale: string; sear
     listSupplierPayments({ page, q: term, sort }),
     getFinanceOptions(),
     getTranslations({ locale, namespace: "SupplierPayments" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/supplier-payments";

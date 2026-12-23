@@ -4,6 +4,7 @@ import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { SupplierForm } from "@/components/crm/write-forms";
+import { getLabels } from "@/lib/company-names";
 import { getSupplierOptions } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -22,7 +23,7 @@ async function NewSupplier({ params }: { params: Promise<{ locale: string }> }) 
   const { locale } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [options, s, crm] = await Promise.all([getSupplierOptions(), getTranslations({ locale, namespace: "Suppliers" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, s, crm] = await Promise.all([getSupplierOptions(), getTranslations({ locale, namespace: "Suppliers" }), getLabels(locale)]);
   // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.
   const since = new Date().toISOString();
   return (

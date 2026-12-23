@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Surface } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getQuotationOptions, listQuotations, type QuotationRow } from "@/lib/crm";
 import { Detail, Empty, type Formatter, type Labels, money, QuotationStatusBadge, Section, When } from "./display";
 
@@ -63,7 +64,7 @@ export async function RecordQuotations({ locale, format, type, id, customerId }:
     listQuotations({ status: null, page: 1, ...(type === "lead" ? { leadId: id } : { customerId: id }) }),
     getQuotationOptions(),
     getTranslations({ locale, namespace: "Quotations" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
   ]);
   const query = new URLSearchParams(customerId ? { customer: customerId, ...(type === "lead" ? { lead: id } : {}) } : {});
   const quote =

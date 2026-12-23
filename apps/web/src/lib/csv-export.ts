@@ -17,8 +17,8 @@ export async function exportCaller(request: Request, raw: string) {
   return { locale, keys: await getPermissionKeys(), query: Object.fromEntries(new URL(request.url).searchParams) as Record<string, string | undefined> };
 }
 
-/** No file, and why: the caller lacks the key (403) or the record is not theirs to see (404). */
-export const noExport = (reason: string, status: 403 | 404 = 403) => new Response(reason, { status, headers: NO_STORE });
+/** No file, and why: the caller lacks the key (403), the record is not theirs to see (404) or the file would be too long (422). */
+export const noExport = (reason: string, status: 403 | 404 | 422 = 403) => new Response(reason, { status, headers: NO_STORE });
 
 export const csvFile = (name: string, ...content: Parameters<typeof toCsv>) =>
   new Response(toCsv(...content), {

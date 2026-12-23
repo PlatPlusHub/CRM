@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
-import { as, capture, count, leadBody, sql, tokenOf, unique, userId, writeError } from "./staff";
+import { as, capture, count, leadBody, sql, tokenOf, unfold, unique, userId, writeError } from "./staff";
 import { api, expectAccessible } from "./support";
 
 // FE-4b: tasks on the local stack. The writers are Sinai Trips staff (seller: CREATE_TASK and COMPLETE_TASK; manager:
@@ -10,6 +10,7 @@ import { api, expectAccessible } from "./support";
 // the app shows it and that the rows are what one request should leave. Each test cancels the tasks it opened, so the
 // seller's own list stays short across runs.
 const T = en.Crm.tasks;
+const B = en.Crm.bulk;
 const tasksTitled = (title: string) => count(`select count(*) from public.tasks where title = $t$${title}$t$`);
 const taskOf = (title: string) => sql(`select id from public.tasks where title = $t$${title}$t$`);
 const statusOf = (id: string) => sql(`select task_status_code from public.tasks where id = '${id}'`);
@@ -85,6 +86,9 @@ test("a manager sees and hands over a seller's task; another company sees and mo
   const db = api(request, await tokenOf(page.context()));
   const title = unique("Call the Luxor hotel");
   const taskId = await openTask(db, title);
+  // Without ASSIGN_TASK the bulk form of the list moves tasks only: it offers nobody to hand them to.
+  await page.goto("/en/app/tasks");
+  await expect((await unfold(page, B.tasks)).locator("#bulkDo optgroup")).toHaveCount(0);
 
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
@@ -131,6 +135,45 @@ test("a manager sees and hands over a seller's task; another company sees and mo
   await expect(row(page, title)).toBeVisible();
   await cancel(managerDb, [taskId]);
   expect(statusOf(taskId)).toBe("cancelled");
+});
+
+test("a manager hands over and closes several tasks at once, and one that changed meanwhile is named", async ({ page, request }) => {
+  await as(page, "manager");
+  const db = api(request, await tokenOf(page.context()));
+  const titles = ["Visa photos", "Hotel voucher", "Flight times"].map(unique);
+  const ids: string[] = [];
+  for (const title of titles) ids.push(await openTask(db, title));
+
+  await page.goto("/en/app/tasks?view=all");
+  await unfold(page, B.tasks);
+  const form = page.getByRole("form", { name: B.tasks });
+  const send = form.getByRole("button", { name: B.apply });
+  await expect(send).toBeDisabled();
+  // A tick box is a small target in a close list: it keeps the full 24 px WCAG 2.5.8 asks for, not only the spacing.
+  expect((await form.getByRole("checkbox").first().boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  await expectAccessible(page);
+  const report = page.getByRole("status").filter({ hasText: "changed" });
+
+  // Two of the three to the seller: each has one hand-over of its own in the log, and the third keeps its owner.
+  for (const title of titles.slice(0, 2)) await form.getByRole("checkbox", { name: title }).check();
+  await form.getByLabel(B.do).selectOption(`owner:${userId("seller")}`);
+  await send.click();
+  await expect(report).toContainText("2 changed");
+  await expect(form.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  expect(ids.map(ownerOf)).toEqual([userId("seller"), userId("seller"), userId("manager")]);
+  expect(ids.map((id) => eventsOf(id, "task_assigned"))).toEqual([1, 1, 0]);
+
+  // One is finished behind the open page: the database refuses to cancel it, the other two go through.
+  for (const title of titles) await form.getByRole("checkbox", { name: title }).check();
+  expect((await db.rpc("advance_task", { p_task_id: ids[2], p_to_status: "completed", p_reason: null })).status()).toBeLessThan(300);
+  await form.getByLabel(B.do).selectOption("status:cancelled");
+  await send.click();
+  await expect(report).toContainText("1 refused");
+  await expect(report).toContainText("2 changed");
+  await expect(report.locator("[data-error]")).toHaveCount(1);
+  await expect(report.locator('[data-error="stale"]')).toContainText(titles[2]);
+  expect(ids.map(statusOf)).toEqual(["cancelled", "cancelled", "completed"]);
+  await expectAccessible(page);
 });
 
 test("a forged type or date is refused with what was typed kept", async ({ page }) => {

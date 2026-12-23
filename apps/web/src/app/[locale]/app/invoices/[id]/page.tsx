@@ -11,6 +11,7 @@ import { Day } from "@/components/crm/finance-list";
 import { Letterhead, TotalInWords } from "@/components/crm/letterhead";
 import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getInvoice } from "@/lib/crm";
 import { PAYABLE_INVOICE_STATUSES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -34,7 +35,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
     getInvoice(id),
     getFinanceOptions(),
     getTranslations({ locale, namespace: "Invoices" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

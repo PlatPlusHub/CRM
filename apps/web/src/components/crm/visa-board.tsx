@@ -4,6 +4,7 @@ import { codeLabel, Empty, Ltr } from "@/components/crm/display";
 import { Day } from "@/components/crm/finance-list";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { countryName } from "@/lib/countries";
 import type { getVisaBoard } from "@/lib/crm";
 
@@ -11,7 +12,7 @@ const COLUMNS = ["to_submit", "submitted", "issued", "expired"] as const;
 
 /** Every visa application by its stage, as cards: the traveller, the visa, the trip and how long it has waited. */
 export async function VisaBoard({ locale, rows }: { locale: string; rows: Awaited<ReturnType<typeof getVisaBoard>> }) {
-  const [t, crm, format] = await Promise.all([getTranslations({ locale, namespace: "Agenda" }), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
+  const [t, crm, format] = await Promise.all([getTranslations({ locale, namespace: "Agenda" }), getLabels(locale), getFormatter({ locale })]);
   if (rows.length === 0) return <Empty icon={Stamp}>{t("visa.empty")}</Empty>;
   return (
     <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">

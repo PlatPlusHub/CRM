@@ -3,6 +3,8 @@
 import { Check as CheckMark, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
+import { useLabels } from "@/components/crm/labels";
+import { PassportReader } from "@/components/crm/passport-reader";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   addContactMethod,
@@ -16,7 +18,9 @@ import {
   advanceQuotation,
   advanceTask,
   assignLead,
+  assignLeads,
   assignTask,
+  changeTasks,
   claimMembership,
   convertLead,
   createBooking,
@@ -48,6 +52,7 @@ import {
   addServiceDetail,
   removeServiceDetail,
   setTag,
+  type BulkResult,
 } from "@/app/actions/crm";
 import { Disclosure, GroupTitle } from "@/components/app/disclosure";
 import { codeLabel } from "@/components/crm/display";
@@ -56,10 +61,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/i18n/navigation";
-import { DOCUMENT_ACCEPT, isPilgrimage } from "@/lib/crm-forms";
+import { BATCH_MAX, DOCUMENT_ACCEPT, isPilgrimage } from "@/lib/crm-forms";
 import type { Country } from "@/lib/countries";
 import { DETAIL_CATALOGS, type DetailCatalog, type DetailField, type DetailKind, detailKindsFor, SERVICE_DETAILS, type ServiceDetail } from "@/lib/service-details";
 import { BOOKING_ITEM_MOVES, CAMPAIGN_MOVES, QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, TASK_MOVES, type DocumentTarget } from "@/lib/crm-params";
@@ -72,6 +77,10 @@ import { BOOKING_ITEM_MOVES, CAMPAIGN_MOVES, QUOTATION_MOVE_PERMISSION, QUOTATIO
 
 type Place = { value: string; branch: string; department: string };
 export type LeadFormOptions = { leadSources: string[]; serviceTypes: string[]; priorities: string[]; places: Place[]; defaultPlace: string | null };
+
+/** A tick box and its row in a list, 24 and 44 px high: rows closer than that fail the 24 px target rule as soon as the top bar covers part of one. */
+export const TICK = "size-6 shrink-0 accent-primary";
+export const TICK_ROW = "flex min-h-11 items-center gap-3 text-sm";
 
 /** A refusal in the person's words; `message` replaces the general wording where a form knows better (a duplicate campaign). */
 export function WriteAlert({ error, message }: { error: string | undefined; message?: string }) {
@@ -89,7 +98,7 @@ export function WriteAlert({ error, message }: { error: string | undefined; mess
  * and the caller's number is required, so the call can be followed up and later marked by quality for Google Ads.
  */
 export function LeadForm({ idempotencyKey, options, customer, call }: { idempotencyKey: string; options: LeadFormOptions; customer: { id: string; full_name: string } | null; call?: boolean }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const m = useTranslations("Marketing");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createLead, undefined);
@@ -190,7 +199,7 @@ export function LeadForm({ idempotencyKey, options, customer, call }: { idempote
 }
 
 export function InteractionForm({ idempotencyKey, leadId, types }: { idempotencyKey: string; leadId: string; types: string[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordInteraction, undefined);
   const hydrated = useHydrated();
@@ -233,7 +242,7 @@ export function InteractionForm({ idempotencyKey, leadId, types }: { idempotency
  * that went stale, and never repeats a move on a lead that changed meanwhile.
  */
 export function MoveForm({ leadId, from, to }: { leadId: string; from: string; to: string }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(moveLead, undefined);
   const hydrated = useHydrated();
@@ -253,7 +262,7 @@ export function MoveForm({ leadId, from, to }: { leadId: string; from: string; t
 }
 
 export function CloseForm({ leadId, from, targets, reasons }: { leadId: string; from: string; targets: readonly string[]; reasons: string[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(moveLead, undefined);
   const hydrated = useHydrated();
@@ -306,7 +315,7 @@ export function CloseForm({ leadId, from, targets, reasons }: { leadId: string; 
 }
 
 export function ConvertForm({ leadId, customer }: { leadId: string; customer: string }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(convertLead, undefined);
   const hydrated = useHydrated();
@@ -326,7 +335,7 @@ export function ConvertForm({ leadId, customer }: { leadId: string; customer: st
 type Assignee = { id: string; full_name: string; email: string | null };
 
 export function AssignForm({ leadId, current, assignees }: { leadId: string; current: string | null; assignees: Assignee[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(assignLead, undefined);
   const hydrated = useHydrated();
@@ -374,7 +383,7 @@ export function AssignForm({ leadId, current, assignees }: { leadId: string; cur
  * the lead's branch and department who was assigned least recently.
  */
 export function DistributeForm({ leads }: { leads: { id: string; title: string }[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(distributeLeads, undefined);
   const hydrated = useHydrated();
@@ -383,11 +392,11 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
       <form action={action} aria-label={t("routing.title", { count: leads.length })} className="flex flex-col gap-3">
         <input type="hidden" name="locale" value={locale} />
         <WriteAlert error={state?.error} />
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col">
           <legend className="mb-2 text-sm text-muted-foreground">{t("routing.hint")}</legend>
           {leads.map((lead) => (
-            <label key={lead.id} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="leadId" value={lead.id} className="size-4 shrink-0 accent-primary" />
+            <label key={lead.id} className={TICK_ROW}>
+              <input type="checkbox" name="leadId" value={lead.id} className={TICK} />
               <span className="min-w-0 break-words">{lead.title}</span>
             </label>
           ))}
@@ -400,6 +409,160 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
   );
 }
 
+/** A record a bulk form offers: the value its tick box sends says what the page showed, so a later change is refused. */
+type BulkRow = { id: string; title: string; value: string };
+type BulkReport = { error?: BulkResult["error"]; done: number; refused: (BulkResult["refused"][number] & { title: string })[] };
+
+/**
+ * One action on several ticked records of the page (28). Every record is written on its own, so the answer names how
+ * many went through and which were refused, and why. The report outlives the list: a record that was the last to offer
+ * leaves the page with the answer still on it. The ticks go with the send, so a second press can never repeat one.
+ */
+function BulkForm({ name, rows, send, submit, children }: { name: string; rows: BulkRow[]; send: (data: FormData) => Promise<BulkResult>; submit: string; children: (ticked: string[]) => React.ReactNode }) {
+  const t = useLabels();
+  const locale = useLocale();
+  const hydrated = useHydrated();
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [state, action, pending] = useActionState(async (_: BulkReport | undefined, data: FormData): Promise<BulkReport> => {
+    const result = await send(data);
+    return { ...result, refused: result.refused.map((r) => ({ ...r, title: rows.find((row) => row.id === r.id)?.title ?? "" })) };
+  }, undefined);
+  const count = (form: HTMLFormElement) => setTicked(new FormData(form).getAll("row").map(String));
+  const tickAll = (form: HTMLFormElement) => {
+    form.querySelectorAll<HTMLInputElement>('input[name="row"]').forEach((box, i) => {
+      box.checked = i < BATCH_MAX;
+    });
+    count(form);
+  };
+  if (!rows.length && !state) return null;
+  return (
+    <Disclosure title={name} open={!!state}>
+      <div className="flex flex-col gap-4">
+        <WriteAlert error={state?.error} />
+        {state && !state.error ? (
+          <div role="status" className="flex flex-col gap-1 text-sm">
+            <p className="font-medium">{t("bulk.done", { count: state.done })}</p>
+            {state.refused.length ? (
+              <>
+                <p>{t("bulk.refused", { count: state.refused.length })}</p>
+                <ul className="flex list-disc flex-col gap-1 ps-5">
+                  {state.refused.map((r) => (
+                    <li key={r.id} data-error={r.error} className="break-words">
+                      <span className="font-medium">{r.title}</span>: {t(`write.error.${r.error}`)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {rows.length ? (
+          <form action={action} aria-label={name} onChange={(event) => count(event.currentTarget)} onReset={() => setTicked([])} className="flex flex-col gap-4">
+            <input type="hidden" name="locale" value={locale} />
+            <fieldset className="flex flex-col">
+              <legend className="mb-2 text-sm text-muted-foreground">{t("bulk.hint", { max: BATCH_MAX })}</legend>
+              {rows.map((row) => (
+                <label key={row.id} className={TICK_ROW}>
+                  <input type="checkbox" name="row" value={row.value} className={TICK} />
+                  <span className="min-w-0 break-words">{row.title}</span>
+                </label>
+              ))}
+            </fieldset>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="button" variant="outline" size="sm" disabled={!hydrated || pending} onClick={(event) => event.currentTarget.form && tickAll(event.currentTarget.form)}>
+                {rows.length > BATCH_MAX ? t("bulk.first", { max: BATCH_MAX }) : t("bulk.all")}
+              </Button>
+              <p className="text-sm text-muted-foreground">{t("bulk.ticked", { count: ticked.length })}</p>
+            </div>
+            <FieldGroup>{children(ticked)}</FieldGroup>
+            <Button type="submit" disabled={!hydrated || pending || !ticked.length || ticked.length > BATCH_MAX} className="w-fit">
+              {pending ? t("write.pending") : submit}
+            </Button>
+          </form>
+        ) : null}
+      </div>
+    </Disclosure>
+  );
+}
+
+const personName = (a: Assignee) => (a.email ? `${a.full_name} · ${a.email}` : a.full_name);
+
+/** Several leads to one person. A lead somebody already holds is reassigned, and that asks for a reason, as on its page. */
+export function BulkAssignForm({ leads, assignees }: { leads: { id: string; title: string; handler: string | null }[]; assignees: Assignee[] }) {
+  const t = useLabels();
+  const rows = leads.map((lead) => ({ id: lead.id, title: lead.title, value: `${lead.id}|${lead.handler ?? ""}` }));
+  return (
+    <BulkForm name={t("bulk.leads")} rows={rows} send={assignLeads} submit={t("work.assign")}>
+      {(ticked) => {
+        const held = ticked.some((value) => !value.endsWith("|"));
+        return (
+          <>
+            <Field>
+              <FieldLabel htmlFor="bulkAssignee">{t("work.handler")}</FieldLabel>
+              <NativeSelect id="bulkAssignee" name="assignee" required defaultValue="" className="w-full">
+                <NativeSelectOption value="" disabled>
+                  {t("write.choose")}
+                </NativeSelectOption>
+                {assignees.map((a) => (
+                  <NativeSelectOption key={a.id} value={a.id}>
+                    {personName(a)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="bulkReason">{held ? t("work.why") : t("work.note")}</FieldLabel>
+              <Textarea id="bulkReason" name="reason" maxLength={500} rows={2} required={held} />
+            </Field>
+          </>
+        );
+      }}
+    </BulkForm>
+  );
+}
+
+/** Several open tasks completed, cancelled or handed to one person; the choices follow what the reader may do. */
+export function BulkTasksForm({ tasks, mayMove, assignees }: { tasks: { id: string; title: string; status: string; owner: string | null }[]; mayMove: boolean; assignees: Assignee[] }) {
+  const t = useLabels();
+  const rows = tasks.map((task) => ({ id: task.id, title: task.title, value: `${task.id}|${task.status}|${task.owner ?? ""}` }));
+  return (
+    <BulkForm name={t("bulk.tasks")} rows={rows} send={changeTasks} submit={t("bulk.apply")}>
+      {() => (
+        <>
+          <Field>
+            <FieldLabel htmlFor="bulkDo">{t("bulk.do")}</FieldLabel>
+            <NativeSelect id="bulkDo" name="do" required defaultValue="" className="w-full">
+              <NativeSelectOption value="" disabled>
+                {t("write.choose")}
+              </NativeSelectOption>
+              {mayMove
+                ? (["completed", "cancelled"] as const).map((status) => (
+                    <NativeSelectOption key={status} value={`status:${status}`}>
+                      {t(`tasks.move.${status}`)}
+                    </NativeSelectOption>
+                  ))
+                : null}
+              {assignees.length ? (
+                <NativeSelectOptGroup label={t("tasks.handOver")}>
+                  {assignees.map((a) => (
+                    <NativeSelectOption key={a.id} value={`owner:${a.id}`}>
+                      {personName(a)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              ) : null}
+            </NativeSelect>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="bulkNote">{t("tasks.note")}</FieldLabel>
+            <Textarea id="bulkNote" name="reason" maxLength={500} rows={2} />
+          </Field>
+        </>
+      )}
+    </BulkForm>
+  );
+}
+
 type MergeCandidate = { customer_id: string; full_name: string; matched_signal_type: string; matched_value: string };
 
 /**
@@ -408,7 +571,7 @@ type MergeCandidate = { customer_id: string; full_name: string; matched_signal_t
  * the permission (MERGE_CUSTOMER_IDENTITY), the tenant and that neither record was merged already.
  */
 export function MergeForm({ sourceId, name, candidates }: { sourceId: string; name: string; candidates: MergeCandidate[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(mergeCustomer, undefined);
   const hydrated = useHydrated();
@@ -446,10 +609,10 @@ export function MergeForm({ sourceId, name, candidates }: { sourceId: string; na
 }
 
 /** A yes/no field: the browser's own checkbox, sent as "on" when ticked, which is what the parsers read. */
-export function Check({ id, label, hint, defaultChecked }: { id: string; label: string; hint?: string; defaultChecked?: boolean }) {
+export function Check({ id, name = id, label, hint, defaultChecked }: { id: string; name?: string; label: string; hint?: string; defaultChecked?: boolean }) {
   return (
     <Field orientation="horizontal">
-      <input id={id} name={id} type="checkbox" defaultChecked={defaultChecked} className="size-4 shrink-0 accent-primary" aria-describedby={hint ? `${id}-hint` : undefined} />
+      <input id={id} name={name} type="checkbox" defaultChecked={defaultChecked} className={TICK} aria-describedby={hint ? `${id}-hint` : undefined} />
       <div className="flex flex-col gap-1">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {hint ? <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription> : null}
@@ -460,7 +623,7 @@ export function Check({ id, label, hint, defaultChecked }: { id: string; label: 
 
 /** `name` only where one page repeats the form per record, so ids stay unique while the action reads the same field. */
 export function CodeSelect({ id, name = id, label, group, codes, value, required, empty }: { id: string; name?: string; label: string; group: string; codes: string[]; value?: string; required?: boolean; empty?: string }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -486,7 +649,7 @@ export type CustomerFormOptions = { customerTypes: string[]; preferredContacts: 
  * because the database refuses the same key for a different request.
  */
 export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: string; options: CustomerFormOptions }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(createCustomer, undefined);
   const hydrated = useHydrated();
@@ -573,7 +736,7 @@ export function CustomerForm({ idempotencyKey, options }: { idempotencyKey: stri
 }
 
 export function ContactForm({ customerId, types }: { customerId: string; types: string[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(addContactMethod, undefined);
   const hydrated = useHydrated();
@@ -602,7 +765,7 @@ export function ContactForm({ customerId, types }: { customerId: string; types: 
 
 /** The branch a customer belongs to; only holders of VIEW_ALL_BRANCHES may move one, and only to an open branch. */
 export function CustomerBranchForm({ customerId, branchId, branches }: { customerId: string; branchId: string | null; branches: { id: string; name: string }[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(moveCustomerBranch, undefined);
   const hydrated = useHydrated();
@@ -638,7 +801,7 @@ export function CustomerBranchForm({ customerId, branchId, branches }: { custome
  * else sees the ones that are on.
  */
 export function Tags({ on, id, tags, codes, mayChange }: { on: "customer" | "lead"; id: string; tags: string[]; codes: string[]; mayChange: boolean }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(setTag, undefined);
   const hydrated = useHydrated();
@@ -679,7 +842,7 @@ export function Tags({ on, id, tags, codes, mayChange }: { on: "customer" | "lea
 }
 
 export function NoteForm({ customerId, idempotencyKey }: { customerId: string; idempotencyKey: string }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(addCustomerNote, undefined);
   const hydrated = useHydrated();
@@ -709,7 +872,7 @@ export function NoteForm({ customerId, idempotencyKey }: { customerId: string; i
 
 /** The one purpose the database takes today is advertising data use (ad_user_data); it refuses any other. */
 export function ConsentForm({ customerId, idempotencyKey, channels }: { customerId: string; idempotencyKey: string; channels: string[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordConsent, undefined);
   const hydrated = useHydrated();
@@ -768,7 +931,7 @@ export type TaskFormOptions = { types: string[]; priorities: string[]; mayAssign
  * to; the action accepts only the task list, a lead or a customer. The due time is read as Cairo wall-clock time.
  */
 export function TaskForm({ idempotencyKey, back, options, related }: { idempotencyKey: string; back: string; options: TaskFormOptions; related?: { type: "lead" | "customer"; id: string } }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(createTask, undefined);
   const hydrated = useHydrated();
@@ -852,7 +1015,7 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
  * moves it carries the status the page showed, so a replay of a move that went through is told apart from a stale page.
  */
 export function TaskMoves({ taskId, from, back }: { taskId: string; from: string; back: string }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(advanceTask, undefined);
   const hydrated = useHydrated();
@@ -878,7 +1041,7 @@ export function TaskMoves({ taskId, from, back }: { taskId: string; from: string
 
 /** Hand an open task to someone else (assign_task); it carries the owner the page showed, as the lead assignment does. */
 export function TaskHandOver({ taskId, current, back, assignees }: { taskId: string; current: string; back: string; assignees: Assignee[] }) {
-  const t = useTranslations("Crm");
+  const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(assignTask, undefined);
   const hydrated = useHydrated();
@@ -1141,7 +1304,7 @@ export function QuotationItemForm({
   caps: { service: string; category: string; amount: number }[];
   currency: string;
 }) {
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const format = useFormatter();
   const t = useTranslations("Quotations");
   const c = useTranslations("Crm.write");
@@ -1318,7 +1481,7 @@ export function BookingForm({
   options: BookingFormOptions;
 }) {
   const t = useTranslations("Bookings");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(createBooking, undefined);
@@ -1477,18 +1640,18 @@ export function BookingItemForm({ bookingId, since, services, currency, supplier
 
 /**
  * One service's moves (advance_booking_item, UPDATE_BOOKING_ITEM_STATUS): a cancel carries its reason code, which the
- * database demands. A service waiting for finance cannot start, so nor can it be done: the form says so and offers
- * neither move until finance approves.
+ * database demands. A service waiting for finance can neither start nor be done, not even when it is already under way:
+ * the form says so and offers neither move until finance approves.
  * Ids carry the item, so several services' forms share a page.
  */
 export function BookingItemMoves({ bookingId, itemId, from, reasons, waitsForFinance }: { bookingId: string; itemId: string; from: string; reasons: string[]; waitsForFinance: boolean }) {
   const t = useTranslations("Bookings");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(advanceBookingItem, undefined);
   const hydrated = useHydrated();
-  const held = waitsForFinance && from !== "in_progress" ? ["in_progress", "completed"] : [];
+  const held = waitsForFinance ? ["in_progress", "completed"] : [];
   const all = BOOKING_ITEM_MOVES[from] ?? [];
   const moves = all.filter((to) => !held.includes(to));
   if (!moves.length) return null;
@@ -1535,7 +1698,7 @@ export type PassengerFormOptions = { passengers: { id: string; full_name: string
  */
 export function PassengerForm({ bookingId, itemId, customerId, since, options }: { bookingId: string; itemId: string; customerId: string; since: string; options: PassengerFormOptions }) {
   const t = useTranslations("Bookings");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(addPassenger, undefined);
@@ -1566,6 +1729,7 @@ export function PassengerForm({ bookingId, itemId, customerId, since, options }:
               <FieldDescription id={id("passengerId-hint")}>{t("onFileHint")}</FieldDescription>
             </Field>
           ) : null}
+          <PassportReader id={itemId} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor={id("firstName")}>{t("firstName")}</FieldLabel>
@@ -1672,7 +1836,7 @@ export type DocumentFormOptions = { target: DocumentTarget; types: readonly stri
  */
 export function DocumentForm({ since, options }: { since: string; options: DocumentFormOptions }) {
   const t = useTranslations("Documents");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(uploadDocument, undefined);
@@ -2001,7 +2165,7 @@ export function FinanceRequestForm({ bookingId, itemId }: { bookingId: string; i
  * Decide a pending finance request (review_finance_approval). Approve and reject show to holders of APPROVE_FINANCE,
  * cancel to those who may request; the database still checks who asked. The pressed button carries the decision.
  */
-export function FinanceReviewForm({ bookingId, approvalId, mayDecide, mayCancel }: { bookingId: string; approvalId: string; mayDecide: boolean; mayCancel: boolean }) {
+export function FinanceReviewForm({ bookingId, approvalId, seen, mayDecide, mayCancel }: { bookingId: string; approvalId: string; seen: string; mayDecide: boolean; mayCancel: boolean }) {
   const t = useTranslations("Bookings");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -2013,6 +2177,7 @@ export function FinanceReviewForm({ bookingId, approvalId, mayDecide, mayCancel 
     <Disclosure title={t("financeReview")} open={!!state?.error} className="shadow-none">
       <form action={action} aria-label={t("financeReview")}>
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="seen" value={seen} />
         <input type="hidden" name="bookingId" value={bookingId} />
         <input type="hidden" name="approvalId" value={approvalId} />
         <FieldGroup>
@@ -2137,7 +2302,7 @@ export function ServiceDetails({
 /** One live detail: its kind, its filled values in the person's words, and a remove button when the user may change it. */
 function ServiceDetailRow({ bookingId, detail, options, mayEdit }: { bookingId: string; detail: ServiceDetail; options: ServiceDetailOptions; mayEdit: boolean }) {
   const t = useTranslations("Bookings");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const format = useFormatter();
@@ -2195,7 +2360,7 @@ function ServiceDetailRow({ bookingId, detail, options, mayEdit }: { bookingId: 
 /** One kind's add form, built from its field list; folded under its title and open again after a refusal. */
 function ServiceDetailForm({ bookingId, itemId, kind, since, options }: { bookingId: string; itemId: string; kind: DetailKind; since: string; options: ServiceDetailOptions }) {
   const t = useTranslations("Bookings");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(addServiceDetail, undefined);

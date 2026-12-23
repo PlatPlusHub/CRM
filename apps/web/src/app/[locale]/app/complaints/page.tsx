@@ -13,6 +13,7 @@ import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { listComplaints } from "@/lib/crm";
 import { COMPLAINT_STATUSES, complaintStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -57,7 +58,7 @@ async function Complaints({ locale, searchParams }: { locale: string; searchPara
   const [{ rows, total }, t, crm, format] = await Promise.all([
     listComplaints({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "Complaints" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/complaints";

@@ -10,6 +10,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, listInvoices } from "@/lib/crm";
 import { INVOICE_STATUSES, invoiceStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -38,7 +39,7 @@ async function Invoices({ locale, searchParams }: { locale: string; searchParams
     listInvoices({ status, page, q: term, sort }),
     getFinanceOptions(),
     getTranslations({ locale, namespace: "Invoices" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/invoices";

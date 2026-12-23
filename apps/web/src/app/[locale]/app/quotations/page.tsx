@@ -13,6 +13,7 @@ import { QuotationList } from "@/components/crm/quotation-list";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { listQuotations } from "@/lib/crm";
 import { pageNumber, QUOTATION_STATUSES, quotationStatus, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -65,7 +66,7 @@ async function Quotations({ locale, searchParams }: { locale: string; searchPara
   const [{ rows, total }, q, crm, format] = await Promise.all([
     listQuotations({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "Quotations" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/quotations";

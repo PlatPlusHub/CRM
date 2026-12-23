@@ -8,6 +8,7 @@ import { codeLabel, Facts, FinanceStatusBadge, Ltr, money, Section, When } from 
 import { RefundMoves } from "@/components/crm/finance-forms";
 import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getRefund } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -30,7 +31,7 @@ async function Refund({ params }: { params: Promise<{ locale: string; id: string
     getRefund(id),
     getFinanceOptions(),
     getTranslations({ locale, namespace: "Refunds" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

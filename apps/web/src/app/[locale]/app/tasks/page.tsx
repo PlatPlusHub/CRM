@@ -1,15 +1,16 @@
 import { ListTodo } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
 import { Disclosure } from "@/components/app/disclosure";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { TaskList } from "@/components/crm/task-list";
-import { TaskForm } from "@/components/crm/write-forms";
+import { BulkTasksForm, TaskForm } from "@/components/crm/write-forms";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { getTaskOptions, listTasks, type TaskRow } from "@/lib/crm";
 import { TASK_GROUPS, TASK_VIEWS, taskGroup, taskView } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -32,7 +33,7 @@ async function Tasks({ locale, searchParams }: { locale: string; searchParams: P
   await requireStaff(locale);
   const view = taskView((await searchParams).view);
   const branch = (await getBranchView())?.id;
-  const [{ rows, total, names }, options, t, format] = await Promise.all([listTasks({ view, branch }), getTaskOptions(), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
+  const [{ rows, total, names }, options, t, format] = await Promise.all([listTasks({ view, branch }), getTaskOptions(), getLabels(locale), getFormatter({ locale })]);
   const now = new Date();
   const taskKey = crypto.randomUUID();
   const back = view === "mine" ? "/app/tasks" : `/app/tasks?view=${view}`;
@@ -58,6 +59,13 @@ async function Tasks({ locale, searchParams }: { locale: string; searchParams: P
         <Disclosure title={t("tasks.new")}>
           <TaskForm key={taskKey} idempotencyKey={taskKey} back={back} options={options} />
         </Disclosure>
+      ) : null}
+      {view !== "done" && (options.mayMove || options.mayAssign) ? (
+        <BulkTasksForm
+          tasks={rows.map((r) => ({ id: r.id, title: r.title, status: r.task_status_code, owner: r.owner_user_id }))}
+          mayMove={options.mayMove}
+          assignees={options.assignees}
+        />
       ) : null}
       {rows.length ? (
         <>

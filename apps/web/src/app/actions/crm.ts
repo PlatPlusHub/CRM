@@ -13,6 +13,7 @@ import {
   findQuotationItem,
   findRecentInternalLink,
   findRecentVersion,
+  getApprovalPrice,
   getApprovalStatus,
   getBookingItemFacts,
   getBookingItemState,
@@ -33,6 +34,8 @@ import {
   echo,
   parseArchiveForm,
   parseAssignForm,
+  parseBulkAssignForm,
+  parseBulkTaskForm,
   parseBookingForm,
   parseBookingItemForm,
   parseBookingItemMoveForm,
@@ -73,6 +76,10 @@ import {
   parseTaskForm,
   parseTaskMoveForm,
   parseVersionForm,
+  type AssignInput,
+  type Parsed,
+  type TaskAssignInput,
+  type TaskMoveInput,
   type WriteError,
   writeError,
 } from "@/lib/crm-forms";
@@ -89,7 +96,12 @@ import { settle, writer } from "@/lib/writes";
 
 type Duplicate = { customer_id: string; full_name: string; matched_signal_type: string; matched_value: string };
 export type WriteState = { error: WriteError; values: Record<string, string>; duplicates?: Duplicate[] } | undefined;
+
+/** What a form that stays on its page shows after a save: "Saved.", or a refusal with what was typed. */
+export type SavedState = { saved: true; error?: undefined; values?: undefined } | (NonNullable<WriteState> & { saved?: undefined }) | undefined;
 export type ClaimState = { error: "none" | "failed" } | undefined;
+/** What a bulk action came to: how many records went through, and which were refused, each with its own reason. */
+export type BulkResult = { error?: WriteError; done: number; refused: { id: string; error: WriteError }[] };
 
 const LEAD_FIELDS = ["placement", "title", "leadSource", "serviceType", "priority", "customerName", "customerPhone", "expectedValue"] as const;
 const INTERACTION_FIELDS = ["interactionType", "summary"] as const;
@@ -188,6 +200,42 @@ export async function convertLead(_prev: WriteState, formData: FormData): Promis
   return leadPage(input.leadId, formData);
 }
 
+type Writer = NonNullable<Awaited<ReturnType<typeof writer>>>;
+
+/**
+ * One write per chosen record, in order, so every record keeps its own checks and its own event in the log. A refusal
+ * never stops the rest: it is reported beside the record it belongs to, and what went through stays.
+ */
+async function writeEach<T>(parsed: Parsed<T[]>, idOf: (item: T) => string, write: (supabase: Writer, item: T) => Promise<WriteError | null>): Promise<BulkResult> {
+  if (!parsed.ok) return { error: "invalid", done: 0, refused: [] };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", done: 0, refused: [] };
+  const refused: BulkResult["refused"] = [];
+  for (const item of parsed.value) {
+    const error = await write(supabase, item);
+    if (error) refused.push({ id: idOf(item), error });
+  }
+  refresh();
+  return { done: parsed.value.length - refused.length, refused };
+}
+
+async function handLead(supabase: Writer, input: AssignInput) {
+  const args = { p_lead_id: input.leadId, p_assignee_user_id: input.assigneeId, p_reason: input.reason ?? undefined };
+  const { error } = await supabase.rpc(input.current ? "reassign_lead" : "assign_lead", args);
+  if (!error) return null;
+  return settle(
+    getLeadState(input.leadId),
+    error,
+    (lead) => lead.assigned_user_id === input.assigneeId,
+    (lead) => lead.assigned_user_id === input.current,
+  );
+}
+
+/** Several leads of the list handed to one person: assignLead's own write, once per ticked lead. */
+export async function assignLeads(formData: FormData): Promise<BulkResult> {
+  return writeEach(parseBulkAssignForm(formData), (lead) => lead.leadId, handLead);
+}
+
 /** The first handler of a new lead (assign_lead, ASSIGN_LEAD) or a new one for a lead in work (reassign_lead, REASSIGN_LEAD). */
 export async function assignLead(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, ASSIGN_FIELDS);
@@ -195,19 +243,9 @@ export async function assignLead(_prev: WriteState, formData: FormData): Promise
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
-  const input = parsed.value;
-  const args = { p_lead_id: input.leadId, p_assignee_user_id: input.assigneeId, p_reason: input.reason ?? undefined };
-  const { error } = await supabase.rpc(input.current ? "reassign_lead" : "assign_lead", args);
-  if (error) {
-    const refused = await settle(
-      getLeadState(input.leadId),
-      error,
-      (lead) => lead.assigned_user_id === input.assigneeId,
-      (lead) => lead.assigned_user_id === input.current,
-    );
-    if (refused) return { error: refused, values };
-  }
-  return leadPage(input.leadId, formData);
+  const refused = await handLead(supabase, parsed.value);
+  if (refused) return { error: refused, values };
+  return leadPage(parsed.value.leadId, formData);
 }
 
 /**
@@ -267,6 +305,37 @@ export async function createTask(_prev: WriteState, formData: FormData): Promise
   return taskReturn(input.back, formData);
 }
 
+async function moveTask(supabase: Writer, input: Omit<TaskMoveInput, "back">) {
+  const { error } = await supabase.rpc("advance_task", { p_task_id: input.taskId, p_to_status: input.to, p_reason: input.reason ?? undefined });
+  if (!error) return null;
+  return settle(
+    getTaskState(input.taskId),
+    error,
+    (task) => task.task_status_code === input.to,
+    (task) => task.task_status_code === input.from,
+  );
+}
+
+async function handTask(supabase: Writer, input: Omit<TaskAssignInput, "back">) {
+  const { error } = await supabase.rpc("assign_task", { p_task_id: input.taskId, p_owner_user_id: input.ownerId, p_reason: input.reason ?? undefined });
+  if (!error) return null;
+  return settle(
+    getTaskState(input.taskId),
+    error,
+    (task) => task.owner_user_id === input.ownerId,
+    (task) => task.owner_user_id === input.current,
+  );
+}
+
+/** Several tasks of the list completed, cancelled or handed to one person: the single task's own write, once per task. */
+export async function changeTasks(formData: FormData): Promise<BulkResult> {
+  return writeEach(
+    parseBulkTaskForm(formData),
+    (task) => task.taskId,
+    (supabase, task) => ("to" in task ? moveTask(supabase, task) : handTask(supabase, task)),
+  );
+}
+
 /** Start, complete or cancel a task (advance_task, COMPLETE_TASK); the database's table lists the moves. */
 export async function advanceTask(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, ["reason"]);
@@ -274,18 +343,9 @@ export async function advanceTask(_prev: WriteState, formData: FormData): Promis
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
-  const input = parsed.value;
-  const { error } = await supabase.rpc("advance_task", { p_task_id: input.taskId, p_to_status: input.to, p_reason: input.reason ?? undefined });
-  if (error) {
-    const refused = await settle(
-      getTaskState(input.taskId),
-      error,
-      (task) => task.task_status_code === input.to,
-      (task) => task.task_status_code === input.from,
-    );
-    if (refused) return { error: refused, values };
-  }
-  return taskReturn(input.back, formData);
+  const refused = await moveTask(supabase, parsed.value);
+  if (refused) return { error: refused, values };
+  return taskReturn(parsed.value.back, formData);
 }
 
 /** Hand a task to another person (assign_task, ASSIGN_TASK); the department and branch follow the new owner. */
@@ -295,18 +355,9 @@ export async function assignTask(_prev: WriteState, formData: FormData): Promise
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
-  const input = parsed.value;
-  const { error } = await supabase.rpc("assign_task", { p_task_id: input.taskId, p_owner_user_id: input.ownerId, p_reason: input.reason ?? undefined });
-  if (error) {
-    const refused = await settle(
-      getTaskState(input.taskId),
-      error,
-      (task) => task.owner_user_id === input.ownerId,
-      (task) => task.owner_user_id === input.current,
-    );
-    if (refused) return { error: refused, values };
-  }
-  return taskReturn(input.back, formData);
+  const refused = await handTask(supabase, parsed.value);
+  if (refused) return { error: refused, values };
+  return taskReturn(parsed.value.back, formData);
 }
 
 const CUSTOMER_FIELDS = ["customerType", "fullName", "primaryPhone", "primaryEmail", "whatsapp", "preferredContact", "marketingOptIn"] as const;
@@ -1028,6 +1079,8 @@ export async function reviewFinanceApproval(_prev: WriteState, formData: FormDat
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
+  // An approval is of the price on the page: when it changed since, or cannot be read, the approver looks again first.
+  if (input.decision === "approved" && (await getApprovalPrice(input.approvalId)) !== input.seen) return { error: "stale", values };
   const { error } = await supabase.rpc("review_finance_approval", {
     p_approval_request_id: input.approvalId,
     p_decision: input.decision,

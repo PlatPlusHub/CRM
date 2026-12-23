@@ -8,12 +8,14 @@ import { CommandMenu, CommandMenuFallback } from "@/components/app/command-menu"
 import { AppSidebar, MenuTrigger, MobileNav, NavigationSkeleton } from "@/components/app/nav-links";
 import { LocaleSwitch } from "@/components/app/locale-switch";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import { CompanyNamesProvider } from "@/components/crm/labels";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Link } from "@/i18n/navigation";
 import { getBranchChoices, getBranchView } from "@/lib/branch-view";
+import { getCompanyNames } from "@/lib/company-names";
 import { countMyOpenTasks, countMyUnreadNotifications } from "@/lib/crm";
 import { getMemberships, getModules, getPermissionKeys, getStaff, requireStaff } from "@/lib/dal";
 import { cn } from "cn";
@@ -30,6 +32,8 @@ export default function AppLayout({ children, params }: LayoutProps<"/[locale]/a
   setRequestLocale(locale);
   const t = useTranslations("App");
   const shell = useTranslations("Shell");
+  // Not awaited: the forms that show a list's names wait for it, inside their own Suspense, never the shell.
+  const names = getCompanyNames();
   return (
     <SidebarProvider>
       {/* The first stop for the keyboard: past the menu to the page (Web Interface Guidelines, WCAG 2.4.1). */}
@@ -83,7 +87,7 @@ export default function AppLayout({ children, params }: LayoutProps<"/[locale]/a
           </div>
         </header>
         <div id="content" tabIndex={-1} className="flex flex-1 scroll-mt-20 flex-col pb-16 outline-none md:pb-0">
-          {children}
+          <CompanyNamesProvider names={names}>{children}</CompanyNamesProvider>
         </div>
       </SidebarInset>
     </SidebarProvider>

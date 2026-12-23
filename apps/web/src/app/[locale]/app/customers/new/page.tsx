@@ -1,9 +1,10 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { CustomerForm } from "@/components/crm/write-forms";
+import { getLabels } from "@/lib/company-names";
 import { getCustomerFormOptions } from "@/lib/crm";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
@@ -22,7 +23,7 @@ async function NewCustomer({ params }: { params: Promise<{ locale: string }> }) 
   const { locale } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [options, keys, t] = await Promise.all([getCustomerFormOptions(), getPermissionKeys(), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, keys, t] = await Promise.all([getCustomerFormOptions(), getPermissionKeys(), getLabels(locale)]);
   // After the dynamic reads above, so every render (and every return after a success) gives the form a new key.
   const idempotencyKey = crypto.randomUUID();
   return (

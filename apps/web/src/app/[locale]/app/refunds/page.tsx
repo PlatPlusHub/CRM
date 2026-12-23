@@ -10,6 +10,7 @@ import { Pagination } from "@/components/crm/pagination";
 import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, listRefunds } from "@/lib/crm";
 import { REFUND_STATUSES, refundStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -38,7 +39,7 @@ async function Refunds({ locale, searchParams }: { locale: string; searchParams:
     listRefunds({ status, page, q: term, sort }),
     getFinanceOptions(),
     getTranslations({ locale, namespace: "Refunds" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/refunds";

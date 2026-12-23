@@ -74,8 +74,21 @@ export async function expectAccessible(page: Page) {
     for (const animation of document.getAnimations())
       if (animation.playState === "running" && animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
   });
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(result.violations).toEqual([]);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  // axe measures only the part of a target that shows beside a sticky or fixed bar, so any link scrolled almost under the
+  // top bar or the phone menu can fail the size rule (dequelabs/axe-core#3720). WCAG 2.5.8 is about the target's own size
+  // and spacing: bring each reported target clear of the bars and keep what the same rule still reports there.
+  for (const finding of violations.filter(({ id }) => id === "target-size")) {
+    const kept: typeof finding.nodes = [];
+    for (const { target } of finding.nodes) {
+      const selector = String(target[0]);
+      await page.locator(selector).evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      const clear = await new AxeBuilder({ page }).include(selector).withRules("target-size").analyze();
+      kept.push(...clear.violations.flatMap(({ nodes }) => nodes));
+    }
+    finding.nodes = kept;
+  }
+  expect(violations.filter(({ nodes }) => nodes.length > 0)).toEqual([]);
 }
 
 /**

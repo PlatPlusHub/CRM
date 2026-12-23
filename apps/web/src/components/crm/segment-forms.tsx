@@ -5,7 +5,8 @@ import { useActionState } from "react";
 import { archiveSegment, saveSegment } from "@/app/actions/settings";
 import { codeLabel } from "@/components/crm/display";
 import { AmountField } from "@/components/crm/finance-forms";
-import { CountrySelect, WriteAlert } from "@/components/crm/write-forms";
+import { useLabels } from "@/components/crm/labels";
+import { CountrySelect, TICK, TICK_ROW, WriteAlert } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,10 +21,10 @@ function Ticks({ legend, hint, name, options, chosen }: { legend: string; hint: 
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
       <p className="text-sm text-muted-foreground">{hint}</p>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
+      <div className="flex flex-wrap gap-x-5">
         {options.map(({ value, label }) => (
-          <label key={value} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name={name} value={value} defaultChecked={chosen.includes(value)} className="size-4 shrink-0 accent-primary" />
+          <label key={value} className={TICK_ROW}>
+            <input type="checkbox" name={name} value={value} defaultChecked={chosen.includes(value)} className={TICK} />
             {label}
           </label>
         ))}
@@ -35,7 +36,7 @@ function Ticks({ legend, hint, name, options, chosen }: { legend: string; hint: 
 /** A new segment, or `segment`'s rules changed (save_customer_segment writes every rule, so the form always holds them all). */
 export function SegmentForm({ options, segment }: { options: SegmentOptions; segment?: SegmentValues }) {
   const t = useTranslations("Segments");
-  const crm = useTranslations("Crm");
+  const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(saveSegment, undefined);

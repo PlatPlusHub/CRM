@@ -1,9 +1,13 @@
 import { getTranslations } from "next-intl/server";
+import { changeOf, isRecordKind, logFilter, reasonOf } from "@/lib/activity";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { countryName } from "@/lib/countries";
-import { listBookings, listCustomers, listInvoices, listLeads, listQuotations, listRefunds, listSupplierPayments } from "@/lib/crm";
+import { getAllActivity, listBookings, listCustomers, listInvoices, listLeads, listQuotations, listRefunds, listSupplierPayments } from "@/lib/crm";
 import { bookingStatus, invoiceStatus, priorityFilter, quotationStatus, refundStatus, searchTerm, sortOf, statusView } from "@/lib/crm-params";
 import { cairoTime, csvFile, exportCaller, noExport } from "@/lib/csv-export";
+import { featureLabel } from "@/lib/features";
+import { MOST_ROWS } from "@/lib/rows";
 
 type Cell = string | number | null | undefined;
 type Asked = { query: Record<string, string | undefined>; q: string; branch: string | undefined; locale: string; label: (group: string, code: string | null) => string | null };
@@ -99,14 +103,42 @@ const LISTS: Record<string, (asked: Asked) => Promise<Sheet>> = {
     }),
 };
 
+/** The activity log with the page's filters: whole, or not at all. */
+async function activity(locale: string, query: Asked["query"], label: Asked["label"]): Promise<Sheet | string> {
+  const [log, settings, permissions, crm, found] = await Promise.all([
+    getTranslations({ locale, namespace: "Activity" }),
+    getTranslations({ locale, namespace: "Settings" }),
+    getTranslations({ locale, namespace: "Permissions" }),
+    getLabels(locale),
+    getAllActivity(logFilter(query)),
+  ]);
+  if (!found) return log("tooMany", { count: MOST_ROWS });
+  const rows = found.rows.map((r) => ({ ...r, change: changeOf(r, { crm, log, settings }), name: found.records.get(r.entity_id ?? "")?.name }));
+  return sheet(rows, {
+    when: (r) => cairoTime(r.created_at),
+    person: (r) => r.actor_name ?? crm("system"),
+    event: (r) => label("event", r.event_type_code),
+    record: (r) => log(isRecordKind(r.entity_type) ? `kind.${r.entity_type}` : "otherRecord"),
+    name: (r) => (r.name && r.entity_type === "tenant_feature" ? featureLabel(permissions, r.name) : r.name),
+    from: (r) => r.change.from,
+    to: (r) => r.change.to,
+    reason: (r) => reasonOf(r, crm),
+  });
+}
+
 /** A list with the page's filters, search, order and branch as a CSV file: every row the caller may see, however many pages it takes. */
 export async function GET(request: Request, { params }: RouteContext<"/[locale]/app/export/[list]">) {
   const { locale: raw, list } = await params;
-  const { locale, query } = await exportCaller(request, raw);
-  const [t, crm, branch] = await Promise.all([getTranslations({ locale, namespace: "Export" }), getTranslations({ locale, namespace: "Crm" }), getBranchView()]);
+  const { locale, query, keys } = await exportCaller(request, raw);
+  const [t, crm, branch] = await Promise.all([getTranslations({ locale, namespace: "Export" }), getLabels(locale), getBranchView()]);
+  const label = (group: string, code: string | null) => (code && crm.has(`${group}.${code}`) ? crm(`${group}.${code}`) : code);
+  const file = ({ heads, rows }: Sheet) => csvFile(list, heads.map((head) => t(`column.${head}`)), rows);
+  if (list === "activity") {
+    if (!keys.has("VIEW_AUDIT_LOG")) return noExport((await getTranslations({ locale, namespace: "Activity" }))("noAccess"));
+    const found = await activity(locale, query, label);
+    return typeof found === "string" ? noExport(found, 422) : file(found);
+  }
   const read = Object.hasOwn(LISTS, list) ? LISTS[list] : undefined;
   if (!read) return noExport(t("noList"), 404);
-  const label = (group: string, code: string | null) => (code && crm.has(`${group}.${code}`) ? crm(`${group}.${code}`) : code);
-  const { heads, rows } = await read({ query, q: searchTerm(query.q), branch: branch?.id, locale, label });
-  return csvFile(list, heads.map((head) => t(`column.${head}`)), rows);
+  return file(await read({ query, q: searchTerm(query.q), branch: branch?.id, locale, label }));
 }

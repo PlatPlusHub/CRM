@@ -545,6 +545,12 @@
     backdrop-filter: var(--bar-filter);
   }
 
+  /* What stays in place inside a page while its rows move behind it: a save bar, a table's first column. Glass cards let
+     the page through, so here the same colour lies on an opaque ground. */
+  .pinned {
+    background: linear-gradient(var(--surface), var(--surface)) var(--canvas);
+  }
+
   /* Everything that opens over the page: menus, dialogs, the help panel, a chart's tooltip. */
   .pop {
     @apply bg-popover text-popover-foreground ring-1 ring-foreground/10;

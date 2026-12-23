@@ -8,6 +8,7 @@ import { Busy } from "@/components/crm/busy";
 import { codeLabel, Facts, Ltr, money, Section, When } from "@/components/crm/display";
 import { Letterhead, TotalInWords } from "@/components/crm/letterhead";
 import { Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { getReceipt } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -30,7 +31,7 @@ async function Receipt({ params }: { params: Promise<{ locale: string; id: strin
     getReceipt(id),
     getTranslations({ locale, namespace: "Receipts" }),
     getTranslations({ locale, namespace: "Invoices" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

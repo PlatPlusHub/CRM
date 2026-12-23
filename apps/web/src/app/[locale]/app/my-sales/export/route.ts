@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { getLabels } from "@/lib/company-names";
 import { listMySales } from "@/lib/crm";
 import { salesPeriod } from "@/lib/crm-params";
 import { cairoTime, csvFile, exportCaller } from "@/lib/csv-export";
@@ -13,7 +14,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[locale]/
   const [{ rows, currency }, t, crm] = await Promise.all([
     listMySales(period),
     getTranslations({ locale, namespace: "MySales" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
   ]);
   const label = (group: string, code: string) => (crm.has(`${group}.${code}`) ? crm(`${group}.${code}`) : code);
   return csvFile(

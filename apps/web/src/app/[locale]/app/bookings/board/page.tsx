@@ -11,6 +11,7 @@ import { BookingStatusBadge, codeLabel, Detail } from "@/components/crm/display"
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { bookingMoves, listBookings } from "@/lib/crm";
 import { BOOKING_MOVES, BOOKING_STATUSES } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
@@ -63,7 +64,7 @@ async function BookingBoard({ locale }: { locale: string }) {
     Promise.all(BOOKING_STATUSES.map((status) => listBookings({ status, page: 1, branch }))),
     getPermissionKeys(),
     getTranslations({ locale, namespace: "Bookings" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const columns: BoardColumn[] = BOOKING_STATUSES.map((status, i) => ({

@@ -11,7 +11,6 @@ import {
   endPlacement,
   placeMember,
   revokeRole,
-  savePermissions,
   type SecurityAction,
   setStructureActive,
   updateBranch,
@@ -19,7 +18,6 @@ import {
   updateMember,
   userSecurity,
 } from "@/app/actions/admin";
-import { Surface } from "@/components/app/page";
 import { codeLabel } from "@/components/crm/display";
 import { Check, CodeSelect, WriteAlert } from "@/components/crm/write-forms";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -186,59 +184,6 @@ export function AccountSecurityForm({ userId, action }: { userId: string; action
       ) : null}
       <Button type="submit" variant={action === "suspend" ? "destructive" : "outline"} size="sm" disabled={!hydrated || pending}>
         {pending ? c("pending") : label}
-      </Button>
-    </form>
-  );
-}
-
-export type PermissionRow = { key: string; group: string; effective: boolean; fromRole: boolean; grant: boolean; deny: boolean; planAllows: boolean; mayChange: boolean };
-
-/**
- * One member's permissions (SPEC-356 G20): a tick per key the viewer may change and one Save; the rest stay read-only
- * with how the member holds them. The save re-reads what may change, and the database decides every write.
- */
-export function PermissionsForm({ userId, permissions, groups }: { userId: string; permissions: PermissionRow[]; groups: { code: string; label: string }[] }) {
-  const t = useTranslations("Admin");
-  const c = useTranslations("Crm.write");
-  const [state, action, pending] = useActionState(savePermissions, undefined);
-  const hydrated = useHydrated();
-  const status = (p: PermissionRow) => (p.deny ? t("denied") : !p.planAllows ? t("notInPlan") : p.grant ? t("granted") : p.fromRole ? t("fromRole") : t("notAllowed"));
-  return (
-    <form action={action} aria-label={t("savePermissions")} className="flex flex-col gap-4">
-      <Hidden userId={userId} />
-      <p className="text-sm text-muted-foreground">{t("permissionsEditIntro")}</p>
-      <WriteAlert error={state?.error} />
-      <div data-testid="member-permissions" className="grid gap-3 md:grid-cols-2">
-        {groups.map((group) => (
-          <Surface key={group.code} className="p-4">
-            <h3 className="mb-2 text-sm font-semibold">{group.label}</h3>
-            <ul className="flex flex-col gap-1.5 text-xs">
-              {permissions
-                .filter((p) => p.group === group.code)
-                .map((p) => (
-                  <li key={p.key} data-permission={p.key} data-effective={p.effective} className="flex flex-wrap items-center justify-between gap-2">
-                    {p.mayChange ? (
-                      <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                        <input type="hidden" name="offered" value={p.key} />
-                        <input type="checkbox" name="perm" value={p.key} defaultChecked={p.effective} className="size-6 shrink-0 accent-primary" />
-                        <code dir="ltr" className="font-medium">
-                          {p.key}
-                        </code>
-                      </label>
-                    ) : (
-                      <code dir="ltr" className={p.effective ? "font-medium" : "text-muted-foreground line-through"}>
-                        {p.key}
-                      </code>
-                    )}
-                    <span className="text-muted-foreground">{status(p)}</span>
-                  </li>
-                ))}
-            </ul>
-          </Surface>
-        ))}
-      </div>
-      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
-        {pending ? c("pending") : t("savePermissions")}
       </Button>
     </form>
   );

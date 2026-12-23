@@ -8,6 +8,7 @@ import { destination, tripDays } from "@/components/crm/booking-list";
 import { InstalmentPlanForm, SettlementForm } from "@/components/crm/booking-money-forms";
 import { Busy } from "@/components/crm/busy";
 import { Badge } from "@/components/ui/badge";
+import { CreditWarning } from "@/components/crm/credit-warning";
 import { BookingItemStatusBadge, BookingStatusBadge, codeLabel, Facts, FinanceStatusBadge, Ltr, money, Section, When } from "@/components/crm/display";
 import { Day } from "@/components/crm/finance-list";
 import { NUMBER } from "@/components/crm/profit";
@@ -40,6 +41,8 @@ import {
   getPaymentSchedule,
   getServiceDetails,
 } from "@/lib/crm";
+import { getLabels } from "@/lib/company-names";
+import { priceSeen } from "@/lib/crm-forms";
 import { BOOKING_ITEM_MOVES, BOOKING_MOVES, zonedDay } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
@@ -87,7 +90,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
     getBooking(id),
     getBookingOptions(locale),
     getTranslations({ locale, namespace: "Bookings" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();
@@ -143,6 +146,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
       >
         <BackLink href="/app/bookings">{b("title")}</BackLink>
       </PageHeader>
+      {open && booking.customer ? <CreditWarning customerId={booking.customer.id} locale={locale} /> : null}
 
       <BookingMoves key={status} bookingId={booking.id} from={status} moves={bookingMoves(options.keys, status, BOOKING_MOVES)} />
 
@@ -287,6 +291,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                                   key={`review-${since}`}
                                   bookingId={booking.id}
                                   approvalId={pendingApproval.id}
+                                  seen={priceSeen(item)}
                                   mayDecide={options.mayApproveFinance}
                                   mayCancel={options.mayRequestFinance}
                                 />

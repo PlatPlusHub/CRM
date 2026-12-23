@@ -6,6 +6,7 @@ import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { codeLabel, Facts, Ltr, money, Section, When } from "@/components/crm/display";
 import { Timeline } from "@/components/crm/timeline";
+import { getLabels } from "@/lib/company-names";
 import { getSupplier, getSupplierOptions } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
 
@@ -31,7 +32,7 @@ async function Supplier({ params }: { params: Promise<{ locale: string; id: stri
   const [data, s, crm, format] = await Promise.all([
     getSupplier(id, options.mayViewCredit),
     getTranslations({ locale, namespace: "Suppliers" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();

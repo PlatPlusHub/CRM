@@ -14,12 +14,12 @@ import { psql, stackStatus } from "./local-stack.mjs";
 const COMPANIES = { a: { name: "Nile Travel", slug: "nile-travel" }, b: { name: "Delta Tours", slug: "delta-tours" }, c: { name: "Sinai Trips", slug: "sinai-trips" } };
 
 /**
- * Per world: the tenant id prefix, one staff id prefix per group (ROLES, WRITERS, SOLO, STEWARDS, ADMINS, VIEWPOINTS), and
+ * Per world: the tenant id prefix, one staff id prefix per group (the order of GROUPS), and
  * the email domain. VIEWPOINTS is the demo world's only; the e2e world never seeds it.
  */
 const WORLDS = {
-  demo: { tenant: "fe1", staff: ["fe1", "fe3", "fe4", "fe8", "fea", "fec"], domain: (g) => ["fe1.test", "fe3.test", "fe4.test", "fe8.test", "fea.test", "nile.test"][g] },
-  e2e: { tenant: "fe2", staff: ["fe5", "fe6", "fe7", "fe9", "feb"], domain: () => "e2e.test" },
+  demo: { tenant: "fe1", staff: ["fe1", "fe3", "fe4", "fe8", "fea", "fee", "fec"], domain: (g) => ["fe1.test", "fe3.test", "fe4.test", "fe8.test", "fea.test", "fee.test", "nile.test"][g] },
+  e2e: { tenant: "fe2", staff: ["fe5", "fe6", "fe7", "fe9", "feb", "fef"], domain: () => "e2e.test" },
 };
 const worldOf = (slot) => (slot === "demo" ? "demo" : "e2e");
 
@@ -91,6 +91,12 @@ export const ADMINS = {
   reporter: { tenant: "c", role: "ceo", name: "Sherine Fawzy" },
 };
 
+/** Two more CEOs, for the control spec (F4): controller, the features and who may use them; curator, the lists and the activity log. */
+export const CONTROLLERS = {
+  controller: { tenant: "c", role: "ceo", name: "Laila Hassan" },
+  curator: { tenant: "c", role: "ceo", name: "Samia Refaat" },
+};
+
 /**
  * S8 G16: Nile Travel as a whole company, so each viewpoint can be tried by hand in the demo world. Two branches, Cairo
  * (b1) with one department of every type and Alexandria (b2) with four; per department a manager, a senior and a staff
@@ -124,7 +130,7 @@ export const VIEWPOINTS = (() => {
   return Object.fromEntries(seats.map(([who, s], i) => [who, { tenant: "a", name: `${FIRST[i % FIRST.length]} ${FAMILY[i % FAMILY.length]}`, ...s }]));
 })();
 
-const GROUPS = [ROLES, WRITERS, SOLO, STEWARDS, ADMINS, VIEWPOINTS];
+const GROUPS = [ROLES, WRITERS, SOLO, STEWARDS, ADMINS, CONTROLLERS, VIEWPOINTS];
 const groupIndex = (who) => GROUPS.findIndex((g) => who in g);
 
 const SLOTS = ["demo", "mobile-390", "desktop"];
@@ -156,7 +162,7 @@ const MARKER = "mona.elsayed@example.com";
 
 const person = (who) => GROUPS[groupIndex(who)][who];
 
-/** @param {string} slot @param {keyof typeof ROLES | keyof typeof WRITERS | keyof typeof SOLO | keyof typeof STEWARDS | keyof typeof ADMINS} who (the e2e tests' accounts; the demo world also passes VIEWPOINTS keys) */
+/** @param {string} slot @param {keyof typeof ROLES | keyof typeof WRITERS | keyof typeof SOLO | keyof typeof STEWARDS | keyof typeof ADMINS | keyof typeof CONTROLLERS} who (the e2e tests' accounts; the demo world also passes VIEWPOINTS keys) */
 export function accountEmail(slot, who) {
   const domain = WORLDS[worldOf(slot)].domain(groupIndex(who));
   return slot === "demo" ? `${who}@${domain}` : `${who}.${slot}@${domain}`;

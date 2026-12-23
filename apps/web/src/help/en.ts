@@ -79,6 +79,7 @@ export const guide: Guide = {
       "Sort by next follow-up to see who to call first.",
       "Press [WhatsApp.open] on a lead to write to the customer with a ready text.",
       "Managers tick new leads and press [Crm.routing.send] to share them fairly.",
+      "To give many leads to one person, open [Crm.bulk.leads], tick them and choose the handler.",
     ],
   },
   tasks: {
@@ -87,6 +88,7 @@ export const guide: Guide = {
       "Press [Crm.tasks.new], write the task and set when it is due.",
       "Press [Crm.tasks.move.in_progress] when you begin and [Crm.tasks.move.completed] when you finish.",
       "To pass a task to a colleague, open it and use [Crm.tasks.handOver].",
+      "To finish, cancel or hand over many at once, open [Crm.bulk.tasks] and tick them.",
     ],
     tips: ["Add a task from a customer, lead or booking page and it stays linked to that record."],
   },
@@ -181,6 +183,7 @@ export const guide: Guide = {
     tips: [
       "A service marked [Bookings.financeApproval] cannot start until finance agrees.",
       "Cancelling a booking or a service needs a reason, kept in its history.", "To cancel a service and give money back, use [Bookings.settlement.cancel]: it shows what the company keeps before you save.",
+      "To save typing, open [Bookings.passportReader.title] in the traveller's form and choose a picture of the passport, or type its two bottom lines. The picture stays on your device. Then compare every detail with the passport.",
     ],
   },
   suppliers: {
@@ -266,10 +269,11 @@ export const guide: Guide = {
   adminUsers: {
     about: "Your colleagues, their roles and their branches.",
     steps: [
+      "Find a colleague by name or email, or narrow the list by status, role or branch.",
       "Press [Admin.newMember] and fill in the name and email.",
       "On the member's page, give a role with [Admin.assignRole] and choose how far it reaches.",
       "Place them in a branch with [Admin.placeMember].",
-      "Add or remove single permissions if the role does not fit exactly.",
+      "Add or remove single permissions if the role does not fit exactly, or start from [Admin.copyAccess] and check the ticks before you save.",
     ],
     tips: ["Someone left or lost a phone? Open [Admin.securitySection] on their page to suspend the account or reset its sign-in."],
   },
@@ -281,13 +285,38 @@ export const guide: Guide = {
     about: "The roles you can give and what each one allows. This page is for reading.",
     steps: ["Open a role to see its permissions.", "Give roles to a colleague on their page in [Nav.adminUsers]."],
   },
+  adminFeatures: {
+    about: "Who can use what: one feature or a whole group at a time, for one person or for the company.",
+    steps: [
+      "In [Features.members], find the person and tick a group, or open the group and tick single features.",
+      "In [Features.company], untick a feature nobody in the company should use.",
+      "In [Features.groups], name the groups your way and choose what is listed in each.",
+      "Press [Features.save]: nothing changes before that.",
+    ],
+    tips: ["You can give only what you hold yourself, and only to people you manage."],
+  },
+  adminLists: {
+    about: "The choices your team picks from, such as services, lead sources and payment methods.",
+    steps: ["Open a list, change a name or its [Lists.position], and press [Lists.save].", "Untick [Lists.offered] to stop offering a choice.", "Add your own with [Lists.add]."],
+    tips: ["Records keep the choice they have, even when it is no longer offered."],
+  },
+  adminActivity: {
+    about: "Everything done in the company: who did it, what changed, and when.",
+    steps: [
+      "Choose a [Activity.person], [Activity.event], a [Activity.record] or days, then press [Activity.show].",
+      "Open the record's name to see it.",
+      "Press [Activity.export] to take the same entries to a spreadsheet.",
+    ],
+    tips: ["Entries cannot be changed or deleted, by anyone."],
+  },
   settings: {
     about: "Your details, how the app looks, and your account's safety.",
     steps: [
       "Choose the [Appearance.theme] and the [Appearance.lighting] you like. They are kept on this device.",
       "Change the language at the top of any page.",
       "Under [Settings.reminders], turn off the ones you do not need.",
-      "If you manage the company's settings, choose the logo, licence number and reminder days under [Settings.companySettings].",
+      "If you manage the company's settings, choose the logo, licence number and reminder days under [Settings.companySettings], and the [Settings.markup] that needs no approval.",
+      "See what you can use, and why the rest is closed, under [Settings.access].",
       "Lost a phone or laptop? Press [Settings.signOutEverywhere].",
     ],
     tips: ["Your name, email and phone are kept by your administrator."],

@@ -1,6 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { type Entry, isRecordKind, type LogFilter, RECORD_KINDS, type RecordKind } from "./activity";
 import { countryList } from "./countries";
+import { type Feature, type FeatureGroup, OTHER_GROUP } from "./features";
+import { COMPANY_LISTS, type CompanyList, isCompanyList, orderedCodes } from "./labels";
 import { DETAIL_CATALOGS, DETAIL_KINDS, DETAIL_TABLES, type DetailCatalog, type ServiceDetail, SERVICE_DETAILS } from "./service-details";
 import {
   BOOKING_MOVE_PERMISSION,
@@ -36,10 +39,10 @@ import {
   zonedDay,
 } from "@/lib/crm-params";
 import { dailySeries, totalsBy, utcDays } from "@/lib/charts";
-import { REMINDER_KINDS } from "@/lib/crm-forms";
-import { everyRow } from "@/lib/rows";
+import { priceSeen, REMINDER_KINDS } from "@/lib/crm-forms";
+import { everyRow, MOST_ROWS, PAGE_ROWS } from "@/lib/rows";
 import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
-import { managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
+import { coversKey, managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
 
 /**
  * CRM reads for FE-2. Like dal.ts, every read runs as the signed-in user: RLS, customer_credit's may_view and the
@@ -175,6 +178,18 @@ export const getCustomer360 = cache(async (id: string) => {
   };
 });
 
+/**
+ * What the customer owes against the credit limit, or null when the caller may not read it: the database refuses a
+ * customer outside the caller's branches (42501), and a booking of such a customer is still theirs to open.
+ */
+export const getCustomerCredit = cache(async (customerId: string) => {
+  const supabase = await database();
+  const { data, error } = await supabase.rpc("customer_credit", { p_customer_id: customerId }).maybeSingle();
+  if (error?.code === "42501") return null;
+  if (error) fail("credit", error);
+  return data?.may_view ? data : null;
+});
+
 export async function listLeads({
   status,
   priority,
@@ -273,6 +288,13 @@ export async function getLeadAssignments(leadId: string) {
 
 type LeadForControls = { id: string; lead_status_code: string; assigned_user_id: string | null };
 
+/** The active people a lead may be handed to. */
+export async function getLeadAssignees() {
+  const { data, error } = await (await database()).from("users").select("id, full_name, email").eq("is_active", true).order("full_name").order("email");
+  if (error) fail("staff", error);
+  return data;
+}
+
 /**
  * What the lead page's work section needs: the booking readiness and assignment origin the database derives, the
  * caller's own staff id and permission keys (to choose which controls to offer), the closure reasons and the active
@@ -291,12 +313,7 @@ export async function getLeadControls(lead: LeadForControls) {
   if (origin.error) fail("the assignment history", origin.error);
   const mayAssign = keys.has("ASSIGN_LEAD");
   const mayReassign = keys.has("REASSIGN_LEAD");
-  let assignees: { id: string; full_name: string; email: string | null }[] = [];
-  if (mayAssign || mayReassign) {
-    const { data, error } = await supabase.from("users").select("id, full_name, email").eq("is_active", true).order("full_name").order("email");
-    if (error) fail("staff", error);
-    assignees = data;
-  }
+  const assignees = mayAssign || mayReassign ? await getLeadAssignees() : [];
   const first = origin.data?.first_user_id ?? null;
   const names = await actorNames(first ? [first] : []);
   return {
@@ -312,22 +329,14 @@ export async function getLeadControls(lead: LeadForControls) {
   };
 }
 
-/** Active catalog codes of the given types in catalog order, each code once (a tenant row and a shared row may share a code). */
+/** Active catalog codes of the given types in the company's order, each once: a company's own row speaks for the built-in one. */
 async function catalogCodes(types: string[]) {
   const { data, error } = await (await database())
     .from("catalog_values")
-    .select("catalog_type_code, code, tenant_id, sort_order")
-    .in("catalog_type_code", types)
-    .eq("is_active", true)
-    .order("sort_order")
-    .order("code");
+    .select("catalog_type_code, code, tenant_id, sort_order, is_active")
+    .in("catalog_type_code", types);
   if (error) fail("the catalog", error);
-  const byType = new Map<string, string[]>(types.map((t) => [t, []]));
-  for (const row of data) {
-    const codes = byType.get(row.catalog_type_code);
-    if (codes && !codes.includes(row.code)) codes.push(row.code);
-  }
-  return byType;
+  return orderedCodes(data, types);
 }
 
 /** The active branch and department pairs a record can be placed in, and the caller's own when it is one of them. */
@@ -1306,6 +1315,18 @@ export async function getApprovalStatus(id: string) {
   return data?.approval_status_code ?? null;
 }
 
+/** The price and cost a finance request stands for now, as the caller sees them, or null when they cannot be read. */
+export async function getApprovalPrice(id: string) {
+  if (!isUuid(id)) return null;
+  const supabase = await database();
+  const request = await supabase.from("approval_requests").select("item:booking_items!approval_requests_booking_item_id_fkey(id, selling_amount, currency_code)").eq("id", id).maybeSingle();
+  const item = request.data?.item;
+  if (!item) return null;
+  const profit = await supabase.from("booking_item_profit").select("cost_amount").eq("booking_item_id", item.id).maybeSingle();
+  if (profit.error) return null;
+  return priceSeen({ ...item, cost_amount: profit.data?.cost_amount ?? null });
+}
+
 const DETAIL_CATALOG_TYPES = Object.keys(DETAIL_CATALOGS) as DetailCatalog[];
 
 /**
@@ -2178,7 +2199,7 @@ export async function getAdminOptions() {
 }
 
 const STAFF_ROW =
-  "id, full_name, email, is_active, auth_user_id, grants:user_role_assignments!user_role_assignments_user_id_fkey(is_active, starts_at, ends_at, role:roles!user_role_assignments_role_id_fkey(code)), placements:user_branch_assignments!user_branch_assignments_user_id_fkey(is_primary, ends_at, branch:branches!user_branch_assignments_branch_id_fkey(name))";
+  "id, full_name, email, is_active, auth_user_id, grants:user_role_assignments!user_role_assignments_user_id_fkey(is_active, starts_at, ends_at, role:roles!user_role_assignments_role_id_fkey(code)), placements:user_branch_assignments!user_branch_assignments_user_id_fkey(is_primary, ends_at, branch:branches!user_branch_assignments_branch_id_fkey(id, name))";
 
 /**
  * Every member of the company by name, read whole (a company's staff is small): whether they can sign in yet (an
@@ -2195,7 +2216,7 @@ export async function listStaff() {
     isActive: u.is_active,
     invited: u.auth_user_id === null,
     roles: [...new Set(u.grants.filter((g) => live(g, now)).flatMap((g) => (g.role ? [g.role.code] : [])))].sort(),
-    branch: u.placements.find((p) => p.is_primary && p.ends_at === null)?.branch?.name ?? null,
+    branch: u.placements.find((p) => p.is_primary && p.ends_at === null)?.branch ?? null,
   }));
 }
 
@@ -2237,12 +2258,19 @@ export type MemberPermission = { key: string; group: string; effective: boolean;
 /** Keys only the platform grants (guard_platform_permission_grant refuses them), so a company form never offers them. */
 const PLATFORM_KEYS = new Set(["MANAGE_SUBSCRIPTION", "REVIEW_SUBSCRIPTION_PAYMENT"]);
 
-/** Whether the viewer may tick a key (G20): in the plan, held by the viewer, not platform-only. The database still decides. */
-function mayChangePermission(p: MemberPermission, viewerKeys: ReadonlySet<string>) {
-  return p.planAllows && viewerKeys.has(p.key) && !PLATFORM_KEYS.has(p.key);
+/**
+ * Whether the viewer may tick a key (G20): in the plan, not switched off for the company, theirs to give (coversKey),
+ * not platform-only. The database still decides.
+ */
+export function mayChangePermission(p: { key: string; planAllows: boolean; companyOff: boolean }, mayGive: (key: string) => boolean) {
+  return p.planAllows && !p.companyOff && mayGive(p.key) && !PLATFORM_KEYS.has(p.key);
 }
 
-async function memberPermissions(id: string): Promise<MemberPermission[]> {
+/** The keys some role in use carries. */
+const carriedKeys = (roles: Awaited<ReturnType<typeof listRoles>>) => new Set(roles.flatMap((r) => (r.isActive ? r.permissions.map((p) => p.key) : [])));
+
+/** One member's permissions; without an id the caller's own, which everyone may read. */
+async function memberPermissions(id?: string): Promise<MemberPermission[]> {
   const { data, error } = await (await database()).rpc("effective_permissions", { p_user_id: id });
   if (error) fail("the member's permissions", error);
   return data
@@ -2250,32 +2278,221 @@ async function memberPermissions(id: string): Promise<MemberPermission[]> {
     .sort((a, b) => a.group.localeCompare(b.group) || a.key.localeCompare(b.key));
 }
 
+/** The keys a member can use now, as the database computes them: what copying their access offers for review. */
+export async function getUsableKeys(id: string) {
+  return (await memberPermissions(id)).filter((p) => p.effective).map((p) => p.key);
+}
+
 /**
- * What the permissions form needs to save (G20), read fresh at the save: the member's permissions, the keys the viewer
- * may change, and the id of each live override (grant or deny) by key, which revoke_user_permission takes.
+ * What the caller can use and why not the rest. Only a holder of the features key may read the company's switches, so a
+ * switched-off feature is told by what is left: held, in the plan, and still not usable.
  */
-export async function getPermissionSaveState(id: string) {
-  if (!isUuid(id)) return null;
-  const now = new Date().toISOString();
-  const [rows, keys, overrides] = await Promise.all([
-    memberPermissions(id),
-    getPermissionKeys(),
-    (await database())
-      .from("user_permission_grants")
-      .select("id, effect, permission:permissions!user_permission_grants_permission_id_fkey(key)")
-      .eq("user_id", id)
-      .eq("is_active", true)
-      .lte("starts_at", now)
-      .or(`ends_at.is.null,ends_at.gt.${now}`),
+export async function getMyAccess(mayReadFeatures: boolean) {
+  const [rows, catalog] = await Promise.all([memberPermissions(), mayReadFeatures ? getFeatures() : null]);
+  const placed = new Map(catalog?.features.map((f) => [f.key, f.group]));
+  return {
+    groups: catalog?.groups ?? [],
+    permissions: rows
+      .filter((p) => p.effective || !PLATFORM_KEYS.has(p.key))
+      .map((p) => ({ ...p, group: placed.get(p.key) ?? (p.group || OTHER_GROUP), companyOff: (p.grant || p.fromRole) && !p.deny && p.planAllows && !p.effective, mayChange: false })),
+  };
+}
+
+/** The features a company can use, with the group each is listed under, and the groups in the company's order. */
+export const getFeatures = cache(async (): Promise<{ features: Feature[]; groups: FeatureGroup[] }> => {
+  const supabase = await database();
+  const [catalog, groups] = await Promise.all([supabase.rpc("feature_catalog"), supabase.rpc("feature_group_list")]);
+  if (catalog.error || groups.error) fail("the features", catalog.error || groups.error);
+  return {
+    features: catalog.data.map((f) => ({
+      key: f.permission_key,
+      builtIn: f.built_in_group,
+      group: f.group_code,
+      isOn: f.is_enabled,
+      canSwitchOff: f.can_switch_off,
+      planAllows: f.plan_allows,
+    })),
+    groups: groups.data.filter((g) => g.is_active).map((g) => ({ code: g.code, name: g.name, sortOrder: g.sort_order, isBuiltIn: g.is_built_in })),
+  };
+});
+
+/** A choice of a company list. `original` is the built-in name behind it, or null for one the company added. */
+export type ListValue = { list: CompanyList; code: string; label: string; original: string | null; sortOrder: number; isActive: boolean };
+
+/** Every choice of the lists a company can word itself, in its own order. */
+export async function getLists(): Promise<ListValue[]> {
+  const supabase = await database();
+  const [values, builtIn] = await Promise.all([
+    supabase.rpc("list_values"),
+    supabase.from("catalog_values").select("catalog_type_code, code, label").is("tenant_id", null).in("catalog_type_code", Object.keys(COMPANY_LISTS)),
   ]);
-  if (overrides.error) fail("the member's permission overrides", overrides.error);
-  const grantIds = new Map<string, string>();
-  const denyIds = new Map<string, string>();
-  for (const o of overrides.data) {
-    const key = o.permission?.key;
-    if (key) (o.effect === "deny" ? denyIds : grantIds).set(key, o.id);
+  if (values.error || builtIn.error) fail("the lists", values.error || builtIn.error);
+  const originals = new Map(builtIn.data.map((v) => [`${v.catalog_type_code}.${v.code}`, v.label]));
+  return values.data.flatMap((v) =>
+    isCompanyList(v.list_code)
+      ? [{ list: v.list_code, code: v.code, label: v.label, original: originals.get(`${v.list_code}.${v.code}`) ?? null, sortOrder: v.sort_order, isActive: v.is_active }]
+      : [],
+  );
+}
+
+type Database = Awaited<ReturnType<typeof database>>;
+type Named = { id: string; name: string | null; /** The record whose page shows it, when that is another one. */ shownOn?: string };
+type NameRead = (supabase: Database, ids: string[]) => PromiseLike<{ data: Named[] | null; error: unknown }>;
+
+const byCustomer = (rows: { id: string; customer: { full_name: string } | null }[] | null) => rows?.map((r) => ({ id: r.id, name: r.customer?.full_name ?? null })) ?? null;
+
+/** How a record of each kind is called, read under RLS: a record the reader may not see stays unnamed and unlinked. */
+const NAMES: Partial<Record<RecordKind, NameRead>> = {
+  customer: (db, ids) => db.from("customers").select("id, name:full_name").in("id", ids),
+  lead: (db, ids) => db.from("leads").select("id, name:title").in("id", ids),
+  quotation: (db, ids) => db.from("quotations").select("id, name:quotation_number").in("id", ids),
+  booking: (db, ids) => db.from("bookings").select("id, name:booking_reference").in("id", ids),
+  booking_item: async (db, ids) => {
+    const { data, error } = await db.from("booking_items").select("id, booking:bookings(id, booking_reference)").in("id", ids);
+    return { data: data?.map((r) => ({ id: r.id, name: r.booking?.booking_reference ?? null, shownOn: r.booking?.id })) ?? null, error };
+  },
+  invoice: (db, ids) => db.from("invoices").select("id, name:invoice_number").in("id", ids),
+  receipt: (db, ids) => db.from("receipts").select("id, name:receipt_number").in("id", ids),
+  complaint: (db, ids) => db.from("complaints").select("id, name:title").in("id", ids),
+  service_request: (db, ids) => db.from("service_requests").select("id, name:title").in("id", ids),
+  document: (db, ids) => db.from("documents").select("id, name:title").in("id", ids),
+  supplier: (db, ids) => db.from("suppliers").select("id, name").in("id", ids),
+  user: (db, ids) => db.from("users").select("id, name:full_name").in("id", ids),
+  branch: (db, ids) => db.from("branches").select("id, name").in("id", ids),
+  department: (db, ids) => db.from("departments").select("id, name").in("id", ids),
+  passenger: (db, ids) => db.from("passengers").select("id, name:full_name").in("id", ids),
+  task: (db, ids) => db.from("tasks").select("id, name:title").in("id", ids),
+  marketing_campaign: (db, ids) => db.from("marketing_campaigns").select("id, name:campaign_name").in("id", ids),
+  conversation: async (db, ids) => {
+    const { data, error } = await db.from("conversations").select("id, customer:customers(full_name)").in("id", ids);
+    return { data: byCustomer(data), error };
+  },
+  refund: async (db, ids) => {
+    const { data, error } = await db.from("refunds").select("id, customer:customers(full_name)").in("id", ids);
+    return { data: byCustomer(data), error };
+  },
+  payment: (db, ids) => db.from("payments").select("id, name:reference_number").in("id", ids),
+  company_asset: (db, ids) => db.from("company_assets").select("id, name").in("id", ids),
+  financial_account: (db, ids) => db.from("financial_accounts").select("id, name").in("id", ids),
+  feature_group: (db, ids) => db.from("feature_groups").select("id, name").in("id", ids),
+  tenant_feature: async (db, ids) => {
+    const { data, error } = await db.from("tenant_features").select("id, feature:permissions(key)").in("id", ids);
+    return { data: data?.map((r) => ({ id: r.id, name: r.feature?.key ?? null })) ?? null, error };
+  },
+};
+
+/** The records a request may name at once: their ids travel in its address. */
+const NAMES_AT_ONCE = 100;
+
+/** The records some entries are about, by id: each one's name, and its page when it has one. */
+async function recordsOf(entries: { entity_type: string; entity_id: string | null }[]) {
+  const supabase = await database();
+  const ids = new Map<RecordKind, Set<string>>();
+  for (const { entity_type: kind, entity_id: id } of entries) {
+    if (id && isRecordKind(kind)) ids.set(kind, (ids.get(kind) ?? new Set()).add(id));
   }
-  return { permissions: rows, changeable: new Set(rows.filter((p) => mayChangePermission(p, keys)).map((p) => p.key)), grantIds, denyIds };
+  const records = new Map<string, { name: string | null; href: string | null }>();
+  await Promise.all(
+    [...ids].map(async ([kind, set]) => {
+      const read = NAMES[kind];
+      if (!read) return;
+      const all = [...set];
+      for (let at = 0; at < all.length; at += NAMES_AT_ONCE) {
+        const { data, error } = await read(supabase, all.slice(at, at + NAMES_AT_ONCE));
+        if (error || !data) fail("the records of the activity log", error);
+        const path = RECORD_KINDS[kind];
+        for (const r of data) records.set(r.id, { name: r.name, href: path ? `${path}/${r.shownOn ?? r.id}` : null });
+      }
+    }),
+  );
+  return records;
+}
+
+export type ActivityRow = Entry & { seq: number; created_at: string; actor_user_id: string | null; actor_name: string | null; entity_id: string | null };
+
+/** Entries on one page of the activity log. */
+const LOG_PAGE = 50;
+
+/** The log's own read, newest first: the database checks the key and keeps to the caller's company. */
+async function activityRows(filter: LogFilter, limit: number): Promise<ActivityRow[]> {
+  const { data, error } = await (await database()).rpc("activity_log", {
+    p_user_id: filter.person,
+    p_event_type_code: filter.event,
+    p_entity_type: filter.kind,
+    p_from: filter.from,
+    p_to: filter.to,
+    p_before: filter.before,
+    p_limit: limit,
+  });
+  if (error) fail("the activity log", error);
+  return data;
+}
+
+/** One page of the activity log, what its records are called, and where the older entries start (null when there are none). */
+export async function getActivity(filter: LogFilter) {
+  const read = await activityRows(filter, LOG_PAGE + 1);
+  const rows = read.slice(0, LOG_PAGE);
+  return { rows, records: await recordsOf(rows), older: read.length > LOG_PAGE ? rows[LOG_PAGE - 1].seq : null };
+}
+
+/** Every entry the filter matches, for the file; null when there are more than one file may hold, so a part never passes for the whole. */
+export async function getAllActivity(filter: LogFilter) {
+  const rows: ActivityRow[] = [];
+  for (let before = filter.before; ; before = rows[rows.length - 1].seq) {
+    const read = await activityRows({ ...filter, before }, PAGE_ROWS);
+    rows.push(...read);
+    if (rows.length > MOST_ROWS) return null;
+    if (read.length < PAGE_ROWS) return { rows, records: await recordsOf(rows) };
+  }
+}
+
+/** The kinds of event the log's filter offers. */
+export const getEventTypes = async () => (await catalogCodes(["event_type"])).get("event_type") ?? [];
+
+/** People across the features table at once: few enough to read side by side. */
+export const MEMBERS_PER_PAGE = 8;
+
+/**
+ * The active members by name, a few at a time, each with the features they can use now and whether the viewer may
+ * change them (reach.ts). The database decides every change again.
+ */
+export async function listMemberFeatures({ page, q }: { page: number; q: string | null }) {
+  const supabase = await database();
+  const viewer = await getStaff();
+  if (!viewer) return { members: [], total: 0, mayGive: () => false };
+  let query = supabase
+    .from("users")
+    .select(
+      "id, full_name, grants:user_role_assignments!user_role_assignments_user_id_fkey(scope_type, branch_id, department_id, is_active, starts_at, ends_at, role:roles!user_role_assignments_role_id_fkey(code)), placements:user_branch_assignments!user_branch_assignments_user_id_fkey(branch_id, department_id, ends_at)",
+      { count: "exact" },
+    )
+    .eq("is_active", true);
+  if (q) query = query.or(ilikeAny(["full_name", "email"], q));
+  const { from, to } = pageRange(page, MEMBERS_PER_PAGE);
+  const [{ data, count, error }, mine, held, roles] = await Promise.all([
+    query.order("full_name").order("id").range(from, to),
+    roleGrants(viewer.id),
+    getHeldKeys(),
+    listRoles(),
+  ]);
+  if (error) fail("the members", error);
+  const now = Date.now();
+  const manager = { id: viewer.id, grants: mine };
+  const carried = carriedKeys(roles);
+  const members = await Promise.all(
+    data.map(async (u) => ({
+      id: u.id,
+      name: u.full_name,
+      reached: reaches(manager, u.id, {
+        grants: u.grants.filter((g) => live(g, now)).map(roleGrant),
+        placements: u.placements
+          .filter((p) => p.ends_at === null || Date.parse(p.ends_at) > now)
+          .map((p) => ({ scope: "branch" as const, branchId: p.branch_id, departmentId: p.department_id })),
+      }),
+      on: (await memberPermissions(u.id)).filter((p) => p.effective).map((p) => p.key),
+    })),
+  );
+  return { members, total: count ?? 0, mayGive: (key: string) => coversKey(manager, held, carried, key) };
 }
 
 const roleGrant = (g: { scope_type: string; branch_id: string | null; department_id: string | null; role: { code: string } | null }) => ({
@@ -2305,9 +2522,8 @@ async function roleGrants(userId: string) {
 export const getStaffDetail = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const supabase = await database();
-  const [viewer, keys, held, options, user, grants, placements, roles, structure] = await Promise.all([
+  const [viewer, held, options, user, grants, placements, roles, structure] = await Promise.all([
     getStaff(),
-    getPermissionKeys(),
     getHeldKeys(),
     getAdminOptions(),
     supabase.from("users").select("id, full_name, email, phone, is_active, auth_user_id, created_at").eq("id", id).maybeSingle(),
@@ -2341,10 +2557,19 @@ export const getStaffDetail = cache(async (id: string) => {
   const mayManageMember = options.mayManageUsers && managesMember(manager, id, position);
   const roleKeys = roles.filter((r) => r.isActive).map((r) => ({ code: r.code, keys: r.permissions.map((p) => p.key) }));
   const grantable = new Set(roleKeys.filter((r) => managesRole(manager, held, r)).map((r) => r.code));
-  let permissions: (MemberPermission & { mayChange: boolean })[] | null = null;
+  let permissions: (MemberPermission & { companyOff: boolean; mayChange: boolean })[] | null = null;
+  let featureGroups: FeatureGroup[] = [];
   if (options.mayReadPermissions) {
     const reached = reaches(manager, id, position);
-    permissions = (await memberPermissions(id)).map((p) => ({ ...p, mayChange: reached && mayChangePermission(p, keys) }));
+    const [rows, catalog] = await Promise.all([memberPermissions(id), getFeatures()]);
+    const features = new Map(catalog.features.map((f) => [f.key, f]));
+    const carried = carriedKeys(roles);
+    featureGroups = catalog.groups;
+    permissions = rows.map((p) => {
+      const feature = features.get(p.key);
+      const row = { ...p, group: feature?.group ?? (p.group || OTHER_GROUP), companyOff: feature ? !feature.isOn : false };
+      return { ...row, mayChange: reached && mayChangePermission(row, (key) => coversKey(manager, held, carried, key)) };
+    });
   }
   return {
     options,
@@ -2384,6 +2609,7 @@ export const getStaffDetail = cache(async (id: string) => {
       return whole || departments.length > 0 ? [{ ...b, whole, departments }] : [];
     }),
     permissions,
+    featureGroups,
   };
 });
 
@@ -2532,9 +2758,9 @@ export async function getSegmentOptions(locale: string) {
   return { tags: codes.get("record_tag") ?? [], months: monthNames(locale), countries: countryList(locale, countries.data), currency, maySpend: keys.has("VIEW_FINANCIAL_DOCUMENTS") };
 }
 
-/** The company's branding and reminder days; a company that saved none has the database's defaults. */
+/** The company's branding, reminder days and lowest markup (null: no rule); a company that saved none has the database's defaults. */
 export const getCompanySettings = cache(async () => {
-  const { data, error } = await (await database()).from("tenant_settings").select("logo_path, licence_number, expiry_lead_days, payment_lead_days, quotation_lead_days").maybeSingle();
+  const { data, error } = await (await database()).from("tenant_settings").select("logo_path, licence_number, expiry_lead_days, payment_lead_days, quotation_lead_days, minimum_markup_percent").maybeSingle();
   if (error) fail("the company settings", error);
   return {
     logoPath: data?.logo_path ?? null,
@@ -2542,6 +2768,7 @@ export const getCompanySettings = cache(async () => {
     expiryDays: data?.expiry_lead_days ?? [90, 30, 7],
     paymentDays: data?.payment_lead_days ?? 7,
     quotationDays: data?.quotation_lead_days ?? 2,
+    minimumMarkup: data?.minimum_markup_percent ?? null,
   };
 });
 

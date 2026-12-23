@@ -1,12 +1,13 @@
 import { Building2, Search } from "lucide-react";
 import Form from "next/form";
-import { getTranslations } from "next-intl/server";
+
 import { Surface } from "@/components/app/page";
 import { Empty, Ltr } from "@/components/crm/display";
 import { PickerSearch } from "@/components/crm/picker-search";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { getPathname, Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
 import { listCustomers } from "@/lib/crm";
 
 /**
@@ -38,7 +39,7 @@ export async function CustomerPicker({
     const query = new URLSearchParams({ ...keep, ...more }).toString();
     return query ? `${pathname}?${query}` : pathname;
   };
-  const [{ rows }, crm] = await Promise.all([listCustomers({ q: term, page: 1 }), getTranslations({ locale, namespace: "Crm" })]);
+  const [{ rows }, crm] = await Promise.all([listCustomers({ q: term, page: 1 }), getLabels(locale)]);
   return (
     <>
       <Form action={getPathname({ href: pathname, locale })} role="search" aria-label={label} replace className="flex flex-col gap-2 sm:flex-row sm:items-end">

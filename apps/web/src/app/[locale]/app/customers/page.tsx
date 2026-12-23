@@ -1,6 +1,6 @@
 import { Plus, Upload, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
 import { Allowed } from "@/components/app/allowed";
 import { Page, PageHeader, Surface } from "@/components/app/page";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { listCustomers } from "@/lib/crm";
 import { pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -57,7 +58,7 @@ async function Customers({ locale, searchParams }: { locale: string; searchParam
   const page = pageNumber(query.page);
   const sort = sortOf("customers", query.sort);
   const branch = (await getBranchView())?.id;
-  const [{ rows, total }, t, format] = await Promise.all([listCustomers({ q, page, sort, branch }), getTranslations({ locale, namespace: "Crm" }), getFormatter({ locale })]);
+  const [{ rows, total }, t, format] = await Promise.all([listCustomers({ q, page, sort, branch }), getLabels(locale), getFormatter({ locale })]);
   const pathname = "/app/customers";
   const kept = { q: q || undefined, sort: sortQuery("customers", sort) };
   return (

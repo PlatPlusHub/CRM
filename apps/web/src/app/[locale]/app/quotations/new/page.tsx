@@ -3,9 +3,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { BackLink, Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
+import { CreditWarning } from "@/components/crm/credit-warning";
 import { CustomerPicker } from "@/components/crm/customer-picker";
 import { Empty } from "@/components/crm/display";
 import { QuotationForm } from "@/components/crm/write-forms";
+import { getLabels } from "@/lib/company-names";
 import { getQuotationOptions, getQuotationParties } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -33,7 +35,7 @@ async function NewQuotation({ params, searchParams }: { params: Promise<{ locale
   await requireStaff(locale);
   const query = await searchParams;
   const customerId = one(query.customer);
-  const [options, q, crm] = await Promise.all([getQuotationOptions(), getTranslations({ locale, namespace: "Quotations" }), getTranslations({ locale, namespace: "Crm" })]);
+  const [options, q, crm] = await Promise.all([getQuotationOptions(), getTranslations({ locale, namespace: "Quotations" }), getLabels(locale)]);
   const header = (
     <PageHeader title={q("new")}>
       <BackLink href="/app/quotations">{q("title")}</BackLink>
@@ -54,6 +56,7 @@ async function NewQuotation({ params, searchParams }: { params: Promise<{ locale
     return (
       <>
         {header}
+        {parties ? <CreditWarning customerId={customerId} locale={locale} /> : null}
         {parties ? (
           <QuotationForm key={since} since={since} customer={parties.customer} lead={parties.lead} currency={options.currency} />
         ) : (

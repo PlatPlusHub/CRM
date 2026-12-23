@@ -13,6 +13,7 @@ import { SearchForm, SortLinks } from "@/components/crm/search-form";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
+import { getLabels } from "@/lib/company-names";
 import { listServiceRequests } from "@/lib/crm";
 import { pageNumber, SERVICE_REQUEST_STATUSES, searchTerm, serviceRequestStatus, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
@@ -57,7 +58,7 @@ async function ServiceRequests({ locale, searchParams }: { locale: string; searc
   const [{ rows, total }, t, crm, format] = await Promise.all([
     listServiceRequests({ status, page, q: term, sort, branch }),
     getTranslations({ locale, namespace: "ServiceRequests" }),
-    getTranslations({ locale, namespace: "Crm" }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   const pathname = "/app/service-requests";

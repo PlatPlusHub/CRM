@@ -1,24 +1,32 @@
 import { UserCog } from "lucide-react";
+import Form from "next/form";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { Disclosure } from "@/components/app/disclosure";
 import { BackLink, Page, PageHeader, Surface } from "@/components/app/page";
-import { AccountSecurityForm, EndForm, MemberEditForm, PermissionsForm, PlacementForm, RoleAssignForm } from "@/components/crm/admin-forms";
+import { AccountSecurityForm, EndForm, MemberEditForm, PlacementForm, RoleAssignForm } from "@/components/crm/admin-forms";
 import { Busy } from "@/components/crm/busy";
+import { PermissionsForm } from "@/components/crm/feature-forms";
 import { codeLabel, Empty, Facts, Ltr, Section, When } from "@/components/crm/display";
-import { getStaffDetail } from "@/lib/crm";
-import { requireStaff } from "@/lib/dal";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { getPathname, Link } from "@/i18n/navigation";
+import { getLabels } from "@/lib/company-names";
+import { getStaffDetail, getUsableKeys, listStaff } from "@/lib/crm";
+import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
 /**
  * One member: details, every role grant and branch placement (ended ones kept), the forms to grant, end and place for
- * holders of MANAGE_USERS, and for holders of MANAGE_PERMISSIONS the permissions the database computes for them.
+ * holders of MANAGE_USERS, and for holders of MANAGE_PERMISSIONS the permissions the database computes for them, which
+ * `copyFrom` marks as a colleague has them, for review: only Save changes anything.
  */
-export default function MemberPage({ params }: PageProps<"/[locale]/app/admin/users/[id]">) {
+export default function MemberPage({ params, searchParams }: PageProps<"/[locale]/app/admin/users/[id]">) {
   return (
     <Page accent="settings">
       <Suspense fallback={<Busy className="h-64 surface" />}>
-        <Member params={params} />
+        <Member params={params} searchParams={searchParams} />
       </Suspense>
     </Page>
   );
@@ -26,27 +34,32 @@ export default function MemberPage({ params }: PageProps<"/[locale]/app/admin/us
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs";
 
-async function Member({ params }: { params: Promise<{ locale: string; id: string }> }) {
+type MemberProps = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+async function Member({ params, searchParams }: MemberProps) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [data, a, s, crm, m, format] = await Promise.all([
+  const [query, data, keys, a, s, crm, format] = await Promise.all([
+    searchParams,
     getStaffDetail(id),
+    getPermissionKeys(),
     getTranslations({ locale, namespace: "Admin" }),
     getTranslations({ locale, namespace: "Settings" }),
-    getTranslations({ locale, namespace: "Crm" }),
-    getTranslations({ locale }),
+    getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();
-  const { user, grants, placements, options, permissions, isSelf, mayManageMember } = data;
+  const { user, grants, placements, options, permissions, featureGroups, isSelf, mayManageMember } = data;
+  const colleagues = permissions?.some((p) => p.mayChange) ? (await listStaff()).filter((m) => m.isActive && m.id !== user.id) : [];
+  const source = colleagues.find((m) => m.id === query.copyFrom);
+  const copied = source ? { name: source.fullName, keys: await getUsableKeys(source.id) } : undefined;
   // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.
   const since = new Date().toISOString();
   // A grant reads as its reach: the company, or the branch or department by name (platform grants are never offered here
   // but are shown as such if one exists).
   const scopeOf = (g: (typeof grants)[number]) =>
     g.scope === "tenant" ? a("scopeTenant") : g.scope === "branch" ? a("scopeBranchNamed", { name: g.place ?? "—" }) : g.scope === "department" ? a("scopeDepartmentNamed", { name: g.place ?? "—" }) : a("scopePlatform");
-  const groups = permissions ? [...new Set(permissions.map((p) => p.group))] : [];
   return (
     <>
       <PageHeader
@@ -70,6 +83,11 @@ async function Member({ params }: { params: Promise<{ locale: string; id: string
             [a("added"), <When key="added" value={user.createdAt} format={format} />],
           ]}
         />
+        {keys.has("VIEW_AUDIT_LOG") ? (
+          <Button asChild variant="outline" className="self-start">
+            <Link href={{ pathname: "/app/admin/activity", query: { person: user.id } }}>{a("memberActivity")}</Link>
+          </Button>
+        ) : null}
         {options.mayManageUsers && (isSelf || mayManageMember) ? (
           <Disclosure key={since} title={a("editMember")}>
             <MemberEditForm userId={user.id} fullName={user.fullName} phone={user.phone} />
@@ -181,39 +199,32 @@ async function Member({ params }: { params: Promise<{ locale: string; id: string
 
       {permissions ? (
         <Section id="permissions" title={a("permissionsSection")}>
-          {permissions.some((p) => p.mayChange) ? (
-            <PermissionsForm
-              key={permissions.map((p) => (p.effective ? "1" : "0")).join("")}
-              userId={user.id}
-              permissions={permissions}
-              groups={groups.map((g) => ({ code: g, label: g === "" ? a("otherGroup") : (codeLabel(m, "Modules", g) ?? g) }))}
-            />
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">{a("permissionsIntro")}</p>
-              <div data-testid="member-permissions" className="grid gap-3 md:grid-cols-2">
-                {groups.map((group) => (
-                  <Surface key={group} className="p-4">
-                    <h3 className="mb-2 text-sm font-semibold">{group === "" ? a("otherGroup") : codeLabel(m, "Modules", group)}</h3>
-                    <ul className="flex flex-col gap-1.5 text-xs">
-                      {permissions
-                        .filter((p) => p.group === group)
-                        .map((p) => (
-                          <li key={p.key} data-permission={p.key} data-effective={p.effective} className="flex flex-wrap items-center justify-between gap-2">
-                            <code dir="ltr" className={p.effective ? "font-medium" : "text-muted-foreground line-through"}>
-                              {p.key}
-                            </code>
-                            <span className="text-muted-foreground">
-                              {p.deny ? a("denied") : !p.planAllows ? a("notInPlan") : p.grant ? a("granted") : p.fromRole ? a("fromRole") : a("notAllowed")}
-                            </span>
-                          </li>
-                        ))}
-                    </ul>
-                  </Surface>
-                ))}
+          {colleagues.length > 0 ? (
+            <Form
+              action={getPathname({ href: `/app/admin/users/${user.id}`, locale })}
+              scroll={false}
+              aria-label={a("copyAccess")}
+              className="flex flex-col gap-3 surface p-4 sm:flex-row sm:items-end"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Label htmlFor="copyFrom">{a("copyAccess")}</Label>
+                <NativeSelect key={source?.id} id="copyFrom" name="copyFrom" required defaultValue={source?.id ?? ""} className="w-full">
+                  <NativeSelectOption value="" disabled>
+                    {crm("write.choose")}
+                  </NativeSelectOption>
+                  {colleagues.map((m) => (
+                    <NativeSelectOption key={m.id} value={m.id}>
+                      {m.fullName}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
               </div>
-            </>
-          )}
+              <Button type="submit" variant="outline">
+                {a("markAccess")}
+              </Button>
+            </Form>
+          ) : null}
+          <PermissionsForm key={source?.id} userId={user.id} permissions={permissions} groups={featureGroups} copied={copied} />
         </Section>
       ) : null}
     </>
