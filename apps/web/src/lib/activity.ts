@@ -36,6 +36,7 @@ export const RECORD_KINDS = {
   subscription: null,
   supplier: "/app/suppliers",
   task: null,
+  tenant: null,
   tenant_feature: null,
   trusted_device: null,
   user: "/app/admin/users",

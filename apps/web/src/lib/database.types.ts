@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "approval_requests": {
                   Row: {
-                    "approval_status_code": string,"approval_type_code": string,"booking_item_id": string | null,"document_id": string | null,"id": string,"payload": Json | null,"reason": string | null,"rejection_reason": string | null,"related_entity_id": string,"related_entity_type": string,"requested_at": string,"requested_by": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"tenant_id": string
+                    "approval_status_code": string,"approval_type_code": string,"booking_item_id": string | null,"document_id": string | null,"id": string,"payload": Json | null,"reason": string | null,"rejection_reason": string | null,"related_entity_id": string,"related_entity_type": string,"requested_at": string,"requested_by": string | null,"requested_cost_amount": number | null,"requested_currency_code": string | null,"requested_selling_amount": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approval_status_code": string,"approval_type_code": string,"booking_item_id"?: string | null,"document_id"?: string | null,"id"?: string,"payload"?: Json | null,"reason"?: string | null,"rejection_reason"?: string | null,"related_entity_id": string,"related_entity_type": string,"requested_at"?: string,"requested_by"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"tenant_id": string
+                    "approval_status_code": string,"approval_type_code": string,"booking_item_id"?: string | null,"document_id"?: string | null,"id"?: string,"payload"?: Json | null,"reason"?: string | null,"rejection_reason"?: string | null,"related_entity_id": string,"related_entity_type": string,"requested_at"?: string,"requested_by"?: string | null,"requested_cost_amount"?: number | null,"requested_currency_code"?: string | null,"requested_selling_amount"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"tenant_id": string
                   }
                   Update: {
-                    "approval_status_code"?: string,"approval_type_code"?: string,"booking_item_id"?: string | null,"document_id"?: string | null,"id"?: string,"payload"?: Json | null,"reason"?: string | null,"rejection_reason"?: string | null,"related_entity_id"?: string,"related_entity_type"?: string,"requested_at"?: string,"requested_by"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"tenant_id"?: string
+                    "approval_status_code"?: string,"approval_type_code"?: string,"booking_item_id"?: string | null,"document_id"?: string | null,"id"?: string,"payload"?: Json | null,"reason"?: string | null,"rejection_reason"?: string | null,"related_entity_id"?: string,"related_entity_type"?: string,"requested_at"?: string,"requested_by"?: string | null,"requested_cost_amount"?: number | null,"requested_currency_code"?: string | null,"requested_selling_amount"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -35,6 +35,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "approval_requests_requested_currency_code_fkey"
+      columns: ["requested_currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
     },{
       foreignKeyName: "approval_requests_reviewed_by_fkey"
       columns: ["tenant_id","reviewed_by"]
@@ -4028,6 +4034,9 @@ isOneToOne: false
 "set_minimum_markup":
 { Args: { "p_percent"?: number }; Returns: undefined
                            },
+"set_my_phone":
+{ Args: { "p_phone": string }; Returns: undefined
+                           },
 "set_my_reminder_preference":
 { Args: { "p_is_enabled": boolean,"p_kind": string }; Returns: string
                            },
@@ -4038,7 +4047,7 @@ isOneToOne: false
 { Args: { "p_expiry_lead_days": (number)[],"p_licence_number": string,"p_logo_path": string,"p_payment_lead_days": number,"p_quotation_lead_days": number }; Returns: string
                            },
 "set_user_active":
-{ Args: { "p_is_active": boolean,"p_user_id": string }; Returns: undefined
+{ Args: { "p_is_active": boolean,"p_reason"?: string,"p_user_id": string }; Returns: undefined
                            },
 "staff_agenda":
 { Args: { "p_from": string,"p_to": string }; Returns: {
@@ -4073,6 +4082,9 @@ isOneToOne: false
                            },
 "update_branch":
 { Args: { "p_address": string,"p_branch_id": string,"p_branch_type": string,"p_name": string,"p_primary_phone": string }; Returns: undefined
+                           },
+"update_company_details":
+{ Args: { "p_legal_name": string,"p_name": string,"p_primary_email": string,"p_primary_phone": string }; Returns: undefined
                            },
 "update_department":
 { Args: { "p_department_id": string,"p_department_type_code": string,"p_name": string }; Returns: undefined

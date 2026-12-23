@@ -5,7 +5,7 @@
 -- freshly reset database: raises an exception on the first broken invariant, otherwise prints
 -- "ALL CHECKS PASSED". CI-able: a non-zero exit signals a regression.
 --   docker exec -i <db> psql -U postgres -d postgres -f - < scripts/verify_database.sql
--- Expected values track the frozen baseline: 95 public base tables, 82 catalog types, 693 catalog
+-- Expected values track the frozen baseline: 95 public base tables, 82 catalog types, 695 catalog
 -- (the counts below this line are history; the CHECK constants and their comments are current).
 -- Earlier baseline: 77 public base tables, 71 catalog types, 626 catalog
 -- values (565 + 4 refund lifecycle events registered by 202607049800, audit 2026-08-10; + 14
@@ -182,7 +182,8 @@ begin
     -- 689 -> 690: F2 (20261221100000) registered quotation_renewed on event_type.
     -- 690 -> 693: F4 (20261222090000, 20261222100000) registered feature_group_changed, feature_switched and
     -- list_value_changed on event_type.
-    if n <> 693 then raise exception 'CHECK 6b FAILED: expected 693 catalog_values, found %', n; end if;
+    -- 693 -> 695: (20261223100000) registered user_details_changed and company_details_changed on event_type.
+    if n <> 695 then raise exception 'CHECK 6b FAILED: expected 695 catalog_values, found %', n; end if;
 
     -- 7. Referential Action Standard: every public FK is restrict/no-action, except the documented
     --    exceptions (users.auth_user_id set null; 3 auth-support cascades to auth.users).
@@ -230,6 +231,6 @@ begin
           and not has_schema_privilege(g.grantee, ns.oid, 'USAGE');
     if bad is not null then raise exception 'CHECK 10 FAILED: role(s) hold function EXECUTE without schema USAGE (unusable grant): %', bad; end if;
 
-    raise notice 'ALL CHECKS PASSED (95 tables, RLS + policies, resolver + read-scope model, 82/693 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
+    raise notice 'ALL CHECKS PASSED (95 tables, RLS + policies, resolver + read-scope model, 82/695 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
 end
 $$;

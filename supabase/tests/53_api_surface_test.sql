@@ -220,6 +220,10 @@ insert into _expected_endpoints (name) values
     ('set_member_features'),
     ('set_minimum_markup'),
     ('switch_features');
+-- 2026-12-23: a person's own phone and the logged company details, both SECURITY INVOKER wrappers.
+insert into _expected_endpoints (name) values
+    ('set_my_phone'),
+    ('update_company_details');
 
 -- =============================================================================================
 -- 1-3. THE EXPOSED SET IS EXACTLY THE CLASSIFIED SET.
@@ -241,11 +245,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  131,
+  133,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 131 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 133 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

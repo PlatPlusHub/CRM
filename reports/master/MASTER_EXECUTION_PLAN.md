@@ -2,7 +2,9 @@
 
 Status: **Permanent cumulative execution plan.** Never recreate; evolve. Batches are ordered by *foundation-reopen risk first*, not by roadmap phase. Implementation timing is the owner's; this plan states the safest order and dependencies so any batch can be executed directly from the Master documents. Cross-reference: `MASTER_GAP_REGISTER.md`, `MASTER_DEPENDENCY_GRAPH.md`.
 
-Last updated: 2026-12-22 (CRM SPEC-369, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F4 database (feature groups and company switches, company lists, the activity log and approval of a low price). Migrations `20261222090000` to `20261222120000`, guard tests 224 to 227.)
+Last updated: 2026-12-23 (CRM SPEC-373, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: a finance approval holds only for the price it was asked for, the requester can withdraw the request again, a member corrects their own phone, a deactivation carries its reason, and changes to a member's details or to the company's details are recorded. Migrations `20261223090000` and `20261223100000`, guard tests 228 and 229. The three hosted workflows take their local ports from below the range Linux gives to outgoing connections. The screens for these doors are a later contract.)
+
+Previously: 2026-12-22 (CRM SPEC-369, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F4 database (feature groups and company switches, company lists, the activity log and approval of a low price). Migrations `20261222090000` to `20261222120000`, guard tests 224 to 227.)
 
 Previously: 2026-12-21 (CRM SPEC-366, under the owner's order of 2026-12-19 to add features before the hosted launch and the standing Gate 2 of 2026-11-30: the F2 group (tenant settings, reminder choices, the reminder engine, quotation renewal, ticketing deadlines, staff agenda, departure checklist, visa board, lead conversion report and customer segments). Migrations `20261221090000` to `20261221110000`, guard tests 221 to 223.)
 

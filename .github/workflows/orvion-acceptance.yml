@@ -35,6 +35,17 @@ jobs:
     # behind it lives in `changes/SPEC-175-required-acceptance-carries-an-exact-bound.md`;
     # retuning it requires fresh evidence and a Change Request that moves both together.
     timeout-minutes: 30
+    # Ports below 32768. Linux gives 32768-60999 to outgoing connections, and one of those once held the
+    # default database port (54322) when the stack started.
+    env:
+      SUPABASE_API_PORT: 24321
+      SUPABASE_DB_PORT: 24322
+      SUPABASE_DB_SHADOW_PORT: 24320
+      SUPABASE_DB_POOLER_PORT: 24329
+      SUPABASE_STUDIO_PORT: 24323
+      SUPABASE_INBUCKET_PORT: 24324
+      SUPABASE_LOCAL_SMTP_PORT: 24324
+      SUPABASE_ANALYTICS_PORT: 24327
     steps:
       # Pinned to the exact commit the proven run resolved `@v6` to, because a full-length
       # commit SHA is the only immutable Action reference - a tag can be moved. This is a

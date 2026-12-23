@@ -261,6 +261,8 @@ Severity: info
 
 Severity: security
 
+Its reason is the one given to `public.set_user_active`, or empty (`20261223100000`).
+
 ## user_reactivated
 
 Severity: security
@@ -316,6 +318,18 @@ A company added, renamed, reordered or removed a feature group, or moved a featu
 Severity: info
 
 A company added, renamed, reordered or retired a value of one of its own lists, through `public.save_list_value` (SPEC-369).
+
+## user_details_changed
+
+Severity: info
+
+A member's name or phone changed, by an administrator or, for the own phone, through `public.set_my_phone` (`20261223100000`). The payload names the changed fields and never holds their values.
+
+## company_details_changed
+
+Severity: info
+
+A company changed its name, legal name, phone, email or default currency, through `public.update_company_details` or directly (`20261223100000`). The payload holds the previous and the current values.
 
 ---
 

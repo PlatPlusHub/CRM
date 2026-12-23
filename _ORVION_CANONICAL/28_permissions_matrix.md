@@ -523,8 +523,12 @@ so the RPCs and a direct table write are refused alike.
 | `app.grant_user_permission`, `app.revoke_user_permission` | MANAGE_PERMISSIONS |
 | `app.add_customer_tag`, `app.remove_customer_tag` | CREATE_CUSTOMER |
 | `app.add_lead_tag`, `app.remove_lead_tag` | the lead's handler, or ASSIGN_LEAD |
+| `app.update_company_details` | MANAGE_TENANT_SETTINGS |
+| `app.set_my_phone` | none: the caller's own phone and nothing else |
 
-Every door is SECURITY INVOKER: RLS and the triggers decide; the RPC adds the tenant and name checks.
+Every door is SECURITY INVOKER: RLS and the triggers decide; the RPC adds the tenant and name checks. The one
+exception is `app.set_my_phone`, SECURITY DEFINER because row security asks MANAGE_USERS for every UPDATE of
+`public.users`; the membership guard still refuses any other column (`20261223100000`).
 
 ---
 

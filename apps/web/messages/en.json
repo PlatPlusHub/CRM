@@ -528,6 +528,7 @@
       "branch_changed": "Branch changed",
       "branch_created": "Branch created",
       "company_asset_created": "Company asset added",
+      "company_details_changed": "Company details changed",
       "department_changed": "Department changed",
       "department_created": "Department created",
       "exchange_rate_adjustment_created": "Exchange rate adjustment added",
@@ -581,6 +582,7 @@
       "user_branch_transfer_started": "Member's branch transfer started",
       "user_created": "Member added",
       "user_deactivated": "Member deactivated",
+      "user_details_changed": "Member details changed",
       "user_identity_bound": "Member's sign-in linked",
       "user_reactivated": "Member reactivated"
     },
@@ -2396,6 +2398,7 @@
       "subscription": "Subscription",
       "supplier": "Supplier",
       "task": "Task",
+      "tenant": "Company",
       "tenant_feature": "Feature",
       "trusted_device": "Trusted device",
       "user": "Member"

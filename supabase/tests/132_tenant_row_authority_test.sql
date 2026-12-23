@@ -16,7 +16,7 @@
 -- BUSINESS=N/A: no function, view or policy reads a tenant column except `name` for display.
 -- CONCURRENCY=N/A: no counter, allocator or lock lives on this surface.
 -- REPLAY=N/A: no token, idempotency key or one-time value lives on this surface.
--- OBSERVABILITY=N/A: canon 27 defines no tenant-settings event, so there is no record to compare.
+-- OBSERVABILITY=N/A: the only recorded tenant change is `company_details_changed`, pinned in `229_...`.
 create extension if not exists pgtap with schema extensions;
 
 begin;
@@ -65,7 +65,7 @@ select throws_ok(
 select throws_ok(
   $$update public.tenants set id='13200000-0000-0000-0000-0000000000ff'
     where id='13200000-0000-0000-0000-000000000001'$$,
-  '42501','new row violates row-level security policy for table "tenants"',
+  '42501','permission denied for table tenants',
   'TENANT: the owner cannot move its tenant row to another id');
 select throws_ok(
   $$delete from public.tenants where id='13200000-0000-0000-0000-000000000001'$$,

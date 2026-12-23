@@ -528,6 +528,7 @@
       "branch_changed": "تعديل الفرع",
       "branch_created": "إنشاء الفرع",
       "company_asset_created": "إضافة أصل للشركة",
+      "company_details_changed": "تعديل بيانات الشركة",
       "department_changed": "تعديل القسم",
       "department_created": "إنشاء القسم",
       "exchange_rate_adjustment_created": "إضافة تسوية فرق عملة",
@@ -581,6 +582,7 @@
       "user_branch_transfer_started": "بدء نقل العضو إلى فرع آخر",
       "user_created": "إضافة عضو",
       "user_deactivated": "إيقاف حساب عضو",
+      "user_details_changed": "تعديل بيانات عضو",
       "user_identity_bound": "ربط تسجيل دخول العضو",
       "user_reactivated": "إعادة تفعيل حساب عضو"
     },
@@ -2396,6 +2398,7 @@
       "subscription": "اشتراك",
       "supplier": "مورد",
       "task": "مهمة",
+      "tenant": "الشركة",
       "tenant_feature": "ميزة",
       "trusted_device": "جهاز موثوق",
       "user": "عضو"

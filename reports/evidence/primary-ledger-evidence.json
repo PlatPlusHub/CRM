@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "project_ref": "vrvtsxexkiiiivlkdxzp",
-  "read_at": "2026-12-22T05:21:33.072699Z",
+  "read_at": "2026-12-23T14:52:13.232548Z",
   "read_query": "select now() at time zone 'utc' as read_at, count(*) as migration_count, max(version) as latest, md5(string_agg(version||'_'||name,',' order by version||'_'||name)) as ledger_fingerprint, jsonb_agg(version||'_'||name order by version||'_'||name) as ledger from supabase_migrations.schema_migrations",
-  "repository_head": "824fbf513d0caf9edd5f7adba4ec25989eebb7fd",
-  "migration_count": 302,
-  "ledger_fingerprint": "848d7db18225719d24f45e93f53dadce",
-  "function_surface_hash": "9fde83927e104b31c5597d2e85a84de8",
-  "function_count": 495,
-  "structural_surface_hash": "5a570118c13da3461f27015213b39007",
-  "structural_object_count": 3944,
-  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-369 Gate 2 apply of migrations 20261222090000, 20261222100000, 20261222110000 and 20261222120000 (each applied once on the write route, its stored statements MD5 matched to the file, the four temporary connector versions renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 9fde83927e104b31c5597d2e85a84de8|495, triggers 88f15059|423, policies 4cee83f8|146, constraints ce1a6ca2|692, grants a76ad900|220, columns dc50221a|1371, views 62aa1185|17, indexes 50034e16|368, status_transitions db2165c7|115, rls_enabled d440fd87|97, _combined 5a570118c13da3461f27015213b39007|3944; every section matches the Original local stack at 302. At 2026-12-22T05:21:33.072699Z the read-only route ran read_query and returned 302 migrations, latest 20261222120000, fingerprint 848d7db18225719d24f45e93f53dadce and md5(ledger::text) 19715dbc775dd359f9f1364255b56097; the ledger below is the previous Primary-read 298 entries plus the four SPEC-369 entries, and it reproduces both digests exactly.",
+  "repository_head": "2349526fac797b3e2d723dc24592755457f1751f",
+  "migration_count": 304,
+  "ledger_fingerprint": "ff13af9eac02750cd9385243637b59ea",
+  "function_surface_hash": "1d24ce0edd7bd43dd519317a8e8b21bf",
+  "function_count": 502,
+  "structural_surface_hash": "b349ecc9054ab7027632ef3e962e7c70",
+  "structural_object_count": 3957,
+  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-373 Gate 2 apply of migrations 20261223090000 and 20261223100000 (each applied once on the write route, its stored statements MD5 matched to the file, the two temporary connector versions renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 1d24ce0edd7bd43dd519317a8e8b21bf|502, triggers 9fefd9e8|425, policies 4cee83f8|146, constraints 782bc34f|695, grants e8068461|218, columns 804a6190|1374, views 62aa1185|17, indexes 50034e16|368, status_transitions db2165c7|115, rls_enabled d440fd87|97, _combined b349ecc9054ab7027632ef3e962e7c70|3957; every section matches the Original local stack at 304. At 2026-12-23T14:52:13.232548Z the read-only route ran read_query and returned 304 migrations, latest 20261223100000, fingerprint ff13af9eac02750cd9385243637b59ea and md5(ledger::text) 210f4d48876cec5d05f5f6cabd7f4b99; the ledger below is the previous Primary-read 302 entries plus the two SPEC-373 entries, and it reproduces both digests exactly.",
   "ledger": [
     "202607041200_enable_extensions",
     "202607041300_create_system_catalog_tables",
@@ -313,6 +313,8 @@
     "20261222090000_feature_groups_and_company_switches",
     "20261222100000_company_lists",
     "20261222110000_activity_log",
-    "20261222120000_low_price_needs_approval"
+    "20261222120000_low_price_needs_approval",
+    "20261223090000_an_approval_holds_for_the_price_reviewed",
+    "20261223100000_own_phone_deactivation_reason_and_logged_company_details"
   ]
 }
