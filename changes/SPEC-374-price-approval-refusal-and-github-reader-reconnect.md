@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -450,6 +450,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-23 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-374 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), with the owner words of 2026-12-23: the decision clarification (SHA-256 C40ADA0C32B3948BF713892271E2DD99FAA4CB05F056497933BC502DB07B59CB), the SPEC-373 failure review (SHA-256 805EC2296BCD9D3F846D489F0D58073186D0BE9B2C83948B3EE1165E8314EF78) and the order to fix the GitHub connection drop (SHA-256 403A0CA0CD47E1F6296AEE5CBB2AF7D6D293143A949D0342219031245A33F1F8). Successor of the cancelled SPEC-373. Exact Draft SHA-256 1064C716481CE10ACFA6BB767E7019106594802AFCF1E222CBC289E3764AF9EE, blob 33da9a7ccaad0aa7b587bc9f5ebbd58a84f424ab, baseline ea56db32212327d434d45a4a8751777b3d8ead27. No migration, no Primary write, no Gate 2; the release has its own record. Decided 2026-12-23 22:16 Cairo by Claude main claude-opus-5-6; never typed by the owner. Workbench record GATE1-SPEC-374-DELEGATED.md, SHA-256 1265A056B7C007F3925F4B04D35F185788089D959A18369ED28A73FCFA0BA912. Immediately before allocation the hash, the Draft blob 33da9a7ccaad0aa7b587bc9f5ebbd58a84f424ab, all 7 source anchors, the baseline HEAD ea56db32212327d434d45a4a8751777b3d8ead27 against refreshed origin/main 597fef57d0e084971053f22b4f57b3df1851819a and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as e1b5ea2. No implementation performed before this transition.
 
 ## Review Gate
 
