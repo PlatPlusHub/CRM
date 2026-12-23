@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -2738,6 +2738,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-23 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-373 only, under DEC-02, in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73); owner words owner-2026-12-22-ok-continue.txt (SHA-256 A5269492DB0E3DBC3AC655B518DE4DE13150504A5259D967116A8D2842E8B377), owner-2026-12-03-fix-backend-gaps-found-during-frontend.txt (SHA-256 425D82F861908BB9C37A89443C5F406E1BF0D4C89342E9B9B12EB220848A37DB), owner-2026-12-19-audit-log.txt (SHA-256 8F94102C57290D42344B49C79C83B9A7E6E37DBB90FED130E2B600554B57512F); design decisions DECISION-SPEC-373.md (SHA-256 6E582B90048462333A789EF0A8763CBCB2268FEBC1328621240E23D6CEC644F0). Exact Draft SHA-256 43925640DCD093BCF4909D054E74A99820A68EE47D828A00D6D5A6CE5110227B, Git blob c88415ff3839cbef46f313669dcb05d64e16bb12, CRM baseline 597fef5 (SPEC-372 Complete). Two migrations, 20261223090000 and 20261223100000: a finance approval holds for the price reviewed, own phone, optional deactivation reason, logged company details; no secret, no backfill. Fresh-reset suite 229 files 5302 assertions twice; database smoke PASS; end-to-end API 86 of 86; consistency exit 0 on a clean clone; isolated Approve 7b4b5be, implement refused only by RECOVER-1, criterion checks 32 of 32. Recorded as DELEGATED, never as typed by the owner. Gate 1 only; Gate 2 is a separate record. Immediately before allocation the hash, the Draft blob c88415ff3839cbef46f313669dcb05d64e16bb12, all 19 source anchors, the baseline HEAD 597fef57d0e084971053f22b4f57b3df1851819a against refreshed origin/main 597fef57d0e084971053f22b4f57b3df1851819a and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 5ea053a. No implementation performed before this transition.
 
 ## Review Gate
 
