@@ -1,8 +1,8 @@
 # Change Request — SPEC-372
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -11482,6 +11482,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-23 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-372 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73): the owner words for the control panel (SHA-256 8A1B95318F451BBDE45B25F5C8B2636B7DE9EDC286650A252F96775DCD64FB98), the activity log (SHA-256 8F94102C57290D42344B49C79C83B9A7E6E37DBB90FED130E2B600554B57512F), switches per feature and group (SHA-256 A443993F58F4625868A815CDF7890C16E83D6CA55C6E9527CE5DA4ED4FD7E943 and A6C3102B97844096ECA3902A9EF58AF47F846A19E91B441069418563D302EF5C), passport reading and the features estimated with it (SHA-256 50B46F95B3A286F94A85D4F2E3A51033535DA69FFCA207FF01A110B4E66F256E) and ok-continue (SHA-256 A5269492DB0E3DBC3AC655B518DE4DE13150504A5259D967116A8D2842E8B377), the simplicity rule (SHA-256 7E7F3E15EC3FC897CAC6623953E7E33C98107722C4ACB7291406FE5A9E4C5932), then the owner words to do whatever the constitution approves (SHA-256 56BADB78BA3E201BCF15106315263F7D44F787A237447E533A4F98C3A86434B2) and the constitution deciding in the owner's absence (SHA-256 DB34F67C2AF82D9A9751597247ABEEBD74B4BBB1CC6F47291D2572FE080EEAB0); design decisions DECISION-SPEC-372.md (SHA-256 74BFD2B6A005BEE0F5F663D142B8F1B1906DE22C6AB29D928DE2127CE73A95F9). Exact Draft SHA-256 88DEB25CDA7153606A75ECC2228A69F4C3B2A0AE8A15050CB5E12A116E14A181, Git blob 15d162c5fb669a891c4ac405af961755002152d5, CRM baseline 8784b23. Not typed by the owner. Gate 1 only; no Gate 2 (no migration, no Primary write). Immediately before allocation the hash, the Draft blob 15d162c5fb669a891c4ac405af961755002152d5, all 101 source anchors, the baseline HEAD 8784b23decc3ef98bcd3555b67958aade6245d32 against refreshed origin/main 8784b23decc3ef98bcd3555b67958aade6245d32 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 028af90. No implementation performed before this transition.
 
 ## Review Gate
 
