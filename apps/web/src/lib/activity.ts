@@ -108,6 +108,30 @@ export function changeOf(e: Entry, { crm, log, settings }: Dictionaries): { from
   return from && to && from !== to ? { from, to } : { from: null, to: null };
 }
 
+/**
+ * The plain fields an event may show from its before and after. An event or a field not named here is never shown: a
+ * payload can carry amounts the reader's other keys do not cover.
+ */
+const SHOWN_FIELDS: Record<string, readonly string[]> = {
+  company_details_changed: ["name", "legal_name", "primary_phone", "primary_email", "default_currency_code"],
+  branch_changed: ["name", "primary_phone", "address"],
+  department_changed: ["name"],
+  document_retention_policy_changed: ["retention_days"],
+};
+export const showsFields = (type: string) => Object.hasOwn(SHOWN_FIELDS, type);
+
+export type FieldChange = { field: string; from: string | null; to: string | null };
+
+/** The fields an event changed, each with its value before and after; null where there was or is none. */
+export function fieldChanges(type: string, previous: unknown, current: unknown): FieldChange[] {
+  if (!showsFields(type)) return [];
+  const read = (side: unknown, field: string) => {
+    const value = side && typeof side === "object" && Object.hasOwn(side, field) ? (side as Record<string, unknown>)[field] : null;
+    return typeof value === "number" || (typeof value === "string" && value) ? String(value) : null;
+  };
+  return SHOWN_FIELDS[type].map((field) => ({ field, from: read(previous, field), to: read(current, field) })).filter(({ from, to }) => from !== to);
+}
+
 /** The words a trigger writes for itself in place of a reason. */
 const NOT_REASONS = new Set(["INSERT", "UPDATE", "DELETE"]);
 

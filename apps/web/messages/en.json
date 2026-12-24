@@ -1263,6 +1263,8 @@
     "internalLinks": "Internal providers",
     "providerUnit": "Branch and department",
     "financeRequest": "Request finance approval",
+    "financeAgain": "Ask again at the new price",
+    "priceMoved": "Finance was asked to approve {from}. The price is now {to}, so the request must be sent again.",
     "financeReview": "Review finance request",
     "approve": "Approve",
     "reject": "Reject",
@@ -1388,7 +1390,8 @@
         "passport": "Passport",
         "visa": "Visa",
         "ticket": "Ticket",
-        "balance": "Balance"
+        "balance": "Balance",
+        "supplier": "Supplier"
       },
       "reason": {
         "not_visible": "You do not have access to this traveller's passport",
@@ -1403,7 +1406,9 @@
         "no_ticket": "No ticket number yet",
         "no_segment": "No flight details yet",
         "outstanding": "Still to be paid",
-        "no_invoice": "No invoice yet"
+        "no_invoice": "No invoice yet",
+        "not_confirmed": "Not confirmed yet",
+        "no_confirmation": "No confirmation number yet"
       }
     }
   },
@@ -1510,15 +1515,15 @@
   "Error": {
     "title": "Something went wrong",
     "body": "This page could not be loaded. Your data is unchanged; try again.",
+    "reference": "Error reference: {code}",
     "retry": "Try again"
   },
   "Settings": {
     "title": "Settings",
     "profile": "Profile",
-    "profileHint": "Your administrator keeps these details. Ask them to change anything here.",
+    "profileHint": "Your administrator keeps your name, email and roles. You keep your phone number.",
     "name": "Name",
     "email": "Email",
-    "phone": "Phone",
     "company": "Company",
     "roles": "Roles",
     "none": "Not set",
@@ -1557,6 +1562,15 @@
       "ticketing_deadline": "A ticketing deadline is close",
       "quotation_expiry": "A quotation is about to expire"
     },
+    "ownPhone": "My phone",
+    "phoneHint": "6 to 15 digits; it may start with +. Leave it empty for none.",
+    "companyDetails": "Company details",
+    "companyDetailsHint": "The company's name here and on the documents you print, and how to reach it. Each change is logged.",
+    "companyName": "Company name",
+    "legalName": "Legal name",
+    "legalNameHint": "As on the commercial register, if it differs.",
+    "companyPhone": "Company phone",
+    "companyEmail": "Company email",
     "companySettings": "Company settings",
     "companySettingsHint": "Used for every colleague and on the documents you print.",
     "logo": "Logo on printed documents",
@@ -2366,6 +2380,17 @@
     "newest": "Newest",
     "otherRecord": "Another record",
     "notOffered": "no longer offered",
+    "notSet": "not set",
+    "fieldChange": "{field}: <value>{from}</value> → <value>{to}</value>",
+    "field": {
+      "name": "Name",
+      "legal_name": "Legal name",
+      "primary_phone": "Phone",
+      "primary_email": "Email",
+      "default_currency_code": "Main currency",
+      "address": "Address",
+      "retention_days": "Days kept"
+    },
     "tooMany": "There are more than {count, number} entries, too many for one file. Go back, choose a shorter period, and export again.",
     "kind": {
       "attribution_click": "Ad click",

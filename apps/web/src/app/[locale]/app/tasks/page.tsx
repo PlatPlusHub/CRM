@@ -6,9 +6,9 @@ import { Disclosure } from "@/components/app/disclosure";
 import { Page, PageHeader } from "@/components/app/page";
 import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
+import { FilterLinks } from "@/components/crm/filter-links";
 import { TaskList } from "@/components/crm/task-list";
 import { BulkTasksForm, TaskForm } from "@/components/crm/write-forms";
-import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
 import { getLabels } from "@/lib/company-names";
 import { getTaskOptions, listTasks, type TaskRow } from "@/lib/crm";
@@ -43,18 +43,12 @@ async function Tasks({ locale, searchParams }: { locale: string; searchParams: P
       : TASK_GROUPS.map((key) => ({ key, rows: rows.filter((r) => taskGroup(r.due_at, r.task_status_code, now) === key) })).filter((g) => g.rows.length);
   return (
     <>
-      <nav aria-label={t("tasks.label")} className="flex flex-wrap gap-1 border-b">
-        {TASK_VIEWS.map((v) => (
-          <Link
-            key={v}
-            href={v === "mine" ? "/app/tasks" : `/app/tasks?view=${v}`}
-            aria-current={v === view ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-mod aria-[current=page]:font-medium aria-[current=page]:text-foreground"
-          >
-            {t(`tasks.views.${v}`)}
-          </Link>
-        ))}
-      </nav>
+      <FilterLinks
+        label={t("tasks.label")}
+        pathname="/app/tasks"
+        look="segmented"
+        options={TASK_VIEWS.map((v) => ({ key: v, label: t(`tasks.views.${v}`), query: { view: v === "mine" ? undefined : v }, current: v === view }))}
+      />
       {options.mayCreate && view !== "done" ? (
         <Disclosure title={t("tasks.new")}>
           <TaskForm key={taskKey} idempotencyKey={taskKey} back={back} options={options} />

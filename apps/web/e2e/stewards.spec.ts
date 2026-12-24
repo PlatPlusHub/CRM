@@ -167,6 +167,15 @@ test("a manager reassigns, links and asks finance once per send; a steward corre
   await expect(line.locator(`form[aria-label="${B.manifest}"]`)).toHaveCount(0);
   await expect(line.locator(`form[aria-label="${B.financeWithdraw}"]`)).toHaveCount(0);
 
+  // Cancelled by the one who asked: closed once however often it is sent, never approved, and finance can be asked again.
+  const cancelling = await capture(page, () => review.getByRole("button", { name: B.cancelRequest }).click());
+  for (let i = 0; i < 2; i++) expect((await cancelling(page.request)).status()).toBeLessThan(400);
+  expect(["pending", "approved", "cancelled"].map((status) => approvals(service, status))).toEqual([0, 0, 1]);
+  await page.reload();
+  await expect(line.getByTestId("approvals").locator('li[data-status="cancelled"]')).toHaveCount(1);
+  await expect(line.locator(`form[aria-label="${B.financeReview}"]`)).toHaveCount(0);
+  await expect(line.locator(`form[aria-label="${B.financeRequest}"]`)).toHaveCount(1);
+
   // The steward points the traveller entry at the right passenger, with a reason: one change.
   const stewardContext = await browser.newContext();
   const steward = await stewardContext.newPage();
@@ -231,27 +240,54 @@ test("a CEO holds and releases a document, approves a finance request and withdr
   await expect(writeError(page)).toHaveText(en.Crm.write.error.stale);
   expect(approvals(service, "pending")).toBe(1);
   expect(approvals(service, "approved")).toBe(0);
-  // Read again, the request still names the old price: it cannot be approved, and the refusal changes nothing.
+  // Read again, the page names both prices and offers no approval of the old one; the database refuses it too.
   await page.reload();
+  const moved = line.getByTestId("price-moved");
+  await expect(moved).toContainText("3,900");
+  await expect(moved).toContainText("3,950");
   const superseded = await unfold(page, B.financeReview, line);
-  await superseded.getByRole("button", { name: B.approve }).click();
-  await expect(writeError(page)).toHaveText(en.Crm.write.error.priceChanged);
+  await expect(superseded.getByRole("button", { name: B.approve })).toHaveCount(0);
+  await expect(superseded.getByRole("button", { name: B.reject })).toBeVisible();
+  await expect(superseded.getByRole("button", { name: B.cancelRequest })).toBeVisible();
+  const pending = () => sql(`select id from public.approval_requests where booking_item_id = '${service}' and approval_status_code = 'pending'`);
+  const outdatedRequest = pending();
+  const forced = await db.rpc("review_finance_approval", { p_approval_request_id: outdatedRequest, p_decision: "approved" });
+  expect(forced.status()).toBe(400);
+  expect((await forced.json()).message).toContain("the price has changed since this approval was requested");
   expect(approvals(service, "pending")).toBe(1);
   expect(approvals(service, "approved")).toBe(0);
   expect(item(service, "finance_approval_status_code")).toBe("pending");
   expect(Number(item(service, "selling_amount"))).toBe(3950);
-  // The way out is on the page: cancel the outdated request, ask again at the new price, approve that one.
-  await superseded.getByRole("button", { name: B.cancelRequest }).click();
-  const again = await unfold(page, B.financeRequest, line);
+  // One step asks again: the outdated request is cancelled and one new request names the new price, however often it is sent.
+  const again = await unfold(page, B.financeAgain, line);
+  const askingAgain = await capture(page, () => again.getByRole("button", { name: B.financeAgain }).click());
+  for (let i = 0; i < 2; i++) expect((await askingAgain(page.request)).status()).toBeLessThan(400);
   expect(approvals(service, "cancelled")).toBe(1);
-  await again.getByRole("button", { name: B.financeRequest }).click();
+  expect(approvals(service, "pending")).toBe(1);
+  expect(pending()).not.toBe(outdatedRequest);
+  expect(Number(sql(`select requested_selling_amount from public.approval_requests where id = '${pending()}'`))).toBe(3950);
+  // A changed cost is private to finance, so the page cannot name it: the approval is refused and changes nothing.
+  sql(`update public.booking_items set cost_amount = 3100 where id = '${service}'`);
+  await page.reload();
+  await expect(moved).toHaveCount(0);
+  const costMoved = await unfold(page, B.financeReview, line);
+  await costMoved.getByRole("button", { name: B.approve }).click();
+  await expect(writeError(page)).toHaveText(en.Crm.write.error.priceChanged);
+  expect(approvals(service, "pending")).toBe(1);
+  expect(approvals(service, "approved")).toBe(0);
+  expect(item(service, "finance_approval_status_code")).toBe("pending");
+  // The way out is on the page: cancel that request, ask for approval, approve the new one.
+  await costMoved.getByRole("button", { name: B.cancelRequest }).click();
+  const fresh = await unfold(page, B.financeRequest, line);
+  expect(approvals(service, "cancelled")).toBe(2);
+  await fresh.getByRole("button", { name: B.financeRequest }).click();
   const review = await unfold(page, B.financeReview, line);
   expect(approvals(service, "pending")).toBe(1);
   const approving = await capture(page, () => review.getByRole("button", { name: B.approve }).click());
   for (let i = 0; i < 2; i++) expect((await approving(page.request)).status()).toBeLessThan(400);
   expect(approvals(service, "approved")).toBe(1);
   expect(approvals(service, "pending")).toBe(0);
-  expect(approvals(service, "cancelled")).toBe(1);
+  expect(approvals(service, "cancelled")).toBe(2);
   expect(item(service, "finance_approval_status_code")).toBe("approved");
 
   // Once granted, the requirement stands (app.guard_booking_item_financials): no withdrawal is offered.

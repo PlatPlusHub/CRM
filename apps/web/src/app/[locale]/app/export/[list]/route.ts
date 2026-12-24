@@ -114,14 +114,17 @@ async function activity(locale: string, query: Asked["query"], label: Asked["lab
   ]);
   if (!found) return log("tooMany", { count: MOST_ROWS });
   const rows = found.rows.map((r) => ({ ...r, change: changeOf(r, { crm, log, settings }), name: found.records.get(r.entity_id ?? "")?.name }));
+  // One side of an entry: its state, then each changed field by name.
+  const side = (r: (typeof rows)[number], end: "from" | "to") =>
+    [r.change[end], ...(found.changes.get(r.seq) ?? []).map((c) => `${log(`field.${c.field}`)}: ${c[end] ?? log("notSet")}`)].filter(Boolean).join("; ") || null;
   return sheet(rows, {
     when: (r) => cairoTime(r.created_at),
     person: (r) => r.actor_name ?? crm("system"),
     event: (r) => label("event", r.event_type_code),
     record: (r) => log(isRecordKind(r.entity_type) ? `kind.${r.entity_type}` : "otherRecord"),
     name: (r) => (r.name && r.entity_type === "tenant_feature" ? featureLabel(permissions, r.name) : r.name),
-    from: (r) => r.change.from,
-    to: (r) => r.change.to,
+    from: (r) => side(r, "from"),
+    to: (r) => side(r, "to"),
     reason: (r) => reasonOf(r, crm),
   });
 }

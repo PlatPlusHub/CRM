@@ -128,6 +128,81 @@ test("each theme is its own design language, not a recolour", async ({ page }) =
   }
 });
 
+/** The parts a person recognises a design by. Colours are left out: a recolour must not pass for a new layout. */
+const PARTS = {
+  "current menu item": '[data-slot="sidebar-menu-button"][aria-current], [data-slot="tab"]:is([aria-current], [data-current])',
+  "page heading": '[data-slot="page-header"]',
+  "page actions": '[data-slot="page-actions"]',
+  "current filter": '[data-slot="filter"][aria-current]',
+  field: '[data-slot="input"]',
+} as const;
+
+test("each theme lays its parts out in its own way", async ({ page }) => {
+  await asEmployee(page, "en");
+  const looks: Record<string, Record<string, string>> = {};
+  for (const theme of THEMES) {
+    await page.evaluate((t) => {
+      localStorage.setItem("orvion.theme", t);
+      localStorage.setItem("theme", "light");
+    }, theme);
+    await page.goto("/en/app/leads");
+    await expect(shown(page, "theme-toggle")).toBeVisible();
+    looks[theme] = await page.evaluate((parts) => {
+      const SHAPE = ["display", "position", "borderTopLeftRadius", "borderBottomLeftRadius", "borderTopWidth", "borderBottomWidth", "paddingTop", "paddingLeft", "fontSize", "fontWeight"] as const;
+      const shape = (el: Element, pseudo?: string) => {
+        const c = getComputedStyle(el, pseudo);
+        if (pseudo && (c.content === "none" || c.content === "normal")) return "";
+        const filled = !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor);
+        return [...SHAPE.map((k) => c[k]), filled, ...(pseudo ? [c.width, c.height] : [])].join(" ");
+      };
+      const found = (selector: string) => [...document.querySelectorAll(selector)].find((el) => el.getClientRects().length > 0);
+      return Object.fromEntries(
+        Object.entries(parts).map(([name, selector]) => {
+          const el = found(selector);
+          if (!el) return [name, "missing"];
+          const inner = el.querySelector("h1, [data-slot='tab-icon'], [data-slot='button']");
+          return [name, [shape(el), shape(el, "::before"), shape(el, "::after"), inner ? shape(inner) : ""].join(" | ")];
+        }),
+      );
+    }, PARTS);
+  }
+  for (const part of Object.keys(PARTS)) {
+    const seen = THEMES.map((theme) => looks[theme][part]);
+    expect(seen, `${part} is on the page`).not.toContain("missing");
+    expect(new Set(seen).size, `${part} has one layout per theme: ${JSON.stringify(seen, null, 1)}`).toBe(THEMES.length);
+  }
+});
+
+test("the task and import choices wear each theme's tabs, and an empty command bar is not drawn", async ({ page }) => {
+  await asEmployee(page, "en");
+  const shape = () =>
+    page.locator('[data-slot="filter"][aria-current]').first().evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [c.borderTopLeftRadius, c.borderTopWidth, c.borderBottomWidth, c.fontWeight, c.backgroundColor, c.color].join(" ");
+    });
+  for (const theme of THEMES) {
+    await page.evaluate((t) => {
+      localStorage.setItem("orvion.theme", t);
+      localStorage.setItem("theme", "light");
+    }, theme);
+    const shapes: string[] = [];
+    for (const path of ["/en/app/leads", "/en/app/tasks", "/en/app/import"]) {
+      await page.goto(path);
+      await expect(page.locator('[data-slot="filter"][aria-current]').first()).toBeVisible();
+      shapes.push(await shape());
+    }
+    expect(new Set(shapes).size, `${theme}: ${JSON.stringify(shapes)}`).toBe(1);
+    // A page whose only action does not apply leaves the bar empty, so the same bar without children is measured.
+    await page.goto("/en/app/leads");
+    const empty = await page.locator('[data-slot="page-actions"]').first().evaluate((el) => {
+      const bare = el.cloneNode(false) as Element;
+      el.after(bare);
+      return getComputedStyle(bare).display;
+    });
+    expect(empty, `${theme}: an empty command bar`).toBe("none");
+  }
+});
+
 test("a page prints as dark ink on white paper from any look", async ({ page }) => {
   await asEmployee(page, "en");
   await page.evaluate(() => {

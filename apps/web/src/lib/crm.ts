@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { type Entry, isRecordKind, type LogFilter, RECORD_KINDS, type RecordKind } from "./activity";
+import { type Entry, type FieldChange, fieldChanges, isRecordKind, type LogFilter, RECORD_KINDS, type RecordKind, showsFields } from "./activity";
 import { countryList } from "./countries";
 import { type Feature, type FeatureGroup, OTHER_GROUP } from "./features";
 import { COMPANY_LISTS, type CompanyList, isCompanyList, orderedCodes } from "./labels";
@@ -39,7 +39,7 @@ import {
   zonedDay,
 } from "@/lib/crm-params";
 import { dailySeries, totalsBy, utcDays } from "@/lib/charts";
-import { priceSeen, REMINDER_KINDS } from "@/lib/crm-forms";
+import { priceMoved, priceSeen, REMINDER_KINDS } from "@/lib/crm-forms";
 import { everyRow, MOST_ROWS, PAGE_ROWS } from "@/lib/rows";
 import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
 import { coversKey, managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
@@ -87,6 +87,13 @@ export const getTenantCurrency = cache(async () => {
   const { data, error } = await (await database()).from("tenants").select("default_currency_code").maybeSingle();
   if (error) fail("the company", error);
   return data?.default_currency_code ?? null;
+});
+
+/** The company as its own settings show it: its name, legal name, phone and email. */
+export const getCompanyDetails = cache(async () => {
+  const { data, error } = await (await database()).from("tenants").select("name, legal_name, primary_phone, primary_email").maybeSingle();
+  if (error) fail("the company", error);
+  return { name: data?.name ?? "", legalName: data?.legal_name ?? "", phone: data?.primary_phone ?? "", email: data?.primary_email ?? "" };
 });
 
 const CUSTOMER_MATCH = ["full_name", "primary_phone", "primary_email"] as const;
@@ -1217,7 +1224,7 @@ export const getBooking = cache(async (id: string) => {
   const items = await supabase
     .from("booking_items")
     .select(
-      "id, service_type_code, base_status_code, sub_status_code, selling_amount, currency_code, cancellation_reason_code, finance_approval_required, finance_approval_status_code, cost_locked_at, supplier:suppliers!booking_items_supplier_id_fkey(name), travellers:booking_item_passengers!booking_item_passengers_booking_item_id_fkey(id, passenger:passengers!booking_item_passengers_passenger_id_fkey(id, full_name, passenger_type_code)), owner:users!booking_items_owner_user_id_fkey(id, full_name), sales_owner:users!booking_items_sales_owner_user_id_fkey(id, full_name), operational_owner:users!booking_items_operational_owner_user_id_fkey(id, full_name), links:internal_supplier_links!internal_supplier_links_booking_item_id_fkey(id, created_at, branch:branches!internal_supplier_links_provider_branch_id_fkey(name), department:departments!internal_supplier_links_provider_department_id_fkey(name)), approvals:approval_requests!approval_requests_booking_item_id_fkey(id, approval_type_code, approval_status_code, requested_at, reviewed_at, reason, rejection_reason)",
+      "id, service_type_code, base_status_code, sub_status_code, selling_amount, currency_code, cancellation_reason_code, finance_approval_required, finance_approval_status_code, cost_locked_at, supplier:suppliers!booking_items_supplier_id_fkey(name), travellers:booking_item_passengers!booking_item_passengers_booking_item_id_fkey(id, passenger:passengers!booking_item_passengers_passenger_id_fkey(id, full_name, passenger_type_code)), owner:users!booking_items_owner_user_id_fkey(id, full_name), sales_owner:users!booking_items_sales_owner_user_id_fkey(id, full_name), operational_owner:users!booking_items_operational_owner_user_id_fkey(id, full_name), links:internal_supplier_links!internal_supplier_links_booking_item_id_fkey(id, created_at, branch:branches!internal_supplier_links_provider_branch_id_fkey(name), department:departments!internal_supplier_links_provider_department_id_fkey(name)), approvals:approval_requests!approval_requests_booking_item_id_fkey(id, approval_type_code, approval_status_code, requested_at, reviewed_at, reason, rejection_reason, requested_selling_amount, requested_currency_code)",
     )
     .eq("booking_id", id)
     .eq("is_archived", false)
@@ -1313,6 +1320,19 @@ export async function getApprovalStatus(id: string) {
   const { data, error } = await (await database()).from("approval_requests").select("approval_status_code").eq("id", id).maybeSingle();
   if (error) return null;
   return data?.approval_status_code ?? null;
+}
+
+/** Whether a service waits for finance at the price it has now, or null when that cannot be read. */
+export async function getFinanceWait(itemId: string) {
+  if (!isUuid(itemId)) return null;
+  const { data, error } = await (await database())
+    .from("booking_items")
+    .select("finance_approval_status_code, selling_amount, currency_code, approvals:approval_requests!approval_requests_booking_item_id_fkey(requested_selling_amount, requested_currency_code)")
+    .eq("id", itemId)
+    .eq("approvals.approval_status_code", "pending")
+    .maybeSingle();
+  if (error || !data) return null;
+  return { atThisPrice: data.finance_approval_status_code === "pending" && data.approvals.some((request) => !priceMoved(data, request)) };
 }
 
 /** The price and cost a finance request stands for now, as the caller sees them, or null when they cannot be read. */
@@ -2428,11 +2448,29 @@ async function activityRows(filter: LogFilter, limit: number): Promise<ActivityR
   return data;
 }
 
-/** One page of the activity log, what its records are called, and where the older entries start (null when there are none). */
+/** The fields some entries changed, by entry. Only the events and fields activity.ts names, under the events' own read rule. */
+async function fieldChangesOf(entries: ActivityRow[]) {
+  const seqs = entries.filter((e) => showsFields(e.event_type_code)).map((e) => e.seq);
+  const changes = new Map<number, FieldChange[]>();
+  if (!seqs.length) return changes;
+  const supabase = await database();
+  for (let at = 0; at < seqs.length; at += NAMES_AT_ONCE) {
+    const { data, error } = await supabase
+      .from("events")
+      .select("seq, event_type_code, previous:payload->previous, current:payload->current")
+      .in("seq", seqs.slice(at, at + NAMES_AT_ONCE));
+    if (error) fail("the changed fields of the activity log", error);
+    for (const e of data) changes.set(e.seq, fieldChanges(e.event_type_code, e.previous, e.current));
+  }
+  return changes;
+}
+
+/** One page of the activity log, what its records are called and what changed in them, and where the older entries start (null when there are none). */
 export async function getActivity(filter: LogFilter) {
   const read = await activityRows(filter, LOG_PAGE + 1);
   const rows = read.slice(0, LOG_PAGE);
-  return { rows, records: await recordsOf(rows), older: read.length > LOG_PAGE ? rows[LOG_PAGE - 1].seq : null };
+  const [records, changes] = await Promise.all([recordsOf(rows), fieldChangesOf(rows)]);
+  return { rows, records, changes, older: read.length > LOG_PAGE ? rows[LOG_PAGE - 1].seq : null };
 }
 
 /** Every entry the filter matches, for the file; null when there are more than one file may hold, so a part never passes for the whole. */
@@ -2442,7 +2480,10 @@ export async function getAllActivity(filter: LogFilter) {
     const read = await activityRows({ ...filter, before }, PAGE_ROWS);
     rows.push(...read);
     if (rows.length > MOST_ROWS) return null;
-    if (read.length < PAGE_ROWS) return { rows, records: await recordsOf(rows) };
+    if (read.length < PAGE_ROWS) {
+      const [records, changes] = await Promise.all([recordsOf(rows), fieldChangesOf(rows)]);
+      return { rows, records, changes };
+    }
   }
 }
 

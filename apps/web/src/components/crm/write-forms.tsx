@@ -2135,17 +2135,21 @@ export function InternalLinkForm({ bookingId, itemId, since, places, defaultPlac
   );
 }
 
-/** Ask finance to approve a booked service (request_finance_approval); the service waits for the answer to confirm. */
-export function FinanceRequestForm({ bookingId, itemId }: { bookingId: string; itemId: string }) {
+/**
+ * Ask finance to approve a booked service (request_finance_approval); the service waits for the answer to confirm.
+ * With `again` a request at the old price is waiting: the database cancels it and opens one at the new price.
+ */
+export function FinanceRequestForm({ bookingId, itemId, again = false }: { bookingId: string; itemId: string; again?: boolean }) {
   const t = useTranslations("Bookings");
+  const title = t(again ? "financeAgain" : "financeRequest");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(requestFinanceApproval, undefined);
   const hydrated = useHydrated();
   const id = (name: string) => `${itemId}-finance-${name}`;
   return (
-    <Disclosure title={t("financeRequest")} open={!!state?.error} className="shadow-none">
-      <form action={action} aria-label={t("financeRequest")}>
+    <Disclosure title={title} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={title}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="bookingId" value={bookingId} />
         <input type="hidden" name="itemId" value={itemId} />
@@ -2153,7 +2157,7 @@ export function FinanceRequestForm({ bookingId, itemId }: { bookingId: string; i
           <WriteAlert error={state?.error} />
           <ReasonField id={id("reason")} label={t("optionalReason")} value={state?.values.reason} />
           <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
-            {pending ? c("pending") : t("financeRequest")}
+            {pending ? c("pending") : title}
           </Button>
         </FieldGroup>
       </form>
@@ -2164,8 +2168,9 @@ export function FinanceRequestForm({ bookingId, itemId }: { bookingId: string; i
 /**
  * Decide a pending finance request (review_finance_approval). Approve and reject show to holders of APPROVE_FINANCE,
  * cancel to those who may request; the database still checks who asked. The pressed button carries the decision.
+ * A request whose price moved cannot be approved, so `moved` leaves only the ways to close it.
  */
-export function FinanceReviewForm({ bookingId, approvalId, seen, mayDecide, mayCancel }: { bookingId: string; approvalId: string; seen: string; mayDecide: boolean; mayCancel: boolean }) {
+export function FinanceReviewForm({ bookingId, approvalId, seen, moved, mayDecide, mayCancel }: { bookingId: string; approvalId: string; seen: string; moved: boolean; mayDecide: boolean; mayCancel: boolean }) {
   const t = useTranslations("Bookings");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -2186,9 +2191,11 @@ export function FinanceReviewForm({ bookingId, approvalId, seen, mayDecide, mayC
           <div className="flex flex-wrap gap-2">
             {mayDecide ? (
               <>
-                <Button type="submit" size="sm" name="decision" value="approved" disabled={busy}>
-                  {pending ? c("pending") : t("approve")}
-                </Button>
+                {moved ? null : (
+                  <Button type="submit" size="sm" name="decision" value="approved" disabled={busy}>
+                    {pending ? c("pending") : t("approve")}
+                  </Button>
+                )}
                 <Button type="submit" size="sm" variant="destructive" name="decision" value="rejected" disabled={busy}>
                   {t("reject")}
                 </Button>

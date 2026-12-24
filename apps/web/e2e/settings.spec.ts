@@ -61,6 +61,30 @@ test("settings show the user's own profile and switch language", async ({ page }
   await expectNoOverflow(page);
 });
 
+test("a user keeps their own phone, and a number that is none is refused", async ({ page }) => {
+  await as(page, "employee");
+  await page.goto("/en/app/settings");
+  const form = page.getByRole("form", { name: en.Settings.ownPhone });
+  const phone = form.locator("#ownPhone");
+  const save = form.getByRole("button", { name: en.Settings.save });
+  const before = await phone.inputValue();
+  await phone.fill(" +20 (100) 765-4321 ");
+  await save.click();
+  await expect(form.getByTestId("settings-saved")).toHaveText(en.Settings.saved);
+  await expect(phone).toHaveValue("+201007654321");
+  await phone.fill("call me");
+  await save.click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  await expect(phone).toHaveValue("call me");
+  await page.reload();
+  await expect(phone).toHaveValue("+201007654321");
+  await phone.fill(before);
+  await save.click();
+  await expect(form.getByTestId("settings-saved")).toHaveText(en.Settings.saved);
+  await page.reload();
+  await expect(phone).toHaveValue(before);
+});
+
 test("signing out everywhere ends the session on the other device too", async ({ browser }) => {
   const devices = [await browser.newContext(), await browser.newContext()];
   const [here, there] = await Promise.all(devices.map((d) => d.newPage()));

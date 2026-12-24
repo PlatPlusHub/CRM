@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   parseCompanySettingsForm,
+  parseCompanyDetailsForm,
   parseMinimumMarkup,
+  parseOwnPhone,
   parseListValueForm,
   parseReminderChoices,
   parseSegmentForm,
@@ -42,6 +44,7 @@ import {
   parseDistributeForm,
   parseFinanceRequestForm,
   parseFinanceReviewForm,
+  priceMoved,
   priceSeen,
   parseFinanceWithdrawForm,
   parseHoldForm,
@@ -1011,6 +1014,16 @@ describe("booking item action forms", () => {
       expect(priceSeen({ ...price, ...changed })).not.toBe(priceSeen(price));
     expect(priceSeen({ ...price, cost_amount: null })).toBe("3900.00/-/EGP");
   });
+  it("knows a finance request made at another price, and says nothing about one that stored no price", () => {
+    const item = { selling_amount: 3950, currency_code: "EGP" };
+    const request = { requested_selling_amount: 3950, requested_currency_code: "EGP" };
+    expect(priceMoved(item, request)).toBe(false);
+    expect(priceMoved(item, { ...request, requested_selling_amount: "3950.00" })).toBe(false);
+    expect(priceMoved(item, { ...request, requested_selling_amount: 3900 })).toBe(true);
+    expect(priceMoved(item, { ...request, requested_selling_amount: 3950.01 })).toBe(true);
+    expect(priceMoved(item, { ...request, requested_currency_code: "USD" })).toBe(true);
+    expect(priceMoved(item, { requested_selling_amount: null, requested_currency_code: null })).toBe(false);
+  });
   it("reads finance requests, reviews and withdrawals", () => {
     expect(parseFinanceRequestForm(form(item))).toEqual({ ok: true, value: { ...item, reason: null } });
     expect(parseFinanceReviewForm(form({ bookingId: KEY, approvalId: DEPARTMENT, decision: "approved", seen: "3900.00/3000.00/EGP" }))).toEqual({
@@ -1559,6 +1572,17 @@ describe("settings and segments", () => {
     expect(parseMinimumMarkup(form({ markup }))).toEqual({ ok: true, value }),
   );
   it.each(["-1", "100.01", "101", "1.234", "1e2", "NaN", "ten"])("refuses the lowest markup %j", (markup) => expect(parseMinimumMarkup(form({ markup }))).toEqual({ ok: false }));
+
+  it.each([["", null], [" +20 (100) 765-4321 ", "+201007654321"], ["01007654321", "01007654321"]] as const)("reads the own phone %j", (ownPhone, value) =>
+    expect(parseOwnPhone(form({ ownPhone }))).toEqual({ ok: true, value }),
+  );
+  it.each(["12345", "1234567890123456", "call me", "+", "20+1007654321"])("refuses the own phone %j", (ownPhone) => expect(parseOwnPhone(form({ ownPhone }))).toEqual({ ok: false }));
+
+  const details = { companyName: " Nile Travel ", legalName: "", companyPhone: "+20 2 2555 0100", companyEmail: "office@nile.example" };
+  it("reads the company's details, and refuses one without a name or with a phone or an email that is none", () => {
+    expect(parseCompanyDetailsForm(form(details))).toEqual({ ok: true, value: { name: "Nile Travel", legalName: null, phone: "+20225550100", email: "office@nile.example" } });
+    for (const [name, wrong] of [["companyName", " "], ["companyPhone", "12"], ["companyEmail", "office"]]) expect(parseCompanyDetailsForm(form({ ...details, [name]: wrong }))).toEqual({ ok: false });
+  });
 
   const rules = { name: " Lapsed Umrah ", lastTripMin: "180", lastTripMax: "", country: "SA", minSpend: "" };
   it("reads a segment's rules, and one with no rule", () => {

@@ -9,17 +9,19 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { routing, rtlLocales } from "@/i18n/routing";
 import "../globals.css";
 
-// No automatic fallback for Inter: it is Arial, which has Arabic letters of its own and would draw them before Noto can.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", fallback: [] });
-const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic" });
+// No automatic fallback for any of these fonts: it is Arial, which would draw Arabic before the Arabic fonts can, and
+// the one made for an Arabic font is so wide that it would stretch English text while the page loads.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", adjustFontFallback: false });
+const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic", adjustFontFallback: false });
 // The Material and Graphite themes' own open fonts; not preloaded, so the default theme downloads none of them.
-const material = Roboto_Flex({ subsets: ["latin"], variable: "--font-material", preload: false, fallback: [] });
-const graphite = IBM_Plex_Sans({ subsets: ["latin"], variable: "--font-graphite", preload: false, fallback: [] });
+const material = Roboto_Flex({ subsets: ["latin"], variable: "--font-material", preload: false, adjustFontFallback: false });
+const graphite = IBM_Plex_Sans({ subsets: ["latin"], variable: "--font-graphite", preload: false, adjustFontFallback: false });
 const graphiteArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-graphite-arabic",
   preload: false,
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

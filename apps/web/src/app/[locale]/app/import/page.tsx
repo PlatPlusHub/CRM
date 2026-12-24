@@ -84,10 +84,10 @@ async function Import({ params, searchParams }: { params: Promise<{ locale: stri
         <BackLink href={`/app/${entity}`}>{names[entity]}</BackLink>
       </PageHeader>
       {allowed.length > 1 ? (
-        <nav aria-label={t("kind")} className="flex flex-wrap gap-2">
+        <nav aria-label={t("kind")} data-slot="filters" className="flex flex-wrap gap-2">
           {allowed.map((e) => (
             <Button key={e} asChild size="sm" variant={e === entity ? "default" : "outline"}>
-              <Link href={`/app/import?type=${e}`} aria-current={e === entity ? "page" : undefined}>
+              <Link data-slot="filter" href={`/app/import?type=${e}`} aria-current={e === entity ? "page" : undefined}>
                 {names[e]}
               </Link>
             </Button>

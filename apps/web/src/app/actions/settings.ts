@@ -5,7 +5,7 @@ import type { SavedState, WriteState } from "@/app/actions/crm";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
 import { findLogoPath, getCompanySettings, getReminderChoices, getSegment, getTenantCurrency, listPriceCaps } from "@/lib/crm";
-import { echo, parseCompanySettingsForm, parseMinimumMarkup, parsePriceCapForm, parsePriceCapId, parseReminderChoices, parseSegmentForm, parseSegmentId, writeError } from "@/lib/crm-forms";
+import { echo, parseCompanyDetailsForm, parseCompanySettingsForm, parseMinimumMarkup, parseOwnPhone, parsePriceCapForm, parsePriceCapId, parseReminderChoices, parseSegmentForm, parseSegmentId, writeError } from "@/lib/crm-forms";
 import { getPermissionKeys, getStaff } from "@/lib/dal";
 import { settle, writer } from "@/lib/writes";
 
@@ -25,6 +25,38 @@ export async function saveReminders(_prev: SavedState, formData: FormData): Prom
   const results = await Promise.all(changed.map(({ kind, on }) => supabase.rpc("set_my_reminder_preference", { p_kind: kind, p_is_enabled: !on })));
   const refused = results.find(({ error }) => error)?.error;
   if (refused) return { error: writeError(refused), values: {} };
+  refresh();
+  return { saved: true };
+}
+
+/** The caller's own phone (set_my_phone); their name and email stay with the administrator. */
+export async function saveOwnPhone(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const values = echo(formData, ["ownPhone"]);
+  const parsed = parseOwnPhone(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { error } = await supabase.rpc("set_my_phone", { p_phone: parsed.value ?? "" });
+  if (error) return { error: writeError(error), values };
+  refresh();
+  return { saved: true };
+}
+
+/** The company's name, legal name, phone and email (update_company_details, which also logs the change). */
+export async function saveCompanyDetails(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const values = echo(formData, ["companyName", "legalName", "companyPhone", "companyEmail"]);
+  const parsed = parseCompanyDetailsForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { name, legalName, phone, email } = parsed.value;
+  const { error } = await supabase.rpc("update_company_details", {
+    p_name: name,
+    p_legal_name: legalName ?? "",
+    p_primary_phone: phone ?? "",
+    p_primary_email: email ?? "",
+  });
+  if (error) return { error: writeError(error), values };
   refresh();
   return { saved: true };
 }

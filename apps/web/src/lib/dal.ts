@@ -1,5 +1,5 @@
 import "server-only";
-import { isAuthApiError, isAuthSessionMissingError } from "@supabase/supabase-js";
+import { isAuthApiError, isAuthRetryableFetchError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
 import { type AssuranceLevel, isFreshRecovery, isHighRisk, type MfaStep, mfaStep, minPasswordLength } from "@/lib/mfa";
@@ -13,11 +13,13 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * The session, once per request. getClaims checks the JWT signature but not revocation: after a sign-out the JWT stays
  * valid until it expires. getUser asks the Auth server, so a revoked session counts as signed out (a missing session
- * makes the client drop it, and every later read would fail). Any other Auth failure is an error, never a sign-in.
+ * makes the client drop it, and every later read would fail). Any other Auth failure is an error, never a sign-in:
+ * an Auth server that cannot be reached says nothing about the session, so the person sees the error page.
  */
 export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
+  if (isAuthRetryableFetchError(error)) throw new Error("Could not verify the session");
   if (error || !data?.claims) return null;
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (isAuthSessionMissingError(authError) || (isAuthApiError(authError) && [401, 403].includes(authError.status))) return null;

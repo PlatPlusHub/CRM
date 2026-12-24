@@ -352,6 +352,41 @@ test("the company's settings, reminders and price caps are kept, and a cap binds
   await expect(cap.locator("#cap-source")).toHaveValue("Half typed");
   await page.goto("/en/app/settings");
   await expect(kind).not.toBeChecked();
+  // Who the company is: one project writes it, gives back what it found, and the change is in the company's log.
+  const details = page.getByRole("form", { name: S.companyDetails });
+  await expect(details.locator("#companyName")).toHaveValue(/\S/);
+  if (project() === "desktop") {
+    const tenant = `(select tenant_id from public.branches where id = '${SINAI.branch}')`;
+    const kept = () => sql(`select concat_ws('|', name, legal_name, primary_phone, primary_email) from public.tenants where id = ${tenant}`);
+    const logged = () => Number(sql(`select count(*) from public.events where entity_id = ${tenant} and event_type_code = 'company_details_changed'`));
+    const fields = ["#companyName", "#legalName", "#companyPhone", "#companyEmail"];
+    const before = await Promise.all(fields.map((field) => details.locator(field).inputValue()));
+    const events = logged();
+    const legal = unique("Legal name");
+    for (const [i, typed] of [legal, "+20 69 360 0101", "Office@Sinai.example"].entries()) await details.locator(fields[i + 1]).fill(typed);
+    await details.getByRole("button", { name: S.save }).click();
+    await expect(details.getByTestId("settings-saved")).toHaveText(S.saved);
+    expect(kept()).toBe([before[0], legal, "+20693600101", "office@sinai.example"].join("|"));
+    expect(logged()).toBeGreaterThan(events);
+    // The company's log tells which detail changed, on the page and in its file.
+    const log = await page.context().newPage();
+    await log.goto("/en/app/admin/activity?event=company_details_changed");
+    const latest = log.getByTestId("activity-entry").first();
+    await expect(latest.getByTestId("activity-field").filter({ hasText: en.Activity.field.legal_name })).toHaveText(
+      `${en.Activity.field.legal_name}: ${before[1] || en.Activity.notSet} → ${legal}`,
+    );
+    const written = await log.request.get((await log.getByTestId("export-csv").getAttribute("href"))!);
+    expect((await written.text()).split(/\r?\n/)[1]).toContain(`${en.Activity.field.legal_name}: ${legal}`);
+    await log.goto("/ar/app/admin/activity?event=company_details_changed");
+    await expect(log.getByTestId("activity-field").first().locator("bdi")).toHaveCount(2);
+    await log.close();
+    await details.locator("#companyPhone").fill("12");
+    await details.getByRole("button", { name: S.save }).click();
+    await expect(details.getByRole("alert")).toBeVisible();
+    for (const [i, value] of before.entries()) await details.locator(fields[i]).fill(value);
+    await details.getByRole("button", { name: S.save }).click();
+    await expect.poll(kept).toBe(before.filter((value, i) => i === 0 || value).join("|"));
+  }
   // The rule binds every price of the company, so one project writes it, at the value no other test's price is under.
   if (project() === "desktop") {
     const kept = () => sql(`select coalesce(minimum_markup_percent::text, 'none') from public.branches b left join public.tenant_settings s using (tenant_id) where b.id = '${SINAI.branch}'`);
@@ -483,6 +518,8 @@ test("a seller holds none of the company's figures, files or settings", async ({
   expect(theirs).toEqual(expect.arrayContaining(taken));
   await page.goto("/en/app/settings");
   await expect(page.getByRole("form", { name: en.Settings.reminders })).toBeVisible();
+  await expect(page.getByRole("form", { name: en.Settings.ownPhone })).toBeVisible();
+  await expect(page.getByRole("form", { name: en.Settings.companyDetails })).toHaveCount(0);
   await expect(page.getByRole("form", { name: en.Settings.companySettings })).toHaveCount(0);
   await expect(page.getByRole("form", { name: en.Settings.capAdd })).toHaveCount(0);
   await expect(page.getByRole("form", { name: en.Settings.markup })).toHaveCount(0);

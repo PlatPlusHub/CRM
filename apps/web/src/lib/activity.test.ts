@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
-import { changeOf, type Entry, logFilter, RECORD_KINDS, reasonOf, stateGroup } from "./activity";
+import { changeOf, type Entry, fieldChanges, logFilter, RECORD_KINDS, reasonOf, stateGroup } from "./activity";
 
 const PERSON = "3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b";
 
@@ -81,6 +81,27 @@ describe("changeOf", () => {
   });
 });
 
+describe("fieldChanges", () => {
+  it("tells each named field that changed, and one that was or is empty", () => {
+    const before = { name: "Sinai Tours", legal_name: null, primary_phone: "+20693600000", primary_email: "a@sinai.example" };
+    const after = { name: "Sinai Tours", legal_name: "Sinai Tours LLC", primary_phone: "+20693600101", primary_email: null };
+    expect(fieldChanges("company_details_changed", before, after)).toEqual([
+      { field: "legal_name", from: null, to: "Sinai Tours LLC" },
+      { field: "primary_phone", from: "+20693600000", to: "+20693600101" },
+      { field: "primary_email", from: "a@sinai.example", to: null },
+    ]);
+    expect(fieldChanges("document_retention_policy_changed", null, { retention_days: 365 })).toEqual([{ field: "retention_days", from: null, to: "365" }]);
+  });
+
+  it("never shows an event or a field it does not name, or a value that is not plain", () => {
+    expect(fieldChanges("exchange_rate_set", { rate: 48 }, { rate: 49 })).toEqual([]);
+    expect(fieldChanges("booking_item_cost_changed", { name: "a" }, { name: "b" })).toEqual([]);
+    expect(fieldChanges("branch_changed", { branch_type: "main", cost: 1 }, { branch_type: "sub", cost: 2 })).toEqual([]);
+    expect(fieldChanges("branch_changed", { name: { a: 1 } }, { name: ["b"] })).toEqual([]);
+    expect(fieldChanges("branch_changed", undefined, "text")).toEqual([]);
+  });
+});
+
 describe("reasonOf", () => {
   it("leaves out what a trigger writes for itself", () => {
     for (const reason of ["INSERT", "UPDATE", "DELETE", null]) expect(reasonOf(entry({ reason }), EN.crm)).toBeNull();
@@ -93,6 +114,13 @@ describe("reasonOf", () => {
 });
 
 describe("the log's words", () => {
+  it("name every field it can show in both languages", () => {
+    const every = { name: "n", legal_name: "l", primary_phone: "p", primary_email: "e", default_currency_code: "EGP", address: "a", retention_days: 1 };
+    const shown = ["company_details_changed", "branch_changed", "department_changed", "document_retention_policy_changed"].flatMap((type) => fieldChanges(type, null, every));
+    expect(new Set(shown.map(({ field }) => field))).toEqual(new Set(Object.keys(every)));
+    for (const { field } of shown) for (const log of [words(en.Activity), words(ar.Activity)]) expect(log.has(`field.${field}`), field).toBe(true);
+  });
+
   it("name every kind of record in both languages", () => {
     for (const messages of [en, ar]) expect(Object.keys(messages.Activity.kind).sort()).toEqual(Object.keys(RECORD_KINDS).sort());
   });

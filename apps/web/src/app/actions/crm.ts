@@ -16,6 +16,7 @@ import {
   getApprovalPrice,
   getApprovalStatus,
   getBookingItemFacts,
+  getFinanceWait,
   getBookingItemState,
   getBookingState,
   getCampaignState,
@@ -1052,7 +1053,7 @@ export async function linkInternalSupplier(_prev: WriteState, formData: FormData
   return bookingPage(input.bookingId, formData);
 }
 
-/** Ask finance to approve a booked service (request_finance_approval, CREATE_BOOKING_ITEM); a resend finds it pending. */
+/** Ask finance to approve a booked service (request_finance_approval, CREATE_BOOKING_ITEM); a resend finds it waiting at this price. */
 export async function requestFinanceApproval(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, ["reason"]);
   const parsed = parseFinanceRequestForm(formData);
@@ -1062,7 +1063,7 @@ export async function requestFinanceApproval(_prev: WriteState, formData: FormDa
   const input = parsed.value;
   const { error } = await supabase.rpc("request_finance_approval", { p_booking_item_id: input.itemId, p_reason: input.reason ?? undefined });
   if (error) {
-    const refused = await settle(getBookingItemFacts(input.itemId), error, (item) => item.finance_approval_status_code === "pending", () => true);
+    const refused = await settle(getFinanceWait(input.itemId), error, (item) => item.atThisPrice, () => true);
     if (refused) return { error: refused, values };
   }
   return bookingPage(input.bookingId, formData);

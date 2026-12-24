@@ -456,6 +456,343 @@
     }
   }
 
+  /*
+   * Each theme's own layout of the same parts, after the platform it follows: where the current section is marked, how a
+   * page is headed, how a list is divided, how filters, fields and the phone bar look. Same parts, actions and order in
+   * all four; high contrast keeps the plain layout.
+   */
+
+  /* Windows: an accent bar marks the current item, actions sit in a command bar, filters are underlined tabs. */
+  :root:not([data-theme]):not(.contrast) {
+    & [data-slot="sidebar-menu-button"][data-active="true"] {
+      position: relative;
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: 25%;
+        inset-inline-start: 0;
+        width: 3px;
+        border-radius: 3px;
+        background: var(--primary);
+      }
+    }
+    & [data-slot="page-actions"] {
+      flex-basis: 100%;
+      padding: 0.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      & [data-slot="button"][data-variant="outline"] {
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+        &:hover {
+          background: var(--muted);
+        }
+      }
+    }
+    & [data-slot="filters"] {
+      gap: 0.25rem;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    & [data-slot="filter"] {
+      border: 0;
+      border-block-end: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      &:hover {
+        border-color: var(--border);
+      }
+      &[aria-current] {
+        border-color: var(--primary);
+        color: var(--foreground);
+        font-weight: 600;
+      }
+    }
+    & :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"]) {
+      border-block-end-color: var(--muted-foreground);
+      &:focus-visible {
+        border-block-end: 2px solid var(--primary);
+      }
+      &[aria-invalid="true"] {
+        border-block-end-color: var(--destructive);
+      }
+    }
+    & [data-slot="tab"]:is([aria-current], [data-current]) {
+      position: relative;
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        width: 2rem;
+        height: 3px;
+        margin-inline: auto;
+        border-radius: 0 0 3px 3px;
+        background: var(--primary);
+      }
+    }
+  }
+
+  /* Apple: a large title, inset separators in a grouped list, a segmented control, a floating glass bar on phones. */
+  [data-theme="glass"]:not(.contrast) {
+    & [data-slot="page-icon"] {
+      display: none;
+    }
+    & [data-slot="page-title"] {
+      font-size: 2rem;
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.022em;
+    }
+    & [data-slot="page-title"]:lang(ar) {
+      letter-spacing: 0;
+    }
+    & [data-slot="sidebar-menu-button"] {
+      border-radius: 0.75rem;
+    }
+    & .surface-row {
+      border: 0;
+      &:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline: 1.25rem 0;
+        height: 1px;
+        background: var(--border);
+      }
+    }
+    & [data-slot="filters"] {
+      gap: 0.125rem;
+      width: fit-content;
+      padding: 0.1875rem;
+      border-radius: 1.25rem;
+      background: var(--muted);
+    }
+    & [data-slot="filter"] {
+      border: 0;
+      border-radius: 9999px;
+      background: transparent;
+      &[aria-current] {
+        background: var(--field);
+        color: var(--foreground);
+        font-weight: 600;
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+      }
+    }
+    & :is([data-slot="input"], [data-slot="native-select"]) {
+      border-radius: 9999px;
+      padding-inline-start: 0.875rem;
+    }
+    & [data-slot="textarea"] {
+      border-radius: 1rem;
+    }
+    @media (width < 48rem) {
+      & [data-slot="tab-bar"] {
+        inset-inline: 0.75rem;
+        inset-block-end: calc(0.75rem + env(safe-area-inset-bottom));
+        padding: 0.25rem;
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        box-shadow: var(--shadow-lift);
+      }
+      & [data-slot="tab"] {
+        height: 3rem;
+        border-radius: 9999px;
+        &:is([aria-current], [data-current]) {
+          background: color-mix(in oklab, var(--primary) 12%, transparent);
+        }
+      }
+      & #content {
+        padding-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+      }
+    }
+  }
+
+  /* Android: pills mark what is current, rows are separate tonal cards, filters are chips, "New" floats on phones. */
+  [data-theme="material"]:not(.contrast) {
+    & [data-slot="sidebar-container"] {
+      border: 0;
+    }
+    & [data-slot="sidebar-menu-button"] {
+      border-radius: 9999px;
+      padding-inline: 0.875rem;
+      &[data-active="true"] {
+        background: color-mix(in oklab, var(--primary) 20%, var(--sidebar));
+        color: var(--foreground);
+        font-weight: 600;
+      }
+    }
+    & [data-slot="app-bar"] {
+      border: 0;
+      background: var(--canvas);
+      box-shadow: none;
+    }
+    & [data-slot="page-icon"] {
+      border-radius: 9999px;
+    }
+    & [data-slot="page-title"] {
+      font-size: 1.75rem;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    & .surface:has(> ul > .surface-row) {
+      overflow: visible;
+      background: transparent;
+      box-shadow: none;
+    }
+    & ul:has(> .surface-row) {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    & .surface-row {
+      border: 0;
+      border-radius: 1rem;
+      background: var(--surface);
+      &::before {
+        display: none;
+      }
+      &:hover {
+        background: color-mix(in oklab, var(--primary) 8%, var(--surface));
+      }
+    }
+    & [data-slot="filters"] {
+      gap: 0.5rem;
+      padding: 0;
+      background: transparent;
+    }
+    & [data-slot="filter"] {
+      border: 1px solid var(--input);
+      border-radius: 0.5rem;
+      background: transparent;
+      box-shadow: none;
+      &[aria-current] {
+        border-color: transparent;
+        background: color-mix(in oklab, var(--primary) 20%, var(--canvas));
+        color: var(--foreground);
+        &::before {
+          content: "\2713" / "";
+          margin-inline-end: 0.375rem;
+        }
+      }
+    }
+    & :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"]) {
+      border: 0;
+      border-block-end: 1px solid var(--muted-foreground);
+      border-radius: 0.375rem 0.375rem 0 0;
+      background-color: color-mix(in oklab, var(--foreground) 7%, var(--field));
+      &:focus-visible {
+        border-block-end: 2px solid var(--primary);
+      }
+      &[aria-invalid="true"] {
+        border-block-end: 2px solid var(--destructive);
+      }
+    }
+    @media (width < 48rem) {
+      & [data-slot="tab-bar"] {
+        border: 0;
+        background: color-mix(in oklab, var(--primary) 6%, var(--surface));
+      }
+      & [data-slot="tab-icon"] {
+        display: flex;
+        padding: 0.25rem 1.125rem;
+        border-radius: 9999px;
+      }
+      & [data-slot="tab"]:is([aria-current], [data-current]) {
+        color: var(--foreground);
+        & [data-slot="tab-icon"] {
+          background: color-mix(in oklab, var(--primary) 22%, var(--surface));
+        }
+      }
+      & [data-slot="page-actions"] > :nth-child(1 of [data-slot="button"][data-variant="default"]) {
+        position: fixed;
+        z-index: 15;
+        inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+        inset-inline-end: 1rem;
+        height: 3.5rem;
+        padding-inline: 1.25rem;
+        border-radius: 1rem;
+        font-size: 0.9375rem;
+        box-shadow: var(--shadow-lift);
+      }
+      & #content:has([data-slot="page-actions"] > [data-slot="button"][data-variant="default"]) {
+        padding-block-end: 8.5rem;
+      }
+    }
+  }
+
+  /* Compact: a tool for long days. Narrow menu, one-line heading, a ruled table, joined square tabs, small controls. */
+  [data-theme="graphite"]:not(.contrast) {
+    & [data-slot="sidebar-wrapper"] {
+      --sidebar-width: 13rem !important;
+    }
+    & [data-slot="sidebar-menu-button"] {
+      border-radius: 0;
+      &[data-active="true"] {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+    & [data-slot="page-icon"] {
+      display: none;
+    }
+    & [data-slot="page-heading"] {
+      padding-block-end: 0.5rem;
+      border-block-end: 1px solid var(--border);
+    }
+    & [data-slot="page-title"] {
+      font-size: 1.125rem;
+      line-height: 1.5;
+      letter-spacing: 0;
+    }
+    & .surface {
+      box-shadow: none;
+    }
+    & .surface-row:nth-child(even) {
+      background: color-mix(in oklab, var(--muted) 55%, transparent);
+    }
+    & [data-slot="filters"] {
+      gap: 0;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    & [data-slot="filter"] {
+      border: 1px solid var(--input);
+      border-radius: 0;
+      margin-inline-end: -1px;
+      background: var(--field);
+      box-shadow: none;
+      &[aria-current] {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+    & [data-slot="table-cell"]:not(:last-child),
+    & [data-slot="table-head"]:not(:last-child) {
+      border-inline-end: 1px solid var(--border);
+    }
+    @media (width >= 48rem) {
+      & [data-slot="app-bar"] {
+        height: 2.75rem;
+      }
+      & [data-slot="sidebar-menu-button"] {
+        height: 1.75rem;
+      }
+    }
+    @media (width < 48rem) {
+      & [data-slot="tab"]:is([aria-current], [data-current]) {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+  }
+
   @keyframes sky-drift {
     to {
       transform: translate3d(6vmax, 5vmax, 0) scale(1.08);

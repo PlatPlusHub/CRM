@@ -23,7 +23,7 @@ export function Page({ accent, width = "wide", className, children }: { accent: 
 /** The module's icon on a tile of its accent colour; decorative, the heading beside it names the page. */
 export function AccentIcon({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
   return (
-    <span aria-hidden className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl bg-mod/10 text-mod ring-1 ring-mod/15 ring-inset", className)}>
+    <span aria-hidden data-slot="page-icon" className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl bg-mod/10 text-mod ring-1 ring-mod/15 ring-inset", className)}>
       <Icon className="size-5" />
     </span>
   );
@@ -47,17 +47,17 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3">
+    <header data-slot="page-header" className="flex flex-col gap-3">
       {children}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <div data-slot="page-heading" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 items-center gap-3">
           {icon ? <AccentIcon icon={icon} /> : null}
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance break-words">{title}</h1>
+            <h1 data-slot="page-title" className="text-2xl font-semibold tracking-tight text-balance break-words">{title}</h1>
             {description ? <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{description}</div> : null}
           </div>
         </div>
-        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+        {actions ? <div data-slot="page-actions" className="flex flex-wrap gap-2 empty:hidden">{actions}</div> : null}
       </div>
     </header>
   );

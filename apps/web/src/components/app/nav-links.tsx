@@ -158,6 +158,7 @@ export const MobileNav = withPathname(function MobileNav({ modules, taskCount, p
     return (
       <Link
         href={item.href}
+        data-slot={inSheet ? undefined : "tab"}
         aria-current={current ? "page" : undefined}
         onClick={inSheet ? () => setOpen(false) : undefined}
         className={
@@ -170,7 +171,7 @@ export const MobileNav = withPathname(function MobileNav({ modules, taskCount, p
             : tabClass(current)
         }
       >
-        <span className="relative">
+        <span data-slot={inSheet ? undefined : "tab-icon"} className="relative">
           <item.icon aria-hidden className="size-5" />
           {count ? (
             <span aria-hidden className="absolute -top-1.5 -end-2.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground tabular-nums">
@@ -186,6 +187,7 @@ export const MobileNav = withPathname(function MobileNav({ modules, taskCount, p
   return (
     <nav
       aria-label={t("label")}
+      data-slot="tab-bar"
       data-print="hide"
       className="fixed inset-x-0 bottom-0 z-20 border-t bar pb-[env(safe-area-inset-bottom)] md:hidden"
     >
@@ -197,8 +199,10 @@ export const MobileNav = withPathname(function MobileNav({ modules, taskCount, p
         ))}
         {more.length > 0 ? (
           <li className="flex-1">
-            <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} data-testid="nav-more" className={tabClass(moreCurrent)}>
-              <Ellipsis aria-hidden className="size-5" />
+            <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} data-testid="nav-more" data-slot="tab" data-current={moreCurrent || undefined} className={tabClass(moreCurrent)}>
+              <span data-slot="tab-icon">
+                <Ellipsis aria-hidden className="size-5" />
+              </span>
               <span>{t("more")}</span>
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
@@ -244,10 +248,10 @@ export function NavigationSkeleton() {
           ))}
         </SidebarContent>
       </Sidebar>
-      <div aria-hidden data-print="hide" className="fixed inset-x-0 bottom-0 z-20 border-t bar pb-[env(safe-area-inset-bottom)] md:hidden">
+      <div aria-hidden data-slot="tab-bar" data-print="hide" className="fixed inset-x-0 bottom-0 z-20 border-t bar pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="mx-auto flex max-w-md">
           {rows.map((w) => (
-            <li key={w} className="flex h-14 flex-1 flex-col items-center justify-center gap-1">
+            <li key={w} data-slot="tab" className="flex h-14 flex-1 flex-col items-center justify-center gap-1">
               <Skeleton className="size-5" />
               <Skeleton className="h-2.5 w-10" />
             </li>

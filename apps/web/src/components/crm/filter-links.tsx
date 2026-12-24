@@ -12,10 +12,11 @@ export type FilterOption = { key: string; label: string; query: Query; current: 
  */
 export function FilterLinks({ label, pathname, options, look }: { label: string; pathname: string; options: FilterOption[]; look: "segmented" | "chips" }) {
   return (
-    <div role="group" aria-label={label} className={cn("flex max-w-full flex-wrap items-center", look === "segmented" ? "w-fit gap-0.5 rounded-lg bg-muted p-0.5" : "gap-1.5")}>
+    <div role="group" aria-label={label} data-slot="filters" data-look={look} className={cn("flex max-w-full flex-wrap items-center", look === "segmented" ? "w-fit gap-0.5 rounded-lg bg-muted p-0.5" : "gap-1.5")}>
       {options.map((o) => (
         <Link
           key={o.key}
+          data-slot="filter"
           href={{ pathname, query: compactQuery(o.query) }}
           aria-current={o.current ? "true" : undefined}
           className={cn(

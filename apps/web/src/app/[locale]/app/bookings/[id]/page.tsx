@@ -42,7 +42,7 @@ import {
   getServiceDetails,
 } from "@/lib/crm";
 import { getLabels } from "@/lib/company-names";
-import { priceSeen } from "@/lib/crm-forms";
+import { priceMoved, priceSeen } from "@/lib/crm-forms";
 import { BOOKING_ITEM_MOVES, BOOKING_MOVES, zonedDay } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
@@ -194,6 +194,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                       const travellers = item.travellers.flatMap((t) => (t.passenger ? [t.passenger] : []));
                       const linked = new Set(travellers.map((p) => p.id));
                       const pendingApproval = item.approvals.find((a) => a.approval_status_code === "pending");
+                      const moved = !!pendingApproval && priceMoved(item, pendingApproval);
                       return (
                         <li key={item.id} data-testid="booking-item">
                           <Surface className="flex flex-col gap-4 p-4 md:p-5">
@@ -283,8 +284,13 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                               {options.mayLinkInternal && itemOpen && options.places.length ? (
                                 <InternalLinkForm key={`link-${since}`} bookingId={booking.id} itemId={item.id} since={since} places={options.places} defaultPlace={options.defaultPlace} />
                               ) : null}
-                              {options.mayRequestFinance && itemOpen && !pendingApproval && item.finance_approval_status_code !== "approved" ? (
-                                <FinanceRequestForm key={`finance-${since}`} bookingId={booking.id} itemId={item.id} />
+                              {moved ? (
+                                <p data-testid="price-moved" data-print="hide" className="text-sm font-medium">
+                                  {b("priceMoved", { from: money(format, pendingApproval.requested_selling_amount, pendingApproval.requested_currency_code) ?? "", to: money(format, item.selling_amount, item.currency_code) ?? "" })}
+                                </p>
+                              ) : null}
+                              {options.mayRequestFinance && itemOpen && (moved || (!pendingApproval && item.finance_approval_status_code !== "approved")) ? (
+                                <FinanceRequestForm key={`finance-${since}`} bookingId={booking.id} itemId={item.id} again={moved} />
                               ) : null}
                               {pendingApproval && (options.mayApproveFinance || options.mayRequestFinance) ? (
                                 <FinanceReviewForm
@@ -292,6 +298,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                                   bookingId={booking.id}
                                   approvalId={pendingApproval.id}
                                   seen={priceSeen(item)}
+                                  moved={moved}
                                   mayDecide={options.mayApproveFinance}
                                   mayCancel={options.mayRequestFinance}
                                 />

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useActionState } from "react";
-import { addPriceCap, endPriceCap, saveCompanySettings, saveMinimumMarkup, saveReminders } from "@/app/actions/settings";
+import { addPriceCap, endPriceCap, saveCompanyDetails, saveCompanySettings, saveMinimumMarkup, saveOwnPhone, saveReminders } from "@/app/actions/settings";
 import { AmountField } from "@/components/crm/finance-forms";
 import { CodeSelect, TICK, TICK_ROW, WriteAlert } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,78 @@ function Saved({ shown }: { shown: boolean }) {
     <p role="status" className="text-sm font-medium" data-testid="settings-saved">
       {shown ? t("saved") : null}
     </p>
+  );
+}
+
+/** The signed-in user's own phone, the one detail of the profile they keep themselves. */
+export function OwnPhoneForm({ phone }: { phone: string }) {
+  const t = useTranslations("Settings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(saveOwnPhone, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} aria-label={t("ownPhone")}>
+      <input type="hidden" name="locale" value={locale} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <Field>
+          <FieldLabel htmlFor="ownPhone">{t("ownPhone")}</FieldLabel>
+          <Input id="ownPhone" name="ownPhone" type="tel" maxLength={40} autoComplete="tel" dir="ltr" defaultValue={state?.values?.ownPhone ?? phone} aria-describedby="ownPhone-hint" />
+          <FieldDescription id="ownPhone-hint">{t("phoneHint")}</FieldDescription>
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("save")}
+          </Button>
+          <Saved shown={Boolean(state?.saved) && !pending} />
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+export type CompanyDetails = { companyName: string; legalName: string; companyPhone: string; companyEmail: string };
+
+/** Who the company is and how to reach it. */
+export function CompanyDetailsForm({ values }: { values: CompanyDetails }) {
+  const t = useTranslations("Settings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(saveCompanyDetails, undefined);
+  const hydrated = useHydrated();
+  const v = { ...values, ...state?.values };
+  return (
+    <form action={action} aria-label={t("companyDetails")}>
+      <input type="hidden" name="locale" value={locale} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <Field>
+          <FieldLabel htmlFor="companyName">{t("companyName")}</FieldLabel>
+          <Input id="companyName" name="companyName" required maxLength={200} autoComplete="organization" dir="auto" defaultValue={v.companyName} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="legalName">{t("legalName")}</FieldLabel>
+          <Input id="legalName" name="legalName" maxLength={200} autoComplete="off" dir="auto" defaultValue={v.legalName} aria-describedby="legalName-hint" />
+          <FieldDescription id="legalName-hint">{t("legalNameHint")}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="companyPhone">{t("companyPhone")}</FieldLabel>
+          <Input id="companyPhone" name="companyPhone" type="tel" maxLength={40} autoComplete="off" dir="ltr" defaultValue={v.companyPhone} aria-describedby="companyPhone-hint" />
+          <FieldDescription id="companyPhone-hint">{t("phoneHint")}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="companyEmail">{t("companyEmail")}</FieldLabel>
+          <Input id="companyEmail" name="companyEmail" type="email" maxLength={254} autoComplete="off" dir="ltr" defaultValue={v.companyEmail} />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("save")}
+          </Button>
+          <Saved shown={Boolean(state?.saved) && !pending} />
+        </div>
+      </FieldGroup>
+    </form>
   );
 }
 

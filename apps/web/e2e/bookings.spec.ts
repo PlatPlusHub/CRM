@@ -493,3 +493,46 @@ test("a passport picture or its two lines fill the traveller form on this device
   await expectAccessible(page);
   await cancel(db, id);
 });
+
+test("a branch manager issues, reissues and voids a booking; a seller is neither offered nor allowed the issue", async ({ page, browser, request }) => {
+  test.setTimeout(120_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const advance = (to: string) => db.rpc("advance_booking", { p_booking_id: id, p_to_status: to });
+  const status = () => field(id, "booking_status_code");
+  const id = await newBooking(db, await newCustomer(db, unique("Hoda Selim")), "Luxor weekend");
+  expect((await advance("pending_approval")).ok()).toBe(true);
+
+  // The branch manager (APPROVE_BOOKING, ISSUE_BOOKING, REISSUE_BOOKING, CANCEL_BOOKING) approves it on its page.
+  const stewardContext = await browser.newContext();
+  const steward = await stewardContext.newPage();
+  await as(steward, "steward");
+  await steward.goto(`/en/app/bookings/${id}`);
+  await move(steward, "confirmed").click();
+  await expect.poll(status).toBe("confirmed");
+
+  // The seller starts the work; issuing it is not offered on the page, and the database refuses it when asked directly.
+  await page.goto(`/en/app/bookings/${id}`);
+  await move(page, "in_progress").click();
+  await expect.poll(status).toBe("in_progress");
+  await expect(move(page, "in_progress")).toHaveCount(0);
+  await expect(move(page, "issued")).toHaveCount(0);
+  expect((await advance("issued")).ok()).toBe(false);
+  expect(status()).toBe("in_progress");
+
+  // Issued, reopened for a reissue, issued again, then voided: each step from the page, one at a time.
+  await steward.goto(`/en/app/bookings/${id}`);
+  for (const to of ["issued", "reissue", "issued", "void"] as const) {
+    await move(steward, to).click();
+    await expect.poll(status).toBe(to);
+    await expect(move(steward, to)).toHaveCount(0);
+  }
+  const events = (type: string) => count(`select count(*) from public.events where entity_type = 'booking' and entity_id = '${id}' and event_type_code = '${type}'`);
+  expect(events("booking_issued")).toBe(2);
+  expect(events("booking_reissue_started")).toBe(1);
+
+  // A voided booking can only be closed, and a seller may do that.
+  await page.goto(`/en/app/bookings/${id}`);
+  await expect(moves(page).getByRole("button")).toHaveText([B.move.completed]);
+  await stewardContext.close();
+});

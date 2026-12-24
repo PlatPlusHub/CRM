@@ -51,7 +51,7 @@ async function ActivityLog({ params, searchParams }: { params: Promise<{ locale:
   }
 
   const filter = logFilter(query);
-  const [{ rows, records, older }, staff, events, crm, settings, permissions, format] = await Promise.all([
+  const [{ rows, records, changes, older }, staff, events, crm, settings, permissions, format] = await Promise.all([
     getActivity(filter),
     listStaff(),
     getEventTypes(),
@@ -153,6 +153,16 @@ async function ActivityLog({ params, searchParams }: { params: Promise<{ locale:
                   ) : null}
                 </span>
                 {from && to ? <span>{crm("transition", { from, to })}</span> : to || from ? <bdi>{to ?? from}</bdi> : null}
+                {changes.get(row.seq)?.map(({ field, from, to }) => (
+                  <span key={field} data-testid="activity-field" className="min-w-0 break-words">
+                    {t.rich("fieldChange", {
+                      field: t(`field.${field}`),
+                      from: from ?? t("notSet"),
+                      to: to ?? t("notSet"),
+                      value: (text) => <bdi>{text}</bdi>,
+                    })}
+                  </span>
+                ))}
                 {reason ? <span className="break-words text-muted-foreground">{reason}</span> : null}
                 <span className="text-xs text-muted-foreground">{row.actor_name ? crm("by", { name: row.actor_name }) : crm("system")}</span>
               </li>

@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, expectPageError, type Page, test } from "./fixtures";
+import { type BrowserContext, expect, type Page, test } from "./fixtures";
 import en from "../messages/en.json";
 import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
 import { api, COOKIE, localEnv, readSession, signIn } from "./support";
@@ -157,14 +157,12 @@ test("a session revoked at the Auth server is signed out in the app, though its 
 test("a server action replayed from a foreign origin is refused", async ({ page }) => {
   await as(page, "employee");
   // Capture the browser's own sign-out action request, stop it, and replay it with the attacker's Origin.
-  expectPageError("Failed to fetch");
   let captured: { url: string; headers: Record<string, string>; body: Buffer | null } | undefined;
   await page.route("**/*", async (route, request) => {
     if (request.method() !== "POST") return route.continue();
     captured = { url: request.url(), headers: await request.allHeaders(), body: request.postDataBuffer() };
     return route.abort();
   });
-  const reported = page.waitForEvent("pageerror");
   await page.getByRole("button", { name: en.App.signOut }).click();
   await expect.poll(() => captured).toBeTruthy();
   await page.unroute("**/*");
@@ -173,8 +171,8 @@ test("a server action replayed from a foreign origin is refused", async ({ page 
   const keep = Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(":") && k !== "cookie" && k !== "content-length"));
   const replay = await page.request.post(url, { headers: { ...keep, origin: "https://attacker.example" }, data: body ?? undefined, maxRedirects: 0 });
   expect(replay.status()).toBeGreaterThanOrEqual(400);
-  // The page reports the stopped request in its own time; leaving first would lose the error this test declares.
-  await reported;
+  // The stopped request ends on the error page instead of an uncaught error, and the person is still signed in.
+  await expect(page.getByRole("heading", { level: 1, name: en.Error.title })).toBeVisible();
   await page.goto("/en/app");
   await expect(page).toHaveURL(/\/en\/app$/);
 });

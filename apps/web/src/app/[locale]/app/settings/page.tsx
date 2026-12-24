@@ -1,4 +1,4 @@
-import { Bell, Building2, Gauge, KeyRound, Languages, ListChecks, LogOut, Palette, Percent, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, Building2, Contact, Gauge, KeyRound, Languages, ListChecks, LogOut, Palette, Percent, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { type ReactNode, Suspense, use } from "react";
@@ -12,11 +12,11 @@ import { Day } from "@/components/crm/finance-list";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CompanyForm, MinimumMarkupForm, PriceCapForm, PriceCapList, RemindersForm } from "@/components/crm/settings-forms";
+import { CompanyDetailsForm, CompanyForm, MinimumMarkupForm, OwnPhoneForm, PriceCapForm, PriceCapList, RemindersForm } from "@/components/crm/settings-forms";
 import { AccessList } from "@/components/crm/feature-forms";
 import { getPathname } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
-import { getCompanySettings, getMyAccess, getPriceCapOptions, getReminderChoices, listLogoImages, listPriceCaps } from "@/lib/crm";
+import { getCompanyDetails, getCompanySettings, getMyAccess, getPriceCapOptions, getReminderChoices, listLogoImages, listPriceCaps } from "@/lib/crm";
 import { zonedDay } from "@/lib/crm-params";
 import { activeRoleCodes, getMemberships, getMfaState, getPermissionKeys, getSession, getStaff, requireStaff } from "@/lib/dal";
 import { cn } from "cn";
@@ -82,8 +82,6 @@ async function Settings({ locale }: { locale: string }) {
           <dd>{staff?.full_name ?? empty}</dd>
           <dt className="text-muted-foreground">{t("email")}</dt>
           <dd>{session?.user.email ? <Ltr>{session.user.email}</Ltr> : empty}</dd>
-          <dt className="text-muted-foreground">{t("phone")}</dt>
-          <dd>{staff?.phone ? <Ltr>{staff.phone}</Ltr> : empty}</dd>
           <dt className="text-muted-foreground">{t("company")}</dt>
           <dd>{company ?? empty}</dd>
           <dt className="text-muted-foreground">{t("roles")}</dt>
@@ -91,6 +89,9 @@ async function Settings({ locale }: { locale: string }) {
             {roles.length ? roles.map((code) => <Badge key={code} variant="secondary">{codeLabel(t, "role", code)}</Badge>) : empty}
           </dd>
         </dl>
+        <div className="mt-4 border-t pt-4">
+          <OwnPhoneForm phone={staff?.phone ?? ""} />
+        </div>
       </Section>
 
       <Section id="language" icon={Languages} title={t("language")} description={t("languageHint")}>
@@ -104,6 +105,12 @@ async function Settings({ locale }: { locale: string }) {
       <Section id="reminders" icon={Bell} title={t("reminders")} description={t("remindersHint")}>
         <RemindersForm choices={choices} />
       </Section>
+
+      {keys.has("MANAGE_TENANT_SETTINGS") ? (
+        <Section id="company-details" icon={Contact} title={t("companyDetails")} description={t("companyDetailsHint")}>
+          <CompanyIdentity />
+        </Section>
+      ) : null}
 
       {keys.has("MANAGE_TENANT_SETTINGS") ? (
         <Section id="company" icon={Building2} title={t("companySettings")} description={t("companySettingsHint")}>
@@ -157,6 +164,11 @@ async function CompanySettings() {
   const [{ logoPath, licenceNumber, expiryDays, paymentDays, quotationDays }, images] = await Promise.all([getCompanySettings(), listLogoImages()]);
   const chosen = images.find((image) => image.path === logoPath)?.id;
   return <CompanyForm values={{ expiryDays, paymentDays, quotationDays, licenceNumber: licenceNumber ?? "", logo: chosen ?? (logoPath ? "current" : "") }} logos={images.map(({ id, title }) => ({ id, title }))} />;
+}
+
+async function CompanyIdentity() {
+  const { name, legalName, phone, email } = await getCompanyDetails();
+  return <CompanyDetailsForm values={{ companyName: name, legalName, companyPhone: phone, companyEmail: email }} />;
 }
 
 async function MinimumMarkup() {

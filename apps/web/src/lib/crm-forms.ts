@@ -879,6 +879,15 @@ export function priceSeen(item: { selling_amount: number | string; cost_amount: 
   return [Number(item.selling_amount).toFixed(2), item.cost_amount === null ? "-" : Number(item.cost_amount).toFixed(2), item.currency_code].join("/");
 }
 
+/** Whether a waiting finance request was made at another price than the service has now. An old request that stored no price tells nothing. */
+export function priceMoved(
+  item: { selling_amount: number | string; currency_code: string },
+  request: { requested_selling_amount: number | string | null; requested_currency_code: string | null },
+) {
+  if (request.requested_selling_amount === null || request.requested_currency_code === null) return false;
+  return Number(request.requested_selling_amount).toFixed(2) !== Number(item.selling_amount).toFixed(2) || request.requested_currency_code !== item.currency_code;
+}
+
 export function parseFinanceReviewForm(fields: Fields): Parsed<FinanceReviewInput> {
   const bookingId = uuid(fields, "bookingId");
   const approvalId = uuid(fields, "approvalId");
@@ -1629,6 +1638,31 @@ export function parseCompanySettingsForm(fields: Fields): Parsed<CompanySettings
   if (logo === undefined || licenceNumber === undefined || !paymentDays || !quotationDays) return { ok: false };
   if (!days.every((day) => /^\d{1,3}$/.test(day)) || expiryDays.length < 1 || expiryDays.length > 5 || expiryDays.some((day) => day < 1 || day > 365)) return { ok: false };
   return { ok: true, value: { logo, licenceNumber, expiryDays, paymentDays, quotationDays } };
+}
+
+/** A phone as the database keeps it (app.normalize_phone, then its rule): null when empty, undefined when it is no number. */
+function phoneNumber(fields: Fields, name: string) {
+  const value = text(fields, name).replace(/[\s().-]/g, "");
+  if (!value) return null;
+  return /^\+?\d{6,15}$/.test(value) ? value : undefined;
+}
+
+/** The signed-in user's own phone (set_my_phone); empty takes it away. */
+export function parseOwnPhone(fields: Fields): Parsed<string | null> {
+  const phone = phoneNumber(fields, "ownPhone");
+  return phone === undefined ? { ok: false } : { ok: true, value: phone };
+}
+
+export type CompanyDetailsInput = { name: string; legalName: string | null; phone: string | null; email: string | null };
+
+/** Who the company is and how to reach it (update_company_details); only the name is required. */
+export function parseCompanyDetailsForm(fields: Fields): Parsed<CompanyDetailsInput> {
+  const name = line(fields, "companyName", 200);
+  const legalName = line(fields, "legalName", 200);
+  const phone = phoneNumber(fields, "companyPhone");
+  const email = line(fields, "companyEmail", 254);
+  if (!name || legalName === undefined || phone === undefined || email === undefined || (email && !EMAIL.test(email))) return { ok: false };
+  return { ok: true, value: { name, legalName, phone, email } };
 }
 
 /** The lowest markup over cost, in percent with at most two decimals; null when empty: no rule. 0 means never below cost. */
