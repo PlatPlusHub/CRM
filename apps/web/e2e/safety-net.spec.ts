@@ -65,6 +65,20 @@ test("an unreachable server is an error with a reference in the log, never a sig
   );
   server.stdout.on("data", (part) => (log += part));
   server.stderr.on("data", (part) => (log += part));
+  const logged = () => log.split("\n").filter((line) => line.includes('"event":"request_error"')).join("\n");
+  // A slow answer can bring the server's "this part failed" marks before the error page. React then reports each part to the
+  // window (error 419) with the reference of its server error. Only those, only from this server, and each must be in its log.
+  const failedParts: string[] = [];
+  await page.exposeFunction("failedPart", (reference: string) => void failedParts.push(reference));
+  await page.addInitScript((outage) => {
+    if (location.origin !== outage) return;
+    addEventListener("error", (event) => {
+      const error = event.error as { message: string; digest?: string } | null;
+      if (!error?.digest || !error.message.startsWith("Minified React error #419")) return;
+      event.preventDefault();
+      (window as unknown as { failedPart: (reference: string) => void }).failedPart(error.digest);
+    });
+  }, origin);
   try {
     await expect.poll(() => log, { timeout: 60_000 }).toContain("Ready");
     await as(page, "seller");
@@ -74,9 +88,7 @@ test("an unreachable server is an error with a reference in the log, never a sig
       expect(new URL(page.url()).pathname).toBe(path);
       const reference = /Error reference: (\S+)/.exec(await page.locator("body").innerText())?.[1];
       expect(reference).toBeTruthy();
-      await expect
-        .poll(() => log.split("\n").filter((line) => line.includes('"event":"request_error"')).join("\n"))
-        .toContain(`"reference":"${reference}"`);
+      await expect.poll(logged).toContain(`"reference":"${reference}"`);
     }
   } finally {
     server.kill();
@@ -85,4 +97,5 @@ test("an unreachable server is an error with a reference in the log, never a sig
   await page.goto("/en/app");
   await expect(page).toHaveURL(/\/en\/app$/);
   await expect(page.getByRole("heading", { name: en.Error.title })).toHaveCount(0);
+  for (const reference of failedParts) expect(logged()).toContain(`"reference":"${reference}"`);
 });
