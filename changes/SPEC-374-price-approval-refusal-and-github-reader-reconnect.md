@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -404,44 +404,44 @@ Post-Implementation Proof Obligation: All of the following must hold:
 9. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no Primary write: both migrations are already applied and are only read. Set `Last Completed: **SPEC-374: Price-approval refusal and GitHub reader reconnect.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] The first migration binds an approval to its price and returns the withdrawal to the operator of the item. `check: blob supabase/migrations/20261223090000_an_approval_holds_for_the_price_reviewed.sql 382171cb8f75f543d2482187da2f69b3f6c4ceb1`
-- [ ] The second migration adds own phone, the deactivation reason and logged company details. `check: blob supabase/migrations/20261223100000_own_phone_deactivation_reason_and_logged_company_details.sql d8da433d8b3165359d7569f3417d782780491872`
-- [ ] Test 228 proves the price-bound approval and the withdrawal. `check: blob supabase/tests/228_an_approval_holds_for_the_price_reviewed_test.sql 23db30e2b38c99d7ff8222c524863695ee5dd0d8`
-- [ ] Test 229 proves own phone, the deactivation reason and the company details. `check: blob supabase/tests/229_own_phone_deactivation_reason_and_company_details_test.sql 35f2bfca610433603185d592677a021de5c99ff8`
-- [ ] Test 53 lists the two new endpoints. `check: blob supabase/tests/53_api_surface_test.sql 98fd295746cc19861260f4a7c3c14bc474c6855b`
-- [ ] Test 132 proves the authority over the company row after the narrowed update. `check: blob supabase/tests/132_tenant_row_authority_test.sql 24c5e6cb6b888e9c7e5db1b9f58375d145b0e283`
-- [ ] Test 195 proves two more refusals without an active tenant. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 23bb39f290056450b7010a41f6df7d76416c56f4`
-- [ ] Test 197 prepares the other approval type as its own row. `check: blob supabase/tests/197_each_prepared_state_refusal_is_reached_test.sql f125262ad0d0f573545b4aae8bc075363ce851ba`
-- [ ] The DATABASE smoke expects 695 catalog values. `check: blob scripts/verify_database.sql 37a2742ba436e1afd2b17d867d62de8b47f472c2`
-- [ ] Canon 27 defines the two new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md df8bdcdacd07512f27c5b4d6a2aca982858a7a89`
-- [ ] Canon 28 says who may do the new writes. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md c6ce34297e46de619b85ce21c131ac29767f20f4`
-- [ ] The English messages label the two new events and explain a refused outdated approval. `check: blob apps/web/messages/en.json ed0534dacd09fa9b7e9dae99b88d43007020e8f6`
-- [ ] The Arabic messages label the two new events and explain a refused outdated approval. `check: blob apps/web/messages/ar.json 952195816957c306409b1f452da834bcf53b6bf6`
-- [ ] The activity log knows the company as a record kind. `check: blob apps/web/src/lib/activity.ts 5bfe78122ef9a45f932e703fba16311dc4635cdc`
-- [ ] The generated types match the migrated schema. `check: blob apps/web/src/lib/database.types.ts 694d65cd16c8a2aee2e95dd090dc3af8b9a45f15`
-- [ ] The generated API contract lists 129 endpoints. `check: blob reports/master/MASTER_API_CONTRACT.md 7325e5a7e710b1646065dc2a82e13bd583a116d6`
-- [ ] The gap register records the gaps this contract closes. `check: blob reports/master/MASTER_GAP_REGISTER.md a67dba9a2a2a2be0827437ff3efbffcdf99f5d57`
-- [ ] The surface disposition covers the changed tables. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 21546f0eed0f94c99b11d8ef2380566d6e48be4a`
-- [ ] The execution plan carries the dated entry. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 8302ab9517576f748cedd8e9e9ab2311dbe84326`
-- [ ] Migration CI uses local ports below the range of outgoing connections. `check: blob .github/workflows/migration-ci.yml 51fbf536cf25d6c6050666362d4b0f3a6bebcbbb`
-- [ ] Web CI uses the same local ports. `check: blob .github/workflows/web-ci.yml 6e08485392759bc6c7543443f07772c1c272ac2d`
-- [ ] ORVION acceptance uses the same local ports. `check: blob .github/workflows/orvion-acceptance.yml 2bf3b63a4ee556e35e7e5b2ccd43c2d031db0f8b`
-- [ ] The refusal of an outdated price has its own answer. `check: blob apps/web/src/lib/crm-forms.ts 0c91b7bfb4b3487fc81d09543f1c51f47bd69dbd`
-- [ ] The unit test holds that answer. `check: blob apps/web/src/lib/crm-forms.test.ts af4deda3149973adb0be329f50303f72daa4d094`
-- [ ] The browser test refuses the outdated request, proves nothing changed, and approves a fresh request. `check: blob apps/web/e2e/stewards.spec.ts e0c9b9e59eb42c1ebf29adfced0a666bb98c9635`
-- [ ] The public reader opens an unopened connection again inside one total limit. `check: blob scripts/github_public_read.ps1 886c3fcb01c3f3453212a9e589e8e879da634324`
-- [ ] The reader suite holds the four reconnect cases. `check: blob scripts/test_github_public_read.ps1 ca67bf71ba1a058ac06cc8ef092482c76247300f`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The root package manifest is unchanged. `check: same package.json @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **229 files / 5302 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites, the public reader suite and the web checks pass in the native Finish.
+- [x] The first migration binds an approval to its price and returns the withdrawal to the operator of the item. `check: blob supabase/migrations/20261223090000_an_approval_holds_for_the_price_reviewed.sql 382171cb8f75f543d2482187da2f69b3f6c4ceb1`
+- [x] The second migration adds own phone, the deactivation reason and logged company details. `check: blob supabase/migrations/20261223100000_own_phone_deactivation_reason_and_logged_company_details.sql d8da433d8b3165359d7569f3417d782780491872`
+- [x] Test 228 proves the price-bound approval and the withdrawal. `check: blob supabase/tests/228_an_approval_holds_for_the_price_reviewed_test.sql 23db30e2b38c99d7ff8222c524863695ee5dd0d8`
+- [x] Test 229 proves own phone, the deactivation reason and the company details. `check: blob supabase/tests/229_own_phone_deactivation_reason_and_company_details_test.sql 35f2bfca610433603185d592677a021de5c99ff8`
+- [x] Test 53 lists the two new endpoints. `check: blob supabase/tests/53_api_surface_test.sql 98fd295746cc19861260f4a7c3c14bc474c6855b`
+- [x] Test 132 proves the authority over the company row after the narrowed update. `check: blob supabase/tests/132_tenant_row_authority_test.sql 24c5e6cb6b888e9c7e5db1b9f58375d145b0e283`
+- [x] Test 195 proves two more refusals without an active tenant. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 23bb39f290056450b7010a41f6df7d76416c56f4`
+- [x] Test 197 prepares the other approval type as its own row. `check: blob supabase/tests/197_each_prepared_state_refusal_is_reached_test.sql f125262ad0d0f573545b4aae8bc075363ce851ba`
+- [x] The DATABASE smoke expects 695 catalog values. `check: blob scripts/verify_database.sql 37a2742ba436e1afd2b17d867d62de8b47f472c2`
+- [x] Canon 27 defines the two new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md df8bdcdacd07512f27c5b4d6a2aca982858a7a89`
+- [x] Canon 28 says who may do the new writes. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md c6ce34297e46de619b85ce21c131ac29767f20f4`
+- [x] The English messages label the two new events and explain a refused outdated approval. `check: blob apps/web/messages/en.json ed0534dacd09fa9b7e9dae99b88d43007020e8f6`
+- [x] The Arabic messages label the two new events and explain a refused outdated approval. `check: blob apps/web/messages/ar.json 952195816957c306409b1f452da834bcf53b6bf6`
+- [x] The activity log knows the company as a record kind. `check: blob apps/web/src/lib/activity.ts 5bfe78122ef9a45f932e703fba16311dc4635cdc`
+- [x] The generated types match the migrated schema. `check: blob apps/web/src/lib/database.types.ts 694d65cd16c8a2aee2e95dd090dc3af8b9a45f15`
+- [x] The generated API contract lists 129 endpoints. `check: blob reports/master/MASTER_API_CONTRACT.md 7325e5a7e710b1646065dc2a82e13bd583a116d6`
+- [x] The gap register records the gaps this contract closes. `check: blob reports/master/MASTER_GAP_REGISTER.md a67dba9a2a2a2be0827437ff3efbffcdf99f5d57`
+- [x] The surface disposition covers the changed tables. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 21546f0eed0f94c99b11d8ef2380566d6e48be4a`
+- [x] The execution plan carries the dated entry. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 8302ab9517576f748cedd8e9e9ab2311dbe84326`
+- [x] Migration CI uses local ports below the range of outgoing connections. `check: blob .github/workflows/migration-ci.yml 51fbf536cf25d6c6050666362d4b0f3a6bebcbbb`
+- [x] Web CI uses the same local ports. `check: blob .github/workflows/web-ci.yml 6e08485392759bc6c7543443f07772c1c272ac2d`
+- [x] ORVION acceptance uses the same local ports. `check: blob .github/workflows/orvion-acceptance.yml 2bf3b63a4ee556e35e7e5b2ccd43c2d031db0f8b`
+- [x] The refusal of an outdated price has its own answer. `check: blob apps/web/src/lib/crm-forms.ts 0c91b7bfb4b3487fc81d09543f1c51f47bd69dbd`
+- [x] The unit test holds that answer. `check: blob apps/web/src/lib/crm-forms.test.ts af4deda3149973adb0be329f50303f72daa4d094`
+- [x] The browser test refuses the outdated request, proves nothing changed, and approves a fresh request. `check: blob apps/web/e2e/stewards.spec.ts e0c9b9e59eb42c1ebf29adfced0a666bb98c9635`
+- [x] The public reader opens an unopened connection again inside one total limit. `check: blob scripts/github_public_read.ps1 886c3fcb01c3f3453212a9e589e8e879da634324`
+- [x] The reader suite holds the four reconnect cases. `check: blob scripts/test_github_public_read.ps1 ca67bf71ba1a058ac06cc8ef092482c76247300f`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The root package manifest is unchanged. `check: same package.json @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @ea56db32212327d434d45a4a8751777b3d8ead27`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **229 files / 5302 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites, the public reader suite and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -476,12 +476,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 1064C716481CE10ACFA6BB767E7019106594802AFCF1E222CBC289E3764AF9EE, allocated blob 33da9a7ccaad0aa7b587bc9f5ebbd58a84f424ab, the 7 literal outputs (each Git blob equal to the Draft's), the 9 unchanged files and the declared scope verified; the guards, the reader suite and the apps/web npm commands (lint, typecheck, unit tests, knip, build and the Playwright e2e suite) ran as Additional Verification inside the Finish. This is the second Finish: the first ended exit 1 at verify_api_end_to_end because the kept local database still held fixture companies of an earlier Finish; it certified nothing and its files are preserved. The cause was proven outside this candidate and HEAD did not change. This Finish ran once on a new separate empty local project of the project-local CLI 3.0.0 (orvion_clean_374f, 304 migrations, 0 companies at start), reached through a pass-through container named supabase_db_ORVION; no check or test was changed and nothing was reset or deleted. This original root owns fresh receipt 6edb6624c9d66c90b77adc1fa495f7ce455b7c68296473928910355a0f23bcf1, finishHead 81322903a635fd65740a08e971a6abdf227dafba, profiles CONTROL,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 6edb6624c9d66c90b77adc1fa495f7ce455b7c68296473928910355a0f23bcf1 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
