@@ -1,8 +1,8 @@
 # Change Request — SPEC-376
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -297,6 +297,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-25 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-376 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), with the owner words of 2026-12-23 (decision clarification, SHA-256 C40ADA0C32B3948BF713892271E2DD99FAA4CB05F056497933BC502DB07B59CB) and of 2026-12-24 (distinct themes, SHA-256 25269F9A32E523F8F4D0322B83311BD82656E4DFB0DC6D5FF8ECE6933256C7FA; Next.js 16.5.3, SHA-256 D8192A5972931217185E06646C2200ECB59A5ED9ED80AFED425EA80BFDA5C6C6). Exact Draft SHA-256 44BA85A4F3F7AC2CBD0EA55657487C8E582599EB08F866F586B4E6EBBC5019A2, Git blob c19ed4a3e11141fc603eeda76aa79579426e7a4a, baseline 98e55d4d4daf29786d4e8ec34828038b7eb7438b. No migration, no Primary write, no Gate 2; the release has its own record. Decided 2026-12-25 01:52 Cairo by Claude main claude-opus-5-6; never typed by the owner. Workbench record GATE1-SPEC-376-DELEGATED.md, SHA-256 5F5E056054D3B96F9B81A67E3B4D03D6F6D39EA68D6591C26AB867321545E17E. Immediately before allocation the hash, the Draft blob c19ed4a3e11141fc603eeda76aa79579426e7a4a, all 1 source anchors, the baseline HEAD 98e55d4d4daf29786d4e8ec34828038b7eb7438b against refreshed origin/main b42a19148cb62aaa767370199a75e81210307d6b and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as b04985d. No implementation performed before this transition.
 
 ## Review Gate
 
