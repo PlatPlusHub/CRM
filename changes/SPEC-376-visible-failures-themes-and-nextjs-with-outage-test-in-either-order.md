@@ -3,8 +3,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -240,55 +240,55 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 
 ## Acceptance Criteria
 
-- [ ] Accepted content: the adversarial browser test. `check: blob apps/web/e2e/adversarial.spec.ts 1cd4b87abc47d47197f0ad8e5d8e1496d6c2c2d4`
-- [ ] Accepted content: the bookings browser test. `check: blob apps/web/e2e/bookings.spec.ts a5b424755cd8aac9474dac18c49f073afc261f31`
-- [ ] Accepted content: the company browser test. `check: blob apps/web/e2e/company.spec.ts a55ac6be596f18b15c9c194408c4ee711e576c2a`
-- [ ] Accepted content: the settings browser test. `check: blob apps/web/e2e/settings.spec.ts 06ede90e5a1e9a0efcdbf1ab0bdd3a4f982f701c`
-- [ ] Accepted content: the finance request browser test. `check: blob apps/web/e2e/stewards.spec.ts f05689c3cc98e89a3afa4d0851bfc6a8bea67b92`
-- [ ] Accepted content: the themes browser test. `check: blob apps/web/e2e/themes.spec.ts ba90c052b7b059a55e7f8bad0455eb58872757b2`
-- [ ] Accepted content: the Arabic texts. `check: blob apps/web/messages/ar.json 54b442a5e5bb5429400fb5511dec8e2e482e2f69`
-- [ ] Accepted content: the English texts. `check: blob apps/web/messages/en.json ecf27418b31514d265c90280cbbea508880a3641`
-- [ ] Accepted content: the response headers. `check: blob apps/web/next.config.ts f336cf2dcb174db7673db3028698d4904359a0c6`
-- [ ] Accepted content: the locked package versions. `check: blob apps/web/package-lock.json be06d9b14aa34bc46b4c98455b7cb7665fad63e5`
-- [ ] Accepted content: the package versions. `check: blob apps/web/package.json 0095ba5378b9b359edf4dc5cbb48da672520d9c7`
-- [ ] Accepted content: the activity log screen. `check: blob apps/web/src/app/[locale]/app/admin/activity/page.tsx 8e8b2ec689b7a07eaebf59fb54cfb876a4288dcd`
-- [ ] Accepted content: the booking screen. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 6ca597207df89fcc9282f065f9c3e5e24fc4b9f8`
-- [ ] Accepted content: the error page inside the application. `check: blob apps/web/src/app/[locale]/app/error.tsx b4f95bfd1c5ad169adce4222fdea47459a0efb4f`
-- [ ] Accepted content: the list exports. `check: blob apps/web/src/app/[locale]/app/export/[list]/route.ts ee642966e16571171e39d4a34ddfefdda6e9ad3d`
-- [ ] Accepted content: the import screen. `check: blob apps/web/src/app/[locale]/app/import/page.tsx 14bf2eebecceacdcd1885fcbfb50e1b40f5b312c`
-- [ ] Accepted content: the settings screen. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 4626baa9afcf254164cf902d8bd9c7f7a683df4d`
-- [ ] Accepted content: the tasks screen. `check: blob apps/web/src/app/[locale]/app/tasks/page.tsx cc22c1147120a5985f8208719ea18d94a551e9ea`
-- [ ] Accepted content: the font setup. `check: blob apps/web/src/app/[locale]/layout.tsx d7a2db23ea641723f1408e2d9c8470f0df60777f`
-- [ ] Accepted content: the record actions. `check: blob apps/web/src/app/actions/crm.ts 5732d3f0730d0925dcb2cd36f25f5677ae3e7f4c`
-- [ ] Accepted content: the settings actions. `check: blob apps/web/src/app/actions/settings.ts bba843c7821391367c177a858350853e4da7550f`
-- [ ] Accepted content: the theme layouts. `check: blob apps/web/src/app/globals.css 39f02c34511112830058ed6f70e56f3502e1d871`
-- [ ] Accepted content: the menu and phone bar. `check: blob apps/web/src/components/app/nav-links.tsx 1b0db280dea83697f8a0a4055d5635c0c5c7cc58`
-- [ ] Accepted content: the page frame. `check: blob apps/web/src/components/app/page.tsx 673cd90c894487f91503997bca1a56d913306111`
-- [ ] Accepted content: the filter links. `check: blob apps/web/src/components/crm/filter-links.tsx af34446c1f1eba62adc8b37a663d4595b0cfe51f`
-- [ ] Accepted content: the settings forms. `check: blob apps/web/src/components/crm/settings-forms.tsx d8c2cc2df6a6f893e2164ddc7796b00b23d23786`
-- [ ] Accepted content: the record forms. `check: blob apps/web/src/components/crm/write-forms.tsx 6fee197912fddc17cdba0486cc227c982fc8347b`
-- [ ] Accepted content: the unit test of the activity details. `check: blob apps/web/src/lib/activity.test.ts 68efd0d4d929c8e25215e0896fc1c1a84fbdbbb8`
-- [ ] Accepted content: the activity details. `check: blob apps/web/src/lib/activity.ts 6c442453a3ecdf2613b39574926e42359d1a878f`
-- [ ] Accepted content: the unit test of the form checks. `check: blob apps/web/src/lib/crm-forms.test.ts d481abb4035532d8422b466ce2f3af0555c973db`
-- [ ] Accepted content: the form checks. `check: blob apps/web/src/lib/crm-forms.ts 86afe6dbe935ce375c282b0a9a2084d3c1899df7`
-- [ ] Accepted content: the record reads. `check: blob apps/web/src/lib/crm.ts e6b36020b7d14a1216179442408649955bb0a2c1`
-- [ ] Accepted content: the session check. `check: blob apps/web/src/lib/dal.ts 32bdbcbd2daa1cfab61b6bfc5f227bd1ffc39bb1`
-- [ ] Accepted content: the headers and outage browser test. `check: blob apps/web/e2e/safety-net.spec.ts 523c173a15f2bf0b14c32ceee5db0f305585c185`
-- [ ] Accepted content: the error page outside the application. `check: blob apps/web/src/app/[locale]/error.tsx 7f3d0644691e398db13fdda112ce83e63c9228a5`
-- [ ] Accepted content: the server error log line. `check: blob apps/web/src/instrumentation.ts 58556034b4e829c5f0a0000082c2281f18261d50`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The root package manifest is unchanged. `check: same package.json @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
-- [ ] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 332 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] Accepted content: the adversarial browser test. `check: blob apps/web/e2e/adversarial.spec.ts 1cd4b87abc47d47197f0ad8e5d8e1496d6c2c2d4`
+- [x] Accepted content: the bookings browser test. `check: blob apps/web/e2e/bookings.spec.ts a5b424755cd8aac9474dac18c49f073afc261f31`
+- [x] Accepted content: the company browser test. `check: blob apps/web/e2e/company.spec.ts a55ac6be596f18b15c9c194408c4ee711e576c2a`
+- [x] Accepted content: the settings browser test. `check: blob apps/web/e2e/settings.spec.ts 06ede90e5a1e9a0efcdbf1ab0bdd3a4f982f701c`
+- [x] Accepted content: the finance request browser test. `check: blob apps/web/e2e/stewards.spec.ts f05689c3cc98e89a3afa4d0851bfc6a8bea67b92`
+- [x] Accepted content: the themes browser test. `check: blob apps/web/e2e/themes.spec.ts ba90c052b7b059a55e7f8bad0455eb58872757b2`
+- [x] Accepted content: the Arabic texts. `check: blob apps/web/messages/ar.json 54b442a5e5bb5429400fb5511dec8e2e482e2f69`
+- [x] Accepted content: the English texts. `check: blob apps/web/messages/en.json ecf27418b31514d265c90280cbbea508880a3641`
+- [x] Accepted content: the response headers. `check: blob apps/web/next.config.ts f336cf2dcb174db7673db3028698d4904359a0c6`
+- [x] Accepted content: the locked package versions. `check: blob apps/web/package-lock.json be06d9b14aa34bc46b4c98455b7cb7665fad63e5`
+- [x] Accepted content: the package versions. `check: blob apps/web/package.json 0095ba5378b9b359edf4dc5cbb48da672520d9c7`
+- [x] Accepted content: the activity log screen. `check: blob apps/web/src/app/[locale]/app/admin/activity/page.tsx 8e8b2ec689b7a07eaebf59fb54cfb876a4288dcd`
+- [x] Accepted content: the booking screen. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 6ca597207df89fcc9282f065f9c3e5e24fc4b9f8`
+- [x] Accepted content: the error page inside the application. `check: blob apps/web/src/app/[locale]/app/error.tsx b4f95bfd1c5ad169adce4222fdea47459a0efb4f`
+- [x] Accepted content: the list exports. `check: blob apps/web/src/app/[locale]/app/export/[list]/route.ts ee642966e16571171e39d4a34ddfefdda6e9ad3d`
+- [x] Accepted content: the import screen. `check: blob apps/web/src/app/[locale]/app/import/page.tsx 14bf2eebecceacdcd1885fcbfb50e1b40f5b312c`
+- [x] Accepted content: the settings screen. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 4626baa9afcf254164cf902d8bd9c7f7a683df4d`
+- [x] Accepted content: the tasks screen. `check: blob apps/web/src/app/[locale]/app/tasks/page.tsx cc22c1147120a5985f8208719ea18d94a551e9ea`
+- [x] Accepted content: the font setup. `check: blob apps/web/src/app/[locale]/layout.tsx d7a2db23ea641723f1408e2d9c8470f0df60777f`
+- [x] Accepted content: the record actions. `check: blob apps/web/src/app/actions/crm.ts 5732d3f0730d0925dcb2cd36f25f5677ae3e7f4c`
+- [x] Accepted content: the settings actions. `check: blob apps/web/src/app/actions/settings.ts bba843c7821391367c177a858350853e4da7550f`
+- [x] Accepted content: the theme layouts. `check: blob apps/web/src/app/globals.css 39f02c34511112830058ed6f70e56f3502e1d871`
+- [x] Accepted content: the menu and phone bar. `check: blob apps/web/src/components/app/nav-links.tsx 1b0db280dea83697f8a0a4055d5635c0c5c7cc58`
+- [x] Accepted content: the page frame. `check: blob apps/web/src/components/app/page.tsx 673cd90c894487f91503997bca1a56d913306111`
+- [x] Accepted content: the filter links. `check: blob apps/web/src/components/crm/filter-links.tsx af34446c1f1eba62adc8b37a663d4595b0cfe51f`
+- [x] Accepted content: the settings forms. `check: blob apps/web/src/components/crm/settings-forms.tsx d8c2cc2df6a6f893e2164ddc7796b00b23d23786`
+- [x] Accepted content: the record forms. `check: blob apps/web/src/components/crm/write-forms.tsx 6fee197912fddc17cdba0486cc227c982fc8347b`
+- [x] Accepted content: the unit test of the activity details. `check: blob apps/web/src/lib/activity.test.ts 68efd0d4d929c8e25215e0896fc1c1a84fbdbbb8`
+- [x] Accepted content: the activity details. `check: blob apps/web/src/lib/activity.ts 6c442453a3ecdf2613b39574926e42359d1a878f`
+- [x] Accepted content: the unit test of the form checks. `check: blob apps/web/src/lib/crm-forms.test.ts d481abb4035532d8422b466ce2f3af0555c973db`
+- [x] Accepted content: the form checks. `check: blob apps/web/src/lib/crm-forms.ts 86afe6dbe935ce375c282b0a9a2084d3c1899df7`
+- [x] Accepted content: the record reads. `check: blob apps/web/src/lib/crm.ts e6b36020b7d14a1216179442408649955bb0a2c1`
+- [x] Accepted content: the session check. `check: blob apps/web/src/lib/dal.ts 32bdbcbd2daa1cfab61b6bfc5f227bd1ffc39bb1`
+- [x] Accepted content: the headers and outage browser test. `check: blob apps/web/e2e/safety-net.spec.ts 523c173a15f2bf0b14c32ceee5db0f305585c185`
+- [x] Accepted content: the error page outside the application. `check: blob apps/web/src/app/[locale]/error.tsx 7f3d0644691e398db13fdda112ce83e63c9228a5`
+- [x] Accepted content: the server error log line. `check: blob apps/web/src/instrumentation.ts 58556034b4e829c5f0a0000082c2281f18261d50`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The root package manifest is unchanged. `check: same package.json @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @98e55d4d4daf29786d4e8ec34828038b7eb7438b`
+- [x] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 332 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -317,12 +317,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 44BA85A4F3F7AC2CBD0EA55657487C8E582599EB08F866F586B4E6EBBC5019A2, allocated blob c19ed4a3e11141fc603eeda76aa79579426e7a4a, the one changed test and the 35 files carried from SPEC-375 (each of the 36 Git blobs equal to the Draft's), the 12 unchanged files and the declared scope verified; the guards and the apps/web npm commands (clean install, lint, typecheck, unit tests, knip, build and the Playwright e2e suite) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_376f (database id 7723024775680466977) from a clean clone at a1cefe4289388538477535964f4818eacf319c3e, CLI 3.0.0, 6 containers plus the supabase_db_ORVION pass-through, ports 553xx, 304 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt a25b22840051fb9c7ca02bd7f570bdce1e75acf5b6dfe291960343b5bf366747, finishHead a1cefe4289388538477535964f4818eacf319c3e, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt a25b22840051fb9c7ca02bd7f570bdce1e75acf5b6dfe291960343b5bf366747 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
