@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -2370,6 +2370,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2026-12-26 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-377 only, under DEC-02, in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73); owner words owner-2026-12-22-ok-continue.txt (SHA-256 A5269492DB0E3DBC3AC655B518DE4DE13150504A5259D967116A8D2842E8B377), owner-2026-12-23-account-emails-and-workflow-features.txt (SHA-256 4B4775E6F0199856E69493224D6CDF689A45FFDE50AEF459153E6DDE905E85AA), owner-2026-12-23-decide-yourself-by-the-constitution.txt (SHA-256 E7BFD974DA1F98493601696961953DB04DBE91A93934885020836E58FA540676); design decisions DECISION-SPEC-377.md (SHA-256 BC3C4D56C13012D4E81546489336999FE60B5E4E1502670BF8A737478D5732FC). Exact Draft SHA-256 4066AAE3368FA5CFF12E1E704AA95EB5DB221EB66AEBEBFD62024CAD16A086BD, baseline ac454eb330d4e70236d199abbbcefc9b15930b14. Not typed by the owner. Primary apply needs its own Gate 2 record; no release, no e-mail, no hosted setting. Immediately before allocation the hash, the Draft blob 1a6b34ca9a5c8de1043ae1478634b18420e280e8, all 27 source anchors, the baseline HEAD ac454eb330d4e70236d199abbbcefc9b15930b14 against refreshed origin/main ac454eb330d4e70236d199abbbcefc9b15930b14 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 00774ee. No implementation performed before this transition.
 
 ## Review Gate
 
