@@ -8,6 +8,7 @@ import { localeOf } from "@/i18n/routing";
 import { findNewBranch, findNewDepartment, findNewMember, findOwnGrant, findOwnPlacement } from "@/lib/crm";
 import {
   echo,
+  parseAccountSecurityForm,
   parseBranchAssignForm,
   parseBranchEditForm,
   parseBranchForm,
@@ -23,6 +24,7 @@ import {
   parseRoleRevokeForm,
   parseStructureActiveForm,
   parseUserForm,
+  type SecurityAction,
   type WriteError,
   writeError,
 } from "@/lib/crm-forms";
@@ -249,39 +251,38 @@ export async function createDepartment(_prev: WriteState, formData: FormData): P
   return page("/app/admin/branches", formData);
 }
 
-export type SecurityAction = "suspend" | "unsuspend" | "reset_password" | "reset_mfa";
-export type SecurityState = { error: "invalid" | "denied" | "rateLimited" | "noEmail" | "failed" } | { done: SecurityAction } | undefined;
-
-const SECURITY_ACTIONS = new Set<string>(["suspend", "unsuspend", "reset_password", "reset_mfa"]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type SecurityError = "invalid" | "denied" | "rateLimited" | "noEmail" | "failed";
+export type SecurityState = { error: SecurityError; reason: string } | { done: SecurityAction } | undefined;
 
 /**
- * Account control (SPEC-356): suspend, unsuspend, a password-reset email or a TOTP reset, through the user-security Edge
- * Function, the only holder of the Auth admin key. The function asks the database first (request_user_security_action,
- * as the signed-in user), which decides the key, the tenant, the chart and the rate limit.
+ * Account control (SPEC-356): suspend, unsuspend, a password-reset email, a TOTP reset or the invitation of a member who
+ * has no sign-in yet, through the user-security Edge Function, the only holder of the Auth admin key. The function asks
+ * the database first (request_user_security_action, as the signed-in user), which decides the key, the tenant, the chart
+ * and the rate limit, and keeps the optional note. A refusal gives the typed note back.
  */
 export async function userSecurity(_prev: SecurityState, formData: FormData): Promise<SecurityState> {
-  const userId = String(formData.get("userId") ?? "");
-  const action = String(formData.get("action") ?? "");
-  if (!UUID.test(userId) || !SECURITY_ACTIONS.has(action)) return { error: "invalid" };
+  const refuse = (error: SecurityError) => ({ error, reason: String(formData.get("reason") ?? "") });
+  const parsed = parseAccountSecurityForm(formData);
+  if (!parsed.ok) return refuse("invalid");
+  const { userId, action, reason } = parsed.value;
   const supabase = await writer();
-  if (!supabase) return { error: "denied" };
-  const { error } = await supabase.functions.invoke("user-security", { body: { user_id: userId, action } });
+  if (!supabase) return refuse("denied");
+  const { error } = await supabase.functions.invoke("user-security", { body: { user_id: userId, action, reason } });
   if (error) {
-    if (!(error instanceof FunctionsHttpError)) return { error: "failed" };
+    if (!(error instanceof FunctionsHttpError)) return refuse("failed");
     const status = (error.context as Response).status;
-    if (status === 429) return { error: "rateLimited" };
-    if (status === 409) return { error: "noEmail" };
-    if (status === 401 || status === 403) return { error: "denied" };
+    if (status === 429) return refuse("rateLimited");
+    if (status === 409) return refuse("noEmail");
+    if (status === 401 || status === 403) return refuse("denied");
     if (status === 400) {
       const body = (await (error.context as Response).json().catch(() => null)) as { error?: string } | null;
-      return { error: body?.error === "invalid" ? "invalid" : "denied" };
+      return refuse(body?.error === "invalid" ? "invalid" : "denied");
     }
-    return { error: "failed" };
+    return refuse("failed");
   }
-  // A suspension changes the page (the member reads as inactive); a reset only sends or clears, so it says so in place.
+  // A suspension changes the page (the member reads as inactive); a reset or an invitation only sends or clears, so it says so in place.
   if (action === "suspend" || action === "unsuspend") return page(`/app/admin/users/${userId}`, formData);
-  return { done: action as SecurityAction };
+  return { done: action };
 }
 
 /** Ending one placement (end_user_branch); it stays on record with its end date. Ending an ended one changes nothing. */

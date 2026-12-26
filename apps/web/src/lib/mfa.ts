@@ -23,6 +23,13 @@ export function mfaStep(input: { highRisk: boolean; currentLevel: AssuranceLevel
   return input.highRisk ? "enroll" : "ok";
 }
 
+/** The email links /auth/confirm opens. Both carry the same short session: it chooses a password and then ends. */
+export type EmailLink = "recovery" | "invite";
+
+export function isEmailLink(value: unknown): value is EmailLink {
+  return value === "recovery" || value === "invite";
+}
+
 /** How long a session opened by a password-recovery link may set a new password: the link's own lifetime (auth.email.otp_expiry). */
 const RECOVERY_WINDOW_SECONDS = 3600;
 

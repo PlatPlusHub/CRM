@@ -1275,6 +1275,20 @@ export function parseMemberEditForm(fields: Fields): Parsed<MemberEditInput> {
   return { ok: true, value: { userId, fullName, phone: phone ?? "" } };
 }
 
+/** One account-control request (userSecurity), with the note a suspension may carry; the database stores it on the event. */
+const SECURITY_ACTIONS = ["suspend", "unsuspend", "reset_password", "reset_mfa", "invite"] as const;
+export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
+export type AccountSecurityInput = { userId: string; action: SecurityAction; reason: string | null };
+
+export function parseAccountSecurityForm(fields: Fields): Parsed<AccountSecurityInput> {
+  const userId = uuid(fields, "userId");
+  const wanted = text(fields, "action");
+  const action = SECURITY_ACTIONS.find((a) => a === wanted);
+  const why = reason(fields);
+  if (!userId || !action || !why.ok) return { ok: false };
+  return { ok: true, value: { userId, action, reason: why.value } };
+}
+
 /** A branch's name, phone and address (update_branch); blank phone or address keeps what is there, as above. */
 export type BranchEditInput = { branchId: string; name: string; phone: string; address: string };
 

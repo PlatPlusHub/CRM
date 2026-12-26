@@ -5,7 +5,7 @@ import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
 import { BRANCH_VIEW_COOKIE } from "@/lib/branch-view";
 import { getMfaState, getRecovery, getSession } from "@/lib/dal";
-import { passwordFits } from "@/lib/mfa";
+import { isEmailLink, passwordFits } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = { error?: "invalid" | "code" | "failed" } | undefined;
@@ -89,16 +89,17 @@ export async function verifyChallenge(_prev: FormState, formData: FormData): Pro
 }
 
 /**
- * Opens the session a password-reset email links to. The link lands on a page with a button rather than verifying on
+ * Opens the session a password-reset or invitation email links to. The link lands on a page with a button rather than verifying on
  * GET, so a mail scanner that follows links cannot spend the one-time token (Supabase's guidance on email prefetching).
  */
 export async function confirmRecovery(formData: FormData) {
   const locale = localeOf(formData);
   const tokenHash = String(formData.get("tokenHash") ?? "");
   const expired = { pathname: "/sign-in", query: { link: "expired" } };
-  if (!TOKEN_HASH.test(tokenHash)) return redirect({ href: expired, locale });
+  const type = formData.get("type");
+  if (!TOKEN_HASH.test(tokenHash) || !isEmailLink(type)) return redirect({ href: expired, locale });
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+  const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error) return redirect({ href: expired, locale });
   return redirect({ href: "/set-password", locale });
 }

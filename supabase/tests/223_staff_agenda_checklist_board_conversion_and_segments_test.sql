@@ -4,7 +4,7 @@
 -- ATTACK-CLASSES: TENANT AUTH PRIVILEGE INPUT BUSINESS STATE
 create extension if not exists pgtap with schema extensions;
 begin;
-select plan(121);
+select plan(130);
 
 create function pg_temp.as_user(p_sub uuid, p_aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -203,6 +203,7 @@ select is((select string_agg(coalesce(c.reason_code, 'ok') || ' ' || c.amount ||
           'the balance is per currency, and includes an invoice on an item');
 select is((select c.reference || ' ' || (c.relevant_on - pg_temp.d(0)) from app.booking_departure_checklist(pg_temp.u('f1')) c where c.reason_code = 'no_ticket' order by c.reference limit 1),
           'MS901 CAI-JED 10', 'a flight is named by its number, route and Cairo date');
+select is(pg_temp.chk('f1','supplier'), '-:no_confirmation, -:ok, -:ok, -:ok, -:ok, -:ok, -:ok', 'a confirmed hotel without the hotel''s number is open, a cancelled service is not asked about');
 select is(pg_temp.chk('f3','passport') || ' ' || coalesce(pg_temp.chk('f3','visa'), 'none') || ' ' || coalesce(pg_temp.chk('f3','ticket'), 'none') || ' ' || pg_temp.chk('f3','balance'),
           '-:no_passenger none none -:no_invoice', 'an empty booking says that it has no traveller and no invoice');
 select is(pg_temp.chk('f4','passport'), 'P511:ok, P512:missing', 'an Egyptian needs no passport inside Egypt, a foreigner does');
@@ -212,9 +213,9 @@ select throws_ok($$ select * from app.booking_departure_checklist(pg_temp.u('fa'
 select is(pg_temp.ag('task_due',10,10), '10 Call Amal | 10 Giza task', 'an open task is listed from Cairo midnight to midnight, a finished one is not');
 select is(pg_temp.ag('booking_start',0,12), '10 Trip f1 | 10 Trip f3 | 11 Trip f5', 'every live trip that starts is listed, a cancelled one is not');
 select is(pg_temp.ag('booking_end',0,20), '17 Trip f1', 'and every one that ends');
-select is((select string_agg(coalesce(a.open_checks::text, 'none'), ',' order by a.title) from app.staff_agenda(pg_temp.d(10), pg_temp.d(11)) a where a.kind = 'booking_start'), '13,2,none',
+select is((select string_agg(coalesce(a.open_checks::text, 'none'), ',' order by a.title) from app.staff_agenda(pg_temp.d(10), pg_temp.d(11)) a where a.kind = 'booking_start'), '14,2,none',
           'a trip that is still to come shows how many checks are open, a completed one does not');
-select is((select count(*)::int from app.booking_departure_checklist(pg_temp.u('f1')) c where not c.is_ok), 13, 'and the number is the one the checklist gives');
+select is((select count(*)::int from app.booking_departure_checklist(pg_temp.u('f1')) c where not c.is_ok), 14, 'and the number is the one the checklist gives');
 select is((select string_agg(coalesce(a.open_checks::text, 'none'), ',') from app.staff_agenda(pg_temp.d(-30), pg_temp.d(-30)) a where a.kind = 'booking_start'), 'none',
           'nothing is counted once the trip has started');
 select is(pg_temp.ag('flight_departure',10,10), '10 MS901 CAI-JED', 'one line per flight however many fly, on its Cairo day');
@@ -417,6 +418,7 @@ insert into public.customer_segments (id, tenant_id, name, last_trip_min_days_ag
 select pg_temp.as_user(pg_temp.u('a1'));
 set local role authenticated;
 select is(pg_temp.chk('1f1','passport'), 'P521:expires_early, P522:ok', 'the last flight counts on its Cairo day, a removed flight does not count, nor do the travellers of an archived or no-show item');
+select is(pg_temp.chk('1f1','supplier'), '-:ok, -:ok, -:ok, -:ok, -:ok', 'a finished hotel is not asked for its number, an archived or no-show service is not asked about');
 select is(pg_temp.chk('1f1','ticket'), 'P521:ok, -:no_segment', 'a flight item whose only flight was removed has no flight');
 select is(pg_temp.chk('1f2','passport') || ' ' || pg_temp.chk('1f3','passport'), 'P525:expires_early P526:expires_early', 'without flights the travel dates decide, the last day when there is one');
 select is(pg_temp.chk('1f4','passport') || ' / ' || pg_temp.chk('1f4','visa'), 'P527:no_return_date, P528:no_return_date / P527:expires_before_travel, P528:no_application',
@@ -464,6 +466,38 @@ select set_config('request.jwt.claims', '', true);
 select throws_ok($$ update public.customer_segments set id = pg_temp.u('5af') where id = pg_temp.u('5a2') $$, '23514', null, 'a segment keeps its id');
 select throws_ok($$ update public.customer_segments set created_by = pg_temp.u('12') where id = pg_temp.u('5a2') $$, '23514', null, 'its author');
 select throws_ok($$ update public.customer_segments set created_at = now() - interval '1 day' where id = pg_temp.u('5a2') $$, '23514', null, 'and its date');
+-- The supplier check on a trip that had no service: what is not confirmed yet, and which hotel still owes its number.
+select set_config('request.jwt.claims', '', true);
+insert into public.suppliers (id, tenant_id, supplier_type_code, name) values (pg_temp.u('4d1'), pg_temp.u('1'), 'general_supplier', 'Nile Cars');
+insert into public.booking_items (id, tenant_id, booking_id, service_type_code, base_status_code, currency_code, supplier_id, owner_user_id, owner_branch_id, owner_department_id)
+select pg_temp.u(v.id), pg_temp.u('1'), pg_temp.u('f3'), v.st, v.status, 'EGP', pg_temp.u(v.sup), pg_temp.u('12'), pg_temp.u('b01'), pg_temp.u('c01')
+from (values ('4c1','transport','draft','4d1'), ('4c2','hotel','pending',null), ('4c3','hotel','confirmed',null), ('4c4','hotel','confirmed','4d1'), ('4c5','custom_service','confirmed',null)) as v(id, st, status, sup);
+insert into public.booking_item_hotel_stays (tenant_id, booking_item_id, hotel_name, check_in_on, check_out_on, confirmation_number)
+select pg_temp.u('1'), pg_temp.u(v.i), v.name, pg_temp.d(v.day), pg_temp.d(v.day + 1), v.num
+from (values ('4c2','Two Towers',10,'T1'), ('4c4','Makkah Inn',11,'M1'), ('4c4','Madinah Inn',12,null)) as v(i, name, day, num);
+create function pg_temp.sup() returns text language sql as $f$
+  select string_agg(coalesce(c.reference, '-') || ':' || coalesce(c.reason_code, 'ok') || coalesce(' ' || (c.relevant_on - pg_temp.d(0)), ''), ', ' order by c.n)
+  from app.booking_departure_checklist(pg_temp.u('f3')) with ordinality
+       as c(check_code, is_ok, reason_code, item, pax, passenger_name, reference, relevant_on, amount, currency_code, n)
+  where c.check_code = 'supplier' and c.is_ok = (c.reason_code is null);
+$f$;
+select pg_temp.as_user(pg_temp.u('a1'));
+set local role authenticated;
+select is(pg_temp.sup(), 'Two Towers:not_confirmed 10, Makkah Inn:ok 11, Madinah Inn:no_confirmation 12, Nile Cars:not_confirmed, -:no_confirmation, -:ok',
+          'each service is one line, a hotel one per stay and named by it: not confirmed comes before the number, and a hotel without a stay has none');
+select is((select c.booking_item_id from app.booking_departure_checklist(pg_temp.u('f3')) c where c.reference = 'Nile Cars'), pg_temp.u('4c1'), 'the line opens the service it is about');
+select is((select a.open_checks::int from app.staff_agenda(pg_temp.d(10), pg_temp.d(10)) a where a.title = 'Trip f3'), 6, 'the agenda counts them with the traveller and the invoice');
+select lives_ok($q$ update public.booking_item_hotel_stays set confirmation_number = 'M2' where hotel_name = 'Madinah Inn' $q$, 'the number is written on the stay');
+select is((select a.open_checks::int from app.staff_agenda(pg_temp.d(10), pg_temp.d(10)) a where a.title = 'Trip f3'), 5, 'and the check closes by itself');
+select is((select string_agg(k.check_code, ',' order by k.first) from (
+            select c.check_code, min(c.n) as first from app.booking_departure_checklist(pg_temp.u('f3')) with ordinality
+                   as c(check_code, is_ok, reason_code, item, pax, passenger_name, reference, relevant_on, amount, currency_code, n) group by 1) k),
+          'passport,supplier,balance', 'no other check is added, and the money still comes last');
+update public.booking_items set service_type_code = 'transport' where id = pg_temp.u('4c4');
+select is(pg_temp.sup(), 'Two Towers:not_confirmed 10, Nile Cars:not_confirmed, Nile Cars:ok, -:no_confirmation, -:ok',
+          'a service that is no longer a hotel is one line again, named by its supplier');
+reset role;
+select set_config('request.jwt.claims', '', true);
 delete from public.role_permissions rp using public.roles r, public.permissions p
  where r.id = rp.role_id and p.id = rp.permission_id and r.code = 'owner' and p.key = 'VIEW_FINANCIAL_DOCUMENTS';
 update public.subscriptions set subscription_status_code = 'expired' where tenant_id = pg_temp.u('1');

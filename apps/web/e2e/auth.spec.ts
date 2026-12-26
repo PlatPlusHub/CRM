@@ -1,7 +1,10 @@
 import { expect, test } from "./fixtures";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail, TENANTS } from "../scripts/local-fixture.mjs";
+import { stackStatus } from "../scripts/local-stack.mjs";
 import { expectAccessible, freshCode, signIn } from "./support";
 
 const messages = { ar, en } as const;
@@ -129,3 +132,44 @@ test("an owner must enrol TOTP, is challenged on the next sign-in, and then sees
   await expect(credit).toContainText(en.Suppliers.exposure);
 });
 
+test("an invitation link welcomes a new person, lets them choose a password once, and then they sign in", async ({ page }) => {
+  const { apiUrl, secretKey } = stackStatus();
+  const { admin } = createClient(apiUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false } }).auth;
+  const invited = `invited-${randomUUID().slice(0, 8)}@example.test`;
+  const { data, error } = await admin.generateLink({ type: "invite", email: invited });
+  expect(error).toBeNull();
+  const link = `/en/auth/confirm?token_hash=${data.properties!.hashed_token}&type=invite`;
+  const chosen = `${randomBytes(18).toString("base64url")}aA1!`;
+  const R = en.Recovery;
+  try {
+    // A kind of link our emails never carry is refused before anything is spent.
+    await page.goto(link.replace("type=invite", "type=magiclink"));
+    await expect(page).toHaveURL(/\/en\/sign-in\?link=expired$/);
+
+    await page.goto(link);
+    await expect(page.getByText(R.inviteTitle, { exact: true })).toBeVisible();
+    await expect(page.getByText(R.confirmTitle, { exact: true })).toHaveCount(0);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: R.continue, exact: true }).click();
+
+    await expect(page).toHaveURL(/\/en\/set-password$/);
+    await page.locator("#password").fill(chosen);
+    await page.locator("#confirm").fill(chosen);
+    await page.getByRole("button", { name: R.submit, exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/sign-in\?password=changed$/);
+    await expect(page.getByText(R.passwordChanged)).toBeVisible();
+
+    await signIn(page, "en", invited, labels("en"), chosen);
+    await expect(page.getByRole("status").filter({ hasText: en.App.noMembership })).toBeVisible();
+    await expect(page.getByRole("button", { name: en.App.claim })).toBeVisible();
+
+    // The link worked once.
+    await page.context().clearCookies();
+    await page.goto(link);
+    await page.getByRole("button", { name: R.continue, exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/sign-in\?link=expired$/);
+    await expect(page.getByText(R.linkExpired)).toBeVisible();
+  } finally {
+    await admin.deleteUser(data.user!.id);
+  }
+});

@@ -8,9 +8,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { EmailLink } from "@/lib/mfa";
 
-/** One button that spends the reset link's token; the token travels in the form body, never in a later URL. */
-export function ConfirmRecoveryForm({ tokenHash }: { tokenHash: string }) {
+/** One button that spends the email link's token; the token travels in the form body, never in a later URL. */
+export function ConfirmRecoveryForm({ tokenHash, type }: { tokenHash: string; type: EmailLink }) {
   const t = useTranslations("Recovery");
   const locale = useLocale();
   const hydrated = useHydrated();
@@ -18,6 +19,7 @@ export function ConfirmRecoveryForm({ tokenHash }: { tokenHash: string }) {
     <form action={confirmRecovery}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="tokenHash" value={tokenHash} />
+      <input type="hidden" name="type" value={type} />
       <Button type="submit" className="w-full" disabled={!hydrated}>
         {t("continue")}
       </Button>

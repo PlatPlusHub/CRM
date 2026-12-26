@@ -58,6 +58,7 @@ import {
   parseSalesTargetForm,
   parseSalesTargetRemoval,
   parseSupplierPaymentForm,
+  parseAccountSecurityForm,
   parseManifestForm,
   parseMemberEditForm,
   parseMessageForm,
@@ -1341,6 +1342,20 @@ describe("parseDepartmentForm", () => {
     for (const over of <Record<string, string>[]>[{ branchId: "" }, { departmentType: "" }, { departmentName: " " }]) {
       expect(parseDepartmentForm(department(over))).toEqual({ ok: false });
     }
+  });
+});
+
+describe("parseAccountSecurityForm", () => {
+  const ask = (over: Record<string, string>) => parseAccountSecurityForm(form({ userId: KEY, action: "suspend", ...over }));
+
+  it("reads the action and an optional note, trimmed", () => {
+    expect(ask({ reason: " Lost laptop " })).toEqual({ ok: true, value: { userId: KEY, action: "suspend", reason: "Lost laptop" } });
+    expect(ask({ action: "invite" })).toEqual({ ok: true, value: { userId: KEY, action: "invite", reason: null } });
+    expect(ask({ reason: " " })).toEqual({ ok: true, value: { userId: KEY, action: "suspend", reason: null } });
+  });
+
+  it("refuses an unknown action, a bad member id and a note too long or with control characters", () => {
+    for (const over of [{ action: "delete" }, { action: "" }, { userId: "x" }, { reason: "x".repeat(501) }, { reason: "a\u0007b" }] as Record<string, string>[]) expect(ask(over)).toEqual({ ok: false });
   });
 });
 

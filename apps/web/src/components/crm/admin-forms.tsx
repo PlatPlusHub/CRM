@@ -11,7 +11,6 @@ import {
   endPlacement,
   placeMember,
   revokeRole,
-  type SecurityAction,
   setStructureActive,
   updateBranch,
   updateDepartment,
@@ -19,12 +18,13 @@ import {
   userSecurity,
 } from "@/app/actions/admin";
 import { codeLabel } from "@/components/crm/display";
-import { Check, CodeSelect, WriteAlert } from "@/components/crm/write-forms";
+import { Check, CodeSelect, ReasonField, WriteAlert } from "@/components/crm/write-forms";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
+import type { SecurityAction } from "@/lib/crm-forms";
 
 // FE-9: the company admin forms. Each posts to its own action in app/actions/admin.ts, which writes through the RPC as
 // the signed-in user, so the database decides every key, tenant and code; a form shows only to the holder of its key,
@@ -159,17 +159,19 @@ export function EndForm({ of, userId, assignmentId, label }: { of: "role" | "pla
 }
 
 /**
- * One account-control button (userSecurity): suspend or unsuspend, a password-reset email, or a TOTP reset. The database
- * decides whether this member is below the viewer in the chart; the button only spares an obvious refusal.
+ * One account-control button (userSecurity): suspend or unsuspend, a password-reset email, a TOTP reset, or the invitation. The database
+ * decides whether this member is below the viewer in the chart; the button only spares an obvious refusal. Suspending and
+ * lifting a suspension take a short note, which the activity log keeps.
  */
 export function AccountSecurityForm({ userId, action }: { userId: string; action: SecurityAction }) {
   const t = useTranslations("Admin");
   const c = useTranslations("Crm.write");
   const [state, formAction, pending] = useActionState(userSecurity, undefined);
   const hydrated = useHydrated();
-  const label = { suspend: t("suspend"), unsuspend: t("unsuspend"), reset_password: t("resetPassword"), reset_mfa: t("resetMfa") }[action];
+  const label = { suspend: t("suspend"), unsuspend: t("unsuspend"), reset_password: t("resetPassword"), reset_mfa: t("resetMfa"), invite: t("invite") }[action];
+  const noted = action === "suspend" || action === "unsuspend";
   return (
-    <form action={formAction} aria-label={label} className="flex flex-col items-start gap-2">
+    <form action={formAction} aria-label={label} className={noted ? "flex basis-full flex-col items-start gap-2" : "flex flex-col items-start gap-2"}>
       <Hidden userId={userId} />
       <input type="hidden" name="action" value={action} />
       {state && "error" in state ? (
@@ -179,8 +181,13 @@ export function AccountSecurityForm({ userId, action }: { userId: string; action
       ) : null}
       {state && "done" in state ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {state.done === "reset_password" ? t("resetPasswordDone") : t("resetMfaDone")}
+          {state.done === "reset_password" ? t("resetPasswordDone") : state.done === "invite" ? t("inviteDone") : t("resetMfaDone")}
         </p>
+      ) : null}
+      {noted ? (
+        <div className="w-full max-w-lg">
+          <ReasonField id={`${action}-reason`} label={t("securityReason")} hint={t("securityReasonHint")} value={state && "error" in state ? state.reason : undefined} />
+        </div>
       ) : null}
       <Button type="submit" variant={action === "suspend" ? "destructive" : "outline"} size="sm" disabled={!hydrated || pending}>
         {pending ? c("pending") : label}

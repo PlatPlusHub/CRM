@@ -261,7 +261,8 @@ Severity: info
 
 Severity: security
 
-Its reason is the one given to `public.set_user_active`, or empty (`20261223100000`).
+Its reason is the one given to `public.set_user_active` (`20261223100000`) or to `public.request_user_security_action`
+(`20261224100000`), or empty.
 
 ## user_reactivated
 
@@ -878,6 +879,17 @@ Severity: security
 ## password_reset
 
 Severity: security
+
+## totp_reset
+
+Severity: security
+
+## user_invited
+
+Severity: security
+
+An administrator asked for an invitation e-mail to a member who has no sign-in identity yet (`20261224100000`). It records
+the request, not the delivery of the e-mail; `user_identity_bound` records that the member claimed the account.
 
 ## account_locked
 

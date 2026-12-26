@@ -250,10 +250,10 @@ otp_expiry = 3600
 subject = "Reset your ORVION password"
 content_path = "./supabase/templates/recovery.html"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Invitation of a member without a sign-in, sent only by the user-security Edge Function; same landing page as the reset.
+[auth.email.template.invite]
+subject = "You are invited to ORVION"
+content_path = "./supabase/templates/invite.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -393,6 +393,10 @@ deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+
+# A public door that only answers "are the scheduled jobs healthy"; it checks no caller by design.
+[functions.job-health]
+verify_jwt = false
 
 [analytics]
 # Disabled (SPEC-272): nothing in ORVION reads local Logflare or Vector, and on Windows Docker

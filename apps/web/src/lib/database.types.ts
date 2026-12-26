@@ -3972,7 +3972,7 @@ isOneToOne: false
 { Args: { "p_booking_item_id": string,"p_reason"?: string }; Returns: string
                            },
 "request_user_security_action":
-{ Args: { "p_action": string,"p_user_id": string }; Returns: string
+{ Args: { "p_action": string,"p_reason"?: string,"p_user_id": string }; Returns: string
                            },
 "resolve_storage_finding":
 { Args: { "p_finding_id": string,"p_note"?: string,"p_resolution_code": string }; Returns: string

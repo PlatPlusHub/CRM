@@ -4,8 +4,9 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { ConfirmRecoveryForm } from "@/components/auth/recovery-forms";
 import { Busy } from "@/components/crm/busy";
 import { redirect } from "@/i18n/navigation";
+import { isEmailLink } from "@/lib/mfa";
 
-/** Where the password-reset email lands (templates/recovery.html): one button opens the recovery session. */
+/** Where the password-reset and invitation emails land (supabase/templates): one button opens the session they carry. */
 export default function ConfirmPage({ params, searchParams }: PageProps<"/[locale]/auth/confirm">) {
   const { locale } = use(params);
   setRequestLocale(locale);
@@ -19,11 +20,15 @@ export default function ConfirmPage({ params, searchParams }: PageProps<"/[local
 async function Confirm({ locale, searchParams }: { locale: string; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
   const tokenHash = typeof query.token_hash === "string" ? query.token_hash : "";
-  if (!tokenHash || query.type !== "recovery") redirect({ href: { pathname: "/sign-in", query: { link: "expired" } }, locale });
+  const type = isEmailLink(query.type) ? query.type : null;
+  if (!tokenHash || !type) return redirect({ href: { pathname: "/sign-in", query: { link: "expired" } }, locale });
   const t = await getTranslations({ locale, namespace: "Recovery" });
   return (
-    <AuthShell title={t("confirmTitle")} description={t("confirmDescription")}>
-      <ConfirmRecoveryForm tokenHash={tokenHash} />
+    <AuthShell
+      title={type === "invite" ? t("inviteTitle") : t("confirmTitle")}
+      description={type === "invite" ? t("inviteDescription") : t("confirmDescription")}
+    >
+      <ConfirmRecoveryForm tokenHash={tokenHash} type={type} />
     </AuthShell>
   );
 }

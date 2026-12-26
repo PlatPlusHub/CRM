@@ -48,6 +48,10 @@ test("an admin adds a member, grants and ends a role, places them, and adds a br
   );
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page.getByRole("main").getByText(A.invited, { exact: true })).toBeVisible();
+  // They have no sign-in yet, so the page offers an invitation and none of the resets.
+  await expect(page.getByTestId("account-invite").getByRole("button", { name: A.invite, exact: true })).toBeVisible();
+  await expect(page.getByTestId("account-security")).toHaveCount(0);
+  await expect(page.locator("textarea[name=reason]")).toHaveCount(0);
   await expect(page.getByRole("main").getByText(A.noGrants)).toBeVisible();
 
   // The team list finds them by email among the invited, says so when nobody matches, and clears back to everyone.
@@ -324,6 +328,12 @@ test("a manager is offered the roles and the people the database lets them chang
   await page.goto(`/en/app/admin/users/${userId("seller")}`);
   await expect(page.locator("summary", { hasText: A.assignRole })).toBeVisible();
   await expect(page.getByTestId("out-of-reach")).toHaveCount(0);
+  // Suspending takes an optional note; the resets beside it take none.
+  const suspend = page.getByTestId("account-security").getByRole("form", { name: A.suspend, exact: true });
+  await expect(suspend.getByRole("textbox", { name: A.securityReason })).toHaveAccessibleDescription(A.securityReasonHint);
+  await expect(suspend.getByRole("button", { name: A.suspend, exact: true })).toBeVisible();
+  await expect(page.getByTestId("account-security").locator("textarea")).toHaveCount(1);
+  await expectAccessible(page);
   for (const [who, reason] of [["marketer", A.outOfReach], ["manager", A.ownMembership]] as const) {
     await page.goto(`/en/app/admin/users/${userId(who)}`);
     await expect(page.getByTestId("out-of-reach")).toHaveText(reason);

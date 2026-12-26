@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFreshRecovery, isHighRisk, mfaStep, minPasswordLength, passwordFits } from "./mfa";
+import { isEmailLink, isFreshRecovery, isHighRisk, mfaStep, minPasswordLength, passwordFits } from "./mfa";
 
 describe("isHighRisk", () => {
   it("is true for each canon 20 role", () => {
@@ -27,6 +27,14 @@ describe("mfaStep", () => {
   });
   it("fails closed for a high-risk role with an unknown level", () => {
     expect(mfaStep({ highRisk: true, currentLevel: null, nextLevel: null })).toBe("enroll");
+  });
+});
+
+describe("isEmailLink", () => {
+  it("is true only for the two links our emails carry", () => {
+    expect(isEmailLink("recovery")).toBe(true);
+    expect(isEmailLink("invite")).toBe(true);
+    for (const other of ["magiclink", "signup", "email_change", "Invite", "", null, undefined, ["invite"]]) expect(isEmailLink(other)).toBe(false);
   });
 });
 

@@ -142,7 +142,7 @@ call it -- see section 6 for what that does and does not establish.
 | `remove_lead_tag` | p_lead_id uuid, p_tag_code text | `void` | invoker | assigned handler or ASSIGN_LEAD (TRANS-2) | - | lead_tags | 2 | yes |
 | `renew_quotation` | p_quotation_id uuid, p_valid_until timestamp with time zone | `uuid` | invoker | SEND_QUOTATION | - | quotations | 4 | -- |
 | `request_finance_approval` | p_booking_item_id uuid, p_reason text | `uuid` | invoker | CREATE_BOOKING_ITEM | approval_requests | booking_items | 5 | yes |
-| `request_user_security_action` | p_user_id uuid, p_action text | `uuid` | invoker | MANAGE_USERS | - | users | 7 | yes |
+| `request_user_security_action` | p_user_id uuid, p_action text, p_reason text | `uuid` | invoker | MANAGE_USERS | - | users | 9 | yes |
 | `review_finance_approval` | p_approval_request_id uuid, p_decision text, p_reason text | `text` | invoker | APPROVE_FINANCE or CREATE_BOOKING_ITEM | - | approval_requests, booking_items | 7 | yes |
 | `revoke_trusted_device` | p_device_id uuid | `void` | invoker | - | - | trusted_devices | 2 | yes |
 | `revoke_user_permission` | p_grant_id uuid | `void` | invoker | MANAGE_PERMISSIONS | - | user_permission_grants | 2 | yes |

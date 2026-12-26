@@ -559,9 +559,10 @@ each branch is independent.
   and placement; one active owner always remains.
 - **One check, every path.** The four guards of §Administrative Authority (role assignment, placement, membership,
   permission grant) carry the reach check, so the RPCs, the policies and a direct table write meet it alike.
-- **Suspend, password reset, TOTP reset.** One door, `public.request_user_security_action(user, action)`, asks
+- **Suspend, password reset, TOTP reset, invitation.** One door, `public.request_user_security_action(user, action, reason)`, asks
   `MANAGE_USERS`, the tenant, not self, reach, and at most 20 requests per actor per 10 minutes (`PT429`), records
-  the event (`password_reset`, `totp_reset`) and returns the target's auth user id. The Auth admin call lives only
+  the event (`password_reset`, `totp_reset`, `user_invited`) and returns the target's auth user id. An invitation is only
+  for an active member with no sign-in identity, so it returns NULL (`20261224100000`). The Auth admin call lives only
   in the `user-security` Edge Function, the only holder of the secret key; no client ever sees it.
 - **Branch customers.** `customers.branch_id` is set on insert (the given branch, the registering branch, the
   creator's placement, or the tenant's only branch; otherwise NULL, seen only company-wide). RLS on `customers`,

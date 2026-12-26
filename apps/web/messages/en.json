@@ -31,10 +31,12 @@
   },
   "Recovery": {
     "confirmTitle": "Reset your password",
+    "inviteTitle": "Welcome to ORVION",
+    "inviteDescription": "Your company added you as a member. Continue to choose your password. The link works once and only for an hour.",
     "confirmDescription": "Continue to choose a new password. The link works once and only for an hour.",
     "continue": "Continue",
-    "linkExpired": "This reset link has expired or was already used. Ask your administrator for a new one.",
-    "passwordChanged": "Your password was changed and every session was signed out. Sign in with the new password.",
+    "linkExpired": "This link has expired or was already used. Ask your administrator for a new one.",
+    "passwordChanged": "Your new password is saved and every session was signed out. Sign in with the new password.",
     "title": "Choose a new password",
     "description": "Use a long passphrase you do not use anywhere else.",
     "password": "New password",
@@ -47,7 +49,7 @@
       "mismatch": "The two passwords are not the same.",
       "weak": "This password is too easy to guess or is known from a breach. Choose another.",
       "same": "The new password must differ from the old one.",
-      "expired": "This reset session has expired. Ask your administrator for a new link.",
+      "expired": "The time to choose a password has passed. Ask your administrator for a new link.",
       "failed": "Could not save the password right now. Try again."
     }
   },
@@ -584,6 +586,7 @@
       "user_deactivated": "Member deactivated",
       "user_details_changed": "Member details changed",
       "user_identity_bound": "Member's sign-in linked",
+      "user_invited": "Member invited",
       "user_reactivated": "Member reactivated"
     },
     "closureReasonLabel": "Closure reason",
@@ -2254,13 +2257,18 @@
     "unsuspend": "Lift suspension",
     "resetPassword": "Send password reset",
     "resetMfa": "Reset authenticator",
+    "securityReason": "Note (optional)",
+    "securityReasonHint": "Saved with the change in the activity log.",
+    "invite": "Send invitation",
+    "inviteIntro": "This member has not signed in yet. Send an email with a link to choose a password; the link works once and for an hour, and you can send a new one. Each invitation is recorded.",
+    "inviteDone": "An invitation was sent to the member's email.",
     "resetPasswordDone": "A reset link was sent to the member's email.",
     "resetMfaDone": "The authenticator was cleared; the member sets it up at the next sign-in.",
     "securityError": {
       "invalid": "This request was not accepted.",
       "denied": "You cannot change this member's account.",
       "rateLimited": "Too many account changes in a short time. Wait a few minutes and try again.",
-      "noEmail": "This member has no email to send a reset to.",
+      "noEmail": "This member has no email to send to.",
       "failed": "The change could not be applied right now. Try again."
     },
     "editMember": "Edit name and phone",

@@ -197,6 +197,15 @@ async function Member({ params, searchParams }: MemberProps) {
         </Section>
       ) : null}
 
+      {data.mayInvite ? (
+        <Section id="security" title={a("securitySection")}>
+          <p className="text-sm text-muted-foreground">{a("inviteIntro")}</p>
+          <div data-testid="account-invite">
+            <AccountSecurityForm userId={user.id} action="invite" />
+          </div>
+        </Section>
+      ) : null}
+
       {permissions ? (
         <Section id="permissions" title={a("permissionsSection")}>
           {colleagues.length > 0 ? (

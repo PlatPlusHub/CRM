@@ -1,4 +1,4 @@
-// SPEC-356 G19 -- the account security door: suspend, unsuspend, password reset and TOTP reset.
+// SPEC-356 G19 -- the account security door: suspend, unsuspend, password reset, TOTP reset and the invitation.
 //
 //     THE DATABASE OWNS THE DECISION.   THIS FUNCTION OWNS THE AUTH ADMIN CALL.
 //
@@ -7,8 +7,9 @@
 // units), nobody acting on themselves, and 20 requests per actor per 10 minutes (PT429 -> HTTP 429).
 // It records the request (and, for suspend and unsuspend, flips `users.is_active`, which cuts the
 // member's database access at once through `app.current_user_id`) and returns the target's auth user
-// id. Only then does this function touch Auth. It decides nothing itself: a second rule set out here
-// would be a second authorization system (canon 35).
+// id (none for an invitation: nobody has claimed that membership yet). Only then does this function
+// touch Auth. It decides nothing itself: a second rule set out here would be a second authorization
+// system (canon 35). An optional `reason` goes to the database unchanged; the audit event keeps it.
 //
 // THE SECRET KEY. The Edge runtime injects `SUPABASE_SERVICE_ROLE_KEY` into this process. It is never
 // created by a person, stored in the repository or the database, returned to a caller or logged
@@ -21,6 +22,14 @@
 //                   or a link, so a reset cannot become a takeover.
 //   reset_mfa       every TOTP factor of the member is deleted; the member enrols again at next
 //                   sign-in, which the app requires for a high-risk role.
+//   invite          an invitation email to the address the administrator gave the member. Its link opens
+//                   the page where the member chooses a password; joining the company stays a separate
+//                   step, by the verified address (`app.activate_membership`).
+//
+// INVITING AN ADDRESS SOMEBODY ALREADY SIGNED UP WITH. Auth keeps the password of an unconfirmed account,
+// so a stranger could sign up with a member's address first and wait for the member to confirm it. The
+// password is therefore replaced with a random one BEFORE the email goes out; if that fails, no email is
+// sent. A confirmed account proves its owner reads that mailbox: it gets the ordinary password email.
 //
 // RETRY. The database records the request before Auth is called. A failed Auth call returns 502 and
 // the request may be repeated: every Auth step is idempotent (ban again, unban again, another email,
@@ -35,7 +44,7 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // hash on the server and opens the new-password page.
 const SITE_URL = Deno.env.get("ORVION_SITE_URL") ?? "http://127.0.0.1:3000";
 
-const ACTIONS = new Set(["suspend", "unsuspend", "reset_password", "reset_mfa"]);
+const ACTIONS = new Set(["suspend", "unsuspend", "reset_password", "reset_mfa", "invite"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BAN_FOR_GOOD = "876000h";
 
@@ -45,6 +54,19 @@ function reply(status: number, body: Record<string, unknown>): Response {
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
+
+const TOO_MANY_EMAILS = { error: "rate_limited", message: "too many emails; try again later" };
+
+// Sent through the public recovery endpoint, so Auth's own email rate limit and template apply.
+function sendPasswordEmail(email: string) {
+  const publicAuth = createClient(SUPABASE_URL, ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return publicAuth.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/auth/confirm` });
+}
+
+// A password nobody knows, in every character class Auth may ask for, within its 72 bytes.
+const deadPassword = () => `Aa1!${crypto.randomUUID()}`;
 
 // The database's refusal, as HTTP. PostgREST already maps PT429 to 429; the codes are read here so
 // the reply does not depend on that mapping.
@@ -73,7 +95,7 @@ Deno.serve(async (req: Request) => {
   const authorization = req.headers.get("Authorization") ?? "";
   if (!authorization.startsWith("Bearer ")) return reply(401, { error: "unauthenticated" });
 
-  let input: { user_id?: unknown; action?: unknown };
+  let input: { user_id?: unknown; action?: unknown; reason?: unknown };
   try {
     input = await req.json();
   } catch {
@@ -84,6 +106,10 @@ Deno.serve(async (req: Request) => {
   if (!UUID.test(userId) || !ACTIONS.has(action)) {
     return reply(400, { error: "invalid", message: "user_id (uuid) and action are required" });
   }
+  const reason = input.reason ?? null;
+  if (reason !== null && (typeof reason !== "string" || reason.length > 500)) {
+    return reply(400, { error: "invalid", message: "reason is text of at most 500 characters" });
+  }
 
   const asCaller = createClient(SUPABASE_URL, ANON_KEY, {
     global: { headers: { Authorization: authorization } },
@@ -92,9 +118,10 @@ Deno.serve(async (req: Request) => {
   const { data: authUserId, error: denied } = await asCaller.rpc("request_user_security_action", {
     p_user_id: userId,
     p_action: action,
+    p_reason: reason,
   });
   if (denied) return refusal(denied);
-  if (typeof authUserId !== "string" || !UUID.test(authUserId)) {
+  if (action !== "invite" && (typeof authUserId !== "string" || !UUID.test(authUserId))) {
     return reply(502, { error: "failed", message: "the database returned no sign-in identity" });
   }
 
@@ -103,7 +130,27 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
-    if (action === "suspend" || action === "unsuspend") {
+    if (action === "invite") {
+      // The address is read as the caller, so the database's own read policy still decides.
+      const { data: member, error: unread } = await asCaller.from("users").select("email").eq("id", userId).maybeSingle();
+      if (unread) throw unread;
+      const email = member?.email;
+      if (!email) return reply(409, { error: "no_email", message: "the member has no email to send an invitation to" });
+      const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email });
+      let sendError;
+      if (error) {
+        if (error.code !== "email_exists") throw error;
+        ({ error: sendError } = await sendPasswordEmail(email));
+      } else {
+        const { error: passwordError } = await admin.auth.admin.updateUserById(data.user.id, { password: deadPassword() });
+        if (passwordError) throw passwordError;
+        ({ error: sendError } = await admin.auth.admin.inviteUserByEmail(email));
+      }
+      if (sendError) {
+        if (sendError.status === 429) return reply(429, TOO_MANY_EMAILS);
+        throw sendError;
+      }
+    } else if (action === "suspend" || action === "unsuspend") {
       const { error } = await admin.auth.admin.updateUserById(authUserId, {
         ban_duration: action === "suspend" ? BAN_FOR_GOOD : "none",
       });
@@ -121,15 +168,9 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const email = data.user?.email;
       if (!email) return reply(409, { error: "no_email", message: "the member has no email to send a reset to" });
-      // Sent through the public recovery endpoint, so Auth's own email rate limit and template apply.
-      const publicAuth = createClient(SUPABASE_URL, ANON_KEY, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { error: sendError } = await publicAuth.auth.resetPasswordForEmail(email, {
-        redirectTo: `${SITE_URL}/auth/confirm`,
-      });
+      const { error: sendError } = await sendPasswordEmail(email);
       if (sendError) {
-        if (sendError.status === 429) return reply(429, { error: "rate_limited", message: "too many emails; try again later" });
+        if (sendError.status === 429) return reply(429, TOO_MANY_EMAILS);
         throw sendError;
       }
     }

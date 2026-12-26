@@ -2618,6 +2618,8 @@ export const getStaffDetail = cache(async (id: string) => {
     mayManageMember,
     // The account itself: suspend or restore it, reset its password or authenticator (request_user_security_action).
     maySecure: options.mayManageUsers && u.auth_user_id !== null && reaches(manager, id, position),
+    // A member with no sign-in yet has nothing to reset; they can be sent the invitation instead (the same function).
+    mayInvite: options.mayManageUsers && u.auth_user_id === null && u.is_active && reaches(manager, id, position),
     // Suspending a member ends what their roles allow, so it takes every one of those roles (guard_membership_authority).
     maySuspend: position.grants.every((g) => grantable.has(g.role)),
     mayGrantWholeCompany: managesUnit(manager, { scope: "tenant", branchId: null, departmentId: null }),
