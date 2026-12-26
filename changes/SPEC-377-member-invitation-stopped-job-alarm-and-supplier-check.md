@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -2318,50 +2318,50 @@ Post-Implementation Proof Obligation: All of the following must hold:
 38. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 36. Set `Last Completed: **SPEC-377: Member invitation, stopped-job alarm and supplier check.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] An invitation or suspension is allowed only by the database decision and is recorded. `check: blob supabase/migrations/20261224100000_invite_a_member_to_sign_in.sql 64292f7ee25cf52f0b09ce43028a58a864f3be9a`
-- [ ] A job that failed or went silent is reported. `check: blob supabase/migrations/20261224110000_a_stopped_job_is_reported.sql ce9cde887dca5ca2e6a83e20431ee30a1dd0d472`
-- [ ] The departure checklist names an unconfirmed service or a hotel without its confirmation number. `check: blob supabase/migrations/20261224120000_the_departure_checklist_asks_about_the_supplier.sql d01ada72817af800a1e06282291c013b88a64c80`
-- [ ] Test 230 proves the invitation and its refusals. `check: blob supabase/tests/230_invite_a_member_to_sign_in_test.sql 7154a2355614cde5fe04a0cd495e2de321856756`
-- [ ] Test 231 proves the stopped-job alarm. `check: blob supabase/tests/231_a_stopped_job_is_reported_test.sql 84567d22b2a9f1a5d63335db27bd537ec76b3fe5`
-- [ ] The outside door answers only yes or no and gives no detail. `check: blob supabase/functions/job-health/index.ts fbff611d79a5c4d3d0d8d7a3dad3c9d704584d0d`
-- [ ] The invitation e-mail opens the confirm page. `check: blob supabase/templates/invite.html acdc59ff2fc2b5abc6823abbf31525bdbbc75f3f`
-- [ ] Test 223 proves the Supplier line. `check: blob supabase/tests/223_staff_agenda_checklist_board_conversion_and_segments_test.sql bd98345a82eff1d621403001f6a9e706550b56f4`
-- [ ] The database smoke expects 696 catalog values. `check: blob scripts/verify_database.sql c4cc2d51a895a811901cfafbcf09814a84fdcfc0`
-- [ ] Canon 27 lists the invitation event. `check: blob _ORVION_CANONICAL/27_event_catalog.md 015dd7010925a0402dc46f897acaecbe79194e8d`
-- [ ] Canon 28 names the key behind the invitation. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 3dc7f7351646fe80c6f0de26d673b6da1b073600`
-- [ ] Every new screen text exists in English. `check: blob apps/web/messages/en.json 65ae70ed4df29eb15f9ddea8afb3a8ce9f0a6229`
-- [ ] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 33798160aa32e7616997e0cac0c6749eeb39c9f9`
-- [ ] The form parser accepts only the known account actions. `check: blob apps/web/src/lib/crm-forms.ts d4be59e50a8a843bc2d912803e0d25bf62db083c`
-- [ ] Unit tests prove the account-control form parser. `check: blob apps/web/src/lib/crm-forms.test.ts 6c4edf6ffa81af9a40c935f5ef64d66aab9be259`
-- [ ] The member page offers the invitation only where it can be used. `check: blob apps/web/src/lib/crm.ts 1682751aeb87d8461fb67b753db63ebe09006101`
-- [ ] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 1a84e51d876062961b29ac1f987bf55b481f4211`
-- [ ] Only known kinds of e-mail link are opened. `check: blob apps/web/src/lib/mfa.ts eb84183c17e013ce73db37d3a2995bb400da2a9e`
-- [ ] Unit tests prove the link kinds. `check: blob apps/web/src/lib/mfa.test.ts 03936f53606a5cc5b3e4a7054158e9c0f73f3a56`
-- [ ] The server action passes only parsed values. `check: blob apps/web/src/app/actions/admin.ts a28aaa3055998ca64994596a67ea04b850e5d31c`
-- [ ] An unknown link kind is refused by the server action. `check: blob apps/web/src/app/actions/auth.ts 83112669faaa1e30c97caafe17e34d2a0bcd916c`
-- [ ] The member page shows the invitation or the resets, never both. `check: blob apps/web/src/app/[locale]/app/admin/users/[id]/page.tsx 7ca9b5f2bbac7698bbaa80189362ce79f03abf83`
-- [ ] The confirm page opens an invitation. `check: blob apps/web/src/app/[locale]/auth/confirm/page.tsx d73ec46efeeb49c20f64a13bdf3140a669903b7e`
-- [ ] The confirm form says which link was opened. `check: blob apps/web/src/components/auth/recovery-forms.tsx b2e5c8590ee8c1216cef5847968fb6d82a51b0b3`
-- [ ] The account form sends an invitation or a suspension note. `check: blob apps/web/src/components/crm/admin-forms.tsx 6540e01d512714819916ce4847f76e66ebb94a76`
-- [ ] Browser tests prove the member page. `check: blob apps/web/e2e/admin.spec.ts a766924a6a9e8c5063e1ce79768a81e95d3f353f`
-- [ ] Browser tests prove the invitation link. `check: blob apps/web/e2e/auth.spec.ts 1a9af5657e06b13d1aeb0ed62d7393a5bb1d43d6`
-- [ ] The local stack uses the invitation e-mail and the outside door. `check: blob supabase/config.toml 61bb39c043147f3a682d509611d919d4863d0c9e`
-- [ ] The function acts only after the database decision. `check: blob supabase/functions/user-security/index.ts 45d94ee4289256f9046af29273e1f91446450883`
-- [ ] The API contract names the three-argument form. `check: blob reports/master/MASTER_API_CONTRACT.md b9e2c1a62bd61184817821fc3a21d3d03f0ddfac`
-- [ ] The gap register records what this change closes and leaves open. `check: blob reports/master/MASTER_GAP_REGISTER.md a877cafc89fcf9d2ddb8a698fb6728d5a59e60d0`
-- [ ] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md ce08ef27a74afdf13e27f4d7dea790edeb606b10`
-- [ ] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md c0183f27ce5dec7787e5f8713c36e2424d18ead1`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The root package manifest is unchanged. `check: same package.json @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **231 files / 5374 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] An invitation or suspension is allowed only by the database decision and is recorded. `check: blob supabase/migrations/20261224100000_invite_a_member_to_sign_in.sql 64292f7ee25cf52f0b09ce43028a58a864f3be9a`
+- [x] A job that failed or went silent is reported. `check: blob supabase/migrations/20261224110000_a_stopped_job_is_reported.sql ce9cde887dca5ca2e6a83e20431ee30a1dd0d472`
+- [x] The departure checklist names an unconfirmed service or a hotel without its confirmation number. `check: blob supabase/migrations/20261224120000_the_departure_checklist_asks_about_the_supplier.sql d01ada72817af800a1e06282291c013b88a64c80`
+- [x] Test 230 proves the invitation and its refusals. `check: blob supabase/tests/230_invite_a_member_to_sign_in_test.sql 7154a2355614cde5fe04a0cd495e2de321856756`
+- [x] Test 231 proves the stopped-job alarm. `check: blob supabase/tests/231_a_stopped_job_is_reported_test.sql 84567d22b2a9f1a5d63335db27bd537ec76b3fe5`
+- [x] The outside door answers only yes or no and gives no detail. `check: blob supabase/functions/job-health/index.ts fbff611d79a5c4d3d0d8d7a3dad3c9d704584d0d`
+- [x] The invitation e-mail opens the confirm page. `check: blob supabase/templates/invite.html acdc59ff2fc2b5abc6823abbf31525bdbbc75f3f`
+- [x] Test 223 proves the Supplier line. `check: blob supabase/tests/223_staff_agenda_checklist_board_conversion_and_segments_test.sql bd98345a82eff1d621403001f6a9e706550b56f4`
+- [x] The database smoke expects 696 catalog values. `check: blob scripts/verify_database.sql c4cc2d51a895a811901cfafbcf09814a84fdcfc0`
+- [x] Canon 27 lists the invitation event. `check: blob _ORVION_CANONICAL/27_event_catalog.md 015dd7010925a0402dc46f897acaecbe79194e8d`
+- [x] Canon 28 names the key behind the invitation. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md 3dc7f7351646fe80c6f0de26d673b6da1b073600`
+- [x] Every new screen text exists in English. `check: blob apps/web/messages/en.json 65ae70ed4df29eb15f9ddea8afb3a8ce9f0a6229`
+- [x] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 33798160aa32e7616997e0cac0c6749eeb39c9f9`
+- [x] The form parser accepts only the known account actions. `check: blob apps/web/src/lib/crm-forms.ts d4be59e50a8a843bc2d912803e0d25bf62db083c`
+- [x] Unit tests prove the account-control form parser. `check: blob apps/web/src/lib/crm-forms.test.ts 6c4edf6ffa81af9a40c935f5ef64d66aab9be259`
+- [x] The member page offers the invitation only where it can be used. `check: blob apps/web/src/lib/crm.ts 1682751aeb87d8461fb67b753db63ebe09006101`
+- [x] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 1a84e51d876062961b29ac1f987bf55b481f4211`
+- [x] Only known kinds of e-mail link are opened. `check: blob apps/web/src/lib/mfa.ts eb84183c17e013ce73db37d3a2995bb400da2a9e`
+- [x] Unit tests prove the link kinds. `check: blob apps/web/src/lib/mfa.test.ts 03936f53606a5cc5b3e4a7054158e9c0f73f3a56`
+- [x] The server action passes only parsed values. `check: blob apps/web/src/app/actions/admin.ts a28aaa3055998ca64994596a67ea04b850e5d31c`
+- [x] An unknown link kind is refused by the server action. `check: blob apps/web/src/app/actions/auth.ts 83112669faaa1e30c97caafe17e34d2a0bcd916c`
+- [x] The member page shows the invitation or the resets, never both. `check: blob apps/web/src/app/[locale]/app/admin/users/[id]/page.tsx 7ca9b5f2bbac7698bbaa80189362ce79f03abf83`
+- [x] The confirm page opens an invitation. `check: blob apps/web/src/app/[locale]/auth/confirm/page.tsx d73ec46efeeb49c20f64a13bdf3140a669903b7e`
+- [x] The confirm form says which link was opened. `check: blob apps/web/src/components/auth/recovery-forms.tsx b2e5c8590ee8c1216cef5847968fb6d82a51b0b3`
+- [x] The account form sends an invitation or a suspension note. `check: blob apps/web/src/components/crm/admin-forms.tsx 6540e01d512714819916ce4847f76e66ebb94a76`
+- [x] Browser tests prove the member page. `check: blob apps/web/e2e/admin.spec.ts a766924a6a9e8c5063e1ce79768a81e95d3f353f`
+- [x] Browser tests prove the invitation link. `check: blob apps/web/e2e/auth.spec.ts 1a9af5657e06b13d1aeb0ed62d7393a5bb1d43d6`
+- [x] The local stack uses the invitation e-mail and the outside door. `check: blob supabase/config.toml 61bb39c043147f3a682d509611d919d4863d0c9e`
+- [x] The function acts only after the database decision. `check: blob supabase/functions/user-security/index.ts 45d94ee4289256f9046af29273e1f91446450883`
+- [x] The API contract names the three-argument form. `check: blob reports/master/MASTER_API_CONTRACT.md b9e2c1a62bd61184817821fc3a21d3d03f0ddfac`
+- [x] The gap register records what this change closes and leaves open. `check: blob reports/master/MASTER_GAP_REGISTER.md a877cafc89fcf9d2ddb8a698fb6728d5a59e60d0`
+- [x] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md ce08ef27a74afdf13e27f4d7dea790edeb606b10`
+- [x] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md c0183f27ce5dec7787e5f8713c36e2424d18ead1`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The root package manifest is unchanged. `check: same package.json @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @ac454eb330d4e70236d199abbbcefc9b15930b14`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **231 files / 5374 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -2425,12 +2425,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 4066AAE3368FA5CFF12E1E704AA95EB5DB221EB66AEBEBFD62024CAD16A086BD, allocated blob 1a6b34ca9a5c8de1043ae1478634b18420e280e8, the 34 literal outputs (three migrations: an administrator invites a member to a first sign-in; a stopped scheduled job is reported; the departure checklist asks about the supplier; three new pgTAP tests 223, 230 and 231 and the updated tests; the account-security and job-health server functions; the web app forms, server actions, messages and browser tests; the regenerated database types and generated API contract; the canon texts and master registers; and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 9 unchanged files and the declared scope verified; the three migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guard suites (four guard self-tests and the readiness self-test), the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. The four reworded messages (passwordChanged, linkExpired, expired, noEmail) were read against the baseline in English and Arabic and now also fit a first sign-in. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db10 (database id 7723406404817330209) from a clean clone at a71872401288dbb9874f6b93418d3f819d17e51c, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 307 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt dd6ac076bf6adbde0f1067685e170470b76b74e0c75a7b38cb47a8a6a2e225e0, finishHead a71872401288dbb9874f6b93418d3f819d17e51c, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt dd6ac076bf6adbde0f1067685e170470b76b74e0c75a7b38cb47a8a6a2e225e0 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the Review is a self-review, never independent.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the Review is a self-review, never independent.
 
 ## Notes
 
