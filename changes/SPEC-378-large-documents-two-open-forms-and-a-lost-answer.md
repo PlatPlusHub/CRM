@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -6319,83 +6319,83 @@ Post-Implementation Proof Obligation: All of the following must hold:
 71. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 69. Set `Last Completed: **SPEC-378: Large documents, two open forms and a lost answer.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] A document version becomes current only when its file is in storage. `check: blob supabase/migrations/20261226100000_a_document_version_needs_its_file.sql e94e00ab615562f4d3d23e11b16703382c470bae`
-- [ ] The seven keyed writes are made once. `check: blob supabase/migrations/20261226110000_money_quotations_and_documents_are_written_once.sql 3881a91279aad00b6703591322e1dac761453454`
-- [ ] Test 257 proves the keyed writes and the waiting version. `check: blob supabase/tests/257_money_and_documents_are_written_once_test.sql 217b4cd773e7164d08565378b07214cafbf544e0`
-- [ ] Browser tests prove that a form keeps what was typed when the answer is lost. `check: blob apps/web/e2e/lost-answer.spec.ts 6566c8d240968b2510d7be1c2dd13d99607fcf73`
-- [ ] A lost answer is told apart from an error the server reports. `check: blob apps/web/src/hooks/use-action-state.ts 4866d7db5a717cfbc2c9957c5394a33416fead8c`
-- [ ] Unit tests prove the form state. `check: blob apps/web/src/hooks/use-action-state.test.ts 8ff6ddfc9c75868d54337cc4b872445cd242e9b3`
-- [ ] A file is known by its content and goes straight to storage. `check: blob apps/web/src/lib/send-file.ts 641118e2d50da0164b60c5288de53469eac3ce9c`
-- [ ] Unit tests prove the sending of a file. `check: blob apps/web/src/lib/send-file.test.ts b0354177654057bd114d8991ede830fb9193eb99`
-- [ ] Test 46 agrees with the waiting version. `check: blob supabase/tests/46_document_write_integrity_test.sql 9f6ce1777c8ca23df20f6ee37b4a123499f800b4`
-- [ ] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql a08abd991af07a7999f920c0791382281b2c611c`
-- [ ] Test 81 lets the files of its documents arrive. `check: blob supabase/tests/81_task_supplier_financial_test.sql 25d8ab4f56ad1b4c491075d13e85dfdbecb4d13e`
-- [ ] Test 122 proves that both document doors agree. `check: blob supabase/tests/122_document_door_parity_test.sql 279910191ecd708bc98009d0a4c2f10158276494`
-- [ ] Test 135 proves the clock and the stored object. `check: blob supabase/tests/135_document_version_clock_and_object_test.sql 7fb280e63bd320e4be4e35157c437843d5aa5040`
-- [ ] Test 197 reaches each refusal. `check: blob supabase/tests/197_each_prepared_state_refusal_is_reached_test.sql a0c08fb07ec103e36209e1b943eb4fb01b01cd77`
-- [ ] The storage HTTP check follows the three steps of an upload. `check: blob scripts/verify_storage_end_to_end.ps1 0e982dd0005fabe4e90dd5921e5b1b165011b926`
-- [ ] The API HTTP check says what it proves about a document. `check: blob scripts/verify_api_end_to_end.ps1 503fd55e31bb70d35e0818b37389653c92f36dde`
-- [ ] The journey HTTP check confirms its documents. `check: blob scripts/verify_journey_branches.ps1 094ab4ef1481f79efe786f9f2a55388e066d6c37`
-- [ ] The lifecycle HTTP check covers a waiting passport. `check: blob scripts/verify_lifecycle_branches.ps1 236663be91536f4b0a9b3460270c36b00de829c9`
-- [ ] Canon 26 describes the waiting version. `check: blob _ORVION_CANONICAL/26_state_machines.md 33733d25b6e3aabe37e25a90303c68cd2753f528`
-- [ ] Canon 27 says when the document events are written. `check: blob _ORVION_CANONICAL/27_event_catalog.md b9e62bbc6b84e151681992871b7730569cacc9e5`
-- [ ] Canon 31 names the new column. `check: blob _ORVION_CANONICAL/31_schema_draft.md c6be2ef0f3fc5f6f4548a7f90c1a4e3a99ade26c`
-- [ ] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts a660c2c4cbee3c32b44944ccfbea599892d61ade`
-- [ ] Long texts and passport numbers stay out of request addresses. `check: blob apps/web/src/lib/crm.ts ca613ef8b24042fb078c4c7dd0911753b4cdf157`
-- [ ] A keyed form without its key is refused. `check: blob apps/web/src/lib/crm-forms.ts 3901721d5f84644f3c9e44b8b69b3da5e696b099`
-- [ ] Unit tests prove the form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts 5ac81823dc1c46893db4727cfeb230598c241b27`
-- [ ] A local time that does not exist is refused. `check: blob apps/web/src/lib/crm-params.ts 856b456e830d14406991bc46fb008dd58c9b58f2`
-- [ ] Unit tests prove the time parser. `check: blob apps/web/src/lib/crm-params.test.ts 56fd1edce277de61192b340fadf4681589114c6f`
-- [ ] The record actions send the request key. `check: blob apps/web/src/app/actions/crm.ts 0c443ee3e63e90c70190f2485ebb115c3f4928ad`
-- [ ] The finance actions send the request key. `check: blob apps/web/src/app/actions/finance.ts 81cd2265c8c0b2e3ba8a7c23bd62d8f148758957`
-- [ ] The service desk actions compare every typed detail. `check: blob apps/web/src/app/actions/desk.ts 6cbda52f4f22266760bf3954d6ab43127cd063a9`
-- [ ] The administration actions compare every typed detail. `check: blob apps/web/src/app/actions/admin.ts d6217f4bc700c5b11f1639ce2c1be1adc05cf6ac`
-- [ ] The record forms send the file to storage and keep what was typed. `check: blob apps/web/src/components/crm/write-forms.tsx c912a6b918babbbeadb1c3c7c7f8d5d60c0a6749`
-- [ ] The finance forms carry one request key each. `check: blob apps/web/src/components/crm/finance-forms.tsx 843ee7d3b131708f9390db162e920456e9ede610`
-- [ ] The booking money forms keep what was typed. `check: blob apps/web/src/components/crm/booking-money-forms.tsx 6d8ffe2dc3a6f90ab9e3a1f285c6760bab77f829`
-- [ ] The service desk forms keep what was typed. `check: blob apps/web/src/components/crm/desk-forms.tsx 0f63135b1d33dd179f2340f6edfd710fb86c1ed8`
-- [ ] The administration forms keep what was typed. `check: blob apps/web/src/components/crm/admin-forms.tsx 429a5b0acf45da27fb8e5c7e50f9c45ede1b4523`
-- [ ] The feature switch forms keep what was typed. `check: blob apps/web/src/components/crm/feature-forms.tsx cc598a0ea22abfeb383a4f40321cba565de32e19`
-- [ ] The list forms keep what was typed. `check: blob apps/web/src/components/crm/list-forms.tsx 8ed914ec725bbddc71341a111a11e14b7990c7cf`
-- [ ] The segment forms keep what was typed. `check: blob apps/web/src/components/crm/segment-forms.tsx 68eb51e8c5a3d0bfb5424b06bfd09f46c2d689ab`
-- [ ] The settings forms keep what was typed. `check: blob apps/web/src/components/crm/settings-forms.tsx 1be05f045e432926946d105582e6dd5c4f08b264`
-- [ ] The document list leaves out a document whose first file has not arrived, except for its uploader. `check: blob apps/web/src/app/[locale]/app/documents/page.tsx 651fdd4caed105715c3b0a1aa0159d3a79a511fa`
-- [ ] The document page tells a waiting version. `check: blob apps/web/src/app/[locale]/app/documents/[id]/page.tsx 9740870ba0f24a2f9ec457c49a6b001ab649cd4c`
-- [ ] The new document page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/documents/new/page.tsx 404286cee2a99face828f8ad82317cb0f862f1d3`
-- [ ] The invoice page gives its payment form a request key. `check: blob apps/web/src/app/[locale]/app/invoices/[id]/page.tsx 66e810d6d35326f9d4600104a3c2c042b6b2d4d6`
-- [ ] The new invoice page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/invoices/new/page.tsx d603af12da919652b457ead91339a729e63a1539`
-- [ ] The new quotation page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/quotations/new/page.tsx db0354cc3357354bc515eb36a04bfaea40314ab8`
-- [ ] The new refund page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/refunds/new/page.tsx a18a0da4f25ea52fa449600919f15ce20136853b`
-- [ ] The new supplier payment page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/supplier-payments/new/page.tsx 94f78f596568af5825a7b8f7188653e0da367140`
-- [ ] The browser may send only to the document upload path of storage. `check: blob apps/web/next.config.ts d9d6c5d22711e26189398980935ad15e6de620e4`
-- [ ] Every new screen text exists in English. `check: blob apps/web/messages/en.json 5627d49ada31d60ca0fec940716fbe9f514212e3`
-- [ ] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json c9806655da1b180ac6dc68cc8ca8e3d08b0095d2`
-- [ ] The shared browser helper is bound. `check: blob apps/web/e2e/support.ts d904d90cb76bcf205c2e11c1717dc4b66091692c`
-- [ ] The staff browser helper is bound. `check: blob apps/web/e2e/staff.ts ddefa27f7b5191a3c0d4745f45597694ba30e35c`
-- [ ] Browser tests prove that a money form is saved once. `check: blob apps/web/e2e/finance.spec.ts 0986ff34bc8c44b1ee8a5f6989c7895c39d32e4b`
-- [ ] A document whose file never arrived is not on the calendar. `check: blob apps/web/e2e/calendar.spec.ts 217808ad8e2c72e6b02b94db19b64d292ce78dd3`
-- [ ] Browser tests prove cut uploads. `check: blob apps/web/e2e/documents.spec.ts 8a111573eecf870234e3a29d4b4d493b38fed068`
-- [ ] Browser tests prove the repeated quotation form. `check: blob apps/web/e2e/quotations.spec.ts 9b9d867996ece4b385cd0752c35bb9369c92cfa4`
-- [ ] Browser tests prove the repeated booking forms. `check: blob apps/web/e2e/bookings.spec.ts 609314331c45ac119fc2ec0aeb918a17c13258f4`
-- [ ] Browser tests prove the repeated service desk forms. `check: blob apps/web/e2e/service-desk.spec.ts 7348445094ee61e0fb48a4fd961f1785283bec1a`
-- [ ] Browser tests prove the repeated marketing forms. `check: blob apps/web/e2e/marketing.spec.ts 826bd45c2aaf7aa9f2d1df37aff0abf9b66a0c18`
-- [ ] Browser tests prove the repeated company forms. `check: blob apps/web/e2e/company.spec.ts 91096afc48a1ed3f4a07a4204e622c3f4c8c9ccb`
-- [ ] Browser tests prove the steward pages. `check: blob apps/web/e2e/stewards.spec.ts 0229bfff32fe55e2d9fa2501893330ba10087948`
-- [ ] The API contract names the request key and the confirm function. `check: blob reports/master/MASTER_API_CONTRACT.md e2bbf57efb553347a8acf12b91b38cf78d5ad46a`
-- [ ] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md 6674f34aa22a1d6dac5d96871dba8c050bbbdad0`
-- [ ] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md bd62e3d8a990f0e97d97de4944c6100de6124bac`
-- [ ] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md a786261da668002e627c4b402a3a336e2a810613`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The root package manifest is unchanged. `check: same package.json @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **232 files / 5494 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] A document version becomes current only when its file is in storage. `check: blob supabase/migrations/20261226100000_a_document_version_needs_its_file.sql e94e00ab615562f4d3d23e11b16703382c470bae`
+- [x] The seven keyed writes are made once. `check: blob supabase/migrations/20261226110000_money_quotations_and_documents_are_written_once.sql 3881a91279aad00b6703591322e1dac761453454`
+- [x] Test 257 proves the keyed writes and the waiting version. `check: blob supabase/tests/257_money_and_documents_are_written_once_test.sql 217b4cd773e7164d08565378b07214cafbf544e0`
+- [x] Browser tests prove that a form keeps what was typed when the answer is lost. `check: blob apps/web/e2e/lost-answer.spec.ts 6566c8d240968b2510d7be1c2dd13d99607fcf73`
+- [x] A lost answer is told apart from an error the server reports. `check: blob apps/web/src/hooks/use-action-state.ts 4866d7db5a717cfbc2c9957c5394a33416fead8c`
+- [x] Unit tests prove the form state. `check: blob apps/web/src/hooks/use-action-state.test.ts 8ff6ddfc9c75868d54337cc4b872445cd242e9b3`
+- [x] A file is known by its content and goes straight to storage. `check: blob apps/web/src/lib/send-file.ts 641118e2d50da0164b60c5288de53469eac3ce9c`
+- [x] Unit tests prove the sending of a file. `check: blob apps/web/src/lib/send-file.test.ts b0354177654057bd114d8991ede830fb9193eb99`
+- [x] Test 46 agrees with the waiting version. `check: blob supabase/tests/46_document_write_integrity_test.sql 9f6ce1777c8ca23df20f6ee37b4a123499f800b4`
+- [x] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql a08abd991af07a7999f920c0791382281b2c611c`
+- [x] Test 81 lets the files of its documents arrive. `check: blob supabase/tests/81_task_supplier_financial_test.sql 25d8ab4f56ad1b4c491075d13e85dfdbecb4d13e`
+- [x] Test 122 proves that both document doors agree. `check: blob supabase/tests/122_document_door_parity_test.sql 279910191ecd708bc98009d0a4c2f10158276494`
+- [x] Test 135 proves the clock and the stored object. `check: blob supabase/tests/135_document_version_clock_and_object_test.sql 7fb280e63bd320e4be4e35157c437843d5aa5040`
+- [x] Test 197 reaches each refusal. `check: blob supabase/tests/197_each_prepared_state_refusal_is_reached_test.sql a0c08fb07ec103e36209e1b943eb4fb01b01cd77`
+- [x] The storage HTTP check follows the three steps of an upload. `check: blob scripts/verify_storage_end_to_end.ps1 0e982dd0005fabe4e90dd5921e5b1b165011b926`
+- [x] The API HTTP check says what it proves about a document. `check: blob scripts/verify_api_end_to_end.ps1 503fd55e31bb70d35e0818b37389653c92f36dde`
+- [x] The journey HTTP check confirms its documents. `check: blob scripts/verify_journey_branches.ps1 094ab4ef1481f79efe786f9f2a55388e066d6c37`
+- [x] The lifecycle HTTP check covers a waiting passport. `check: blob scripts/verify_lifecycle_branches.ps1 236663be91536f4b0a9b3460270c36b00de829c9`
+- [x] Canon 26 describes the waiting version. `check: blob _ORVION_CANONICAL/26_state_machines.md 33733d25b6e3aabe37e25a90303c68cd2753f528`
+- [x] Canon 27 says when the document events are written. `check: blob _ORVION_CANONICAL/27_event_catalog.md b9e62bbc6b84e151681992871b7730569cacc9e5`
+- [x] Canon 31 names the new column. `check: blob _ORVION_CANONICAL/31_schema_draft.md c6be2ef0f3fc5f6f4548a7f90c1a4e3a99ade26c`
+- [x] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts a660c2c4cbee3c32b44944ccfbea599892d61ade`
+- [x] Long texts and passport numbers stay out of request addresses. `check: blob apps/web/src/lib/crm.ts ca613ef8b24042fb078c4c7dd0911753b4cdf157`
+- [x] A keyed form without its key is refused. `check: blob apps/web/src/lib/crm-forms.ts 3901721d5f84644f3c9e44b8b69b3da5e696b099`
+- [x] Unit tests prove the form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts 5ac81823dc1c46893db4727cfeb230598c241b27`
+- [x] A local time that does not exist is refused. `check: blob apps/web/src/lib/crm-params.ts 856b456e830d14406991bc46fb008dd58c9b58f2`
+- [x] Unit tests prove the time parser. `check: blob apps/web/src/lib/crm-params.test.ts 56fd1edce277de61192b340fadf4681589114c6f`
+- [x] The record actions send the request key. `check: blob apps/web/src/app/actions/crm.ts 0c443ee3e63e90c70190f2485ebb115c3f4928ad`
+- [x] The finance actions send the request key. `check: blob apps/web/src/app/actions/finance.ts 81cd2265c8c0b2e3ba8a7c23bd62d8f148758957`
+- [x] The service desk actions compare every typed detail. `check: blob apps/web/src/app/actions/desk.ts 6cbda52f4f22266760bf3954d6ab43127cd063a9`
+- [x] The administration actions compare every typed detail. `check: blob apps/web/src/app/actions/admin.ts d6217f4bc700c5b11f1639ce2c1be1adc05cf6ac`
+- [x] The record forms send the file to storage and keep what was typed. `check: blob apps/web/src/components/crm/write-forms.tsx c912a6b918babbbeadb1c3c7c7f8d5d60c0a6749`
+- [x] The finance forms carry one request key each. `check: blob apps/web/src/components/crm/finance-forms.tsx 843ee7d3b131708f9390db162e920456e9ede610`
+- [x] The booking money forms keep what was typed. `check: blob apps/web/src/components/crm/booking-money-forms.tsx 6d8ffe2dc3a6f90ab9e3a1f285c6760bab77f829`
+- [x] The service desk forms keep what was typed. `check: blob apps/web/src/components/crm/desk-forms.tsx 0f63135b1d33dd179f2340f6edfd710fb86c1ed8`
+- [x] The administration forms keep what was typed. `check: blob apps/web/src/components/crm/admin-forms.tsx 429a5b0acf45da27fb8e5c7e50f9c45ede1b4523`
+- [x] The feature switch forms keep what was typed. `check: blob apps/web/src/components/crm/feature-forms.tsx cc598a0ea22abfeb383a4f40321cba565de32e19`
+- [x] The list forms keep what was typed. `check: blob apps/web/src/components/crm/list-forms.tsx 8ed914ec725bbddc71341a111a11e14b7990c7cf`
+- [x] The segment forms keep what was typed. `check: blob apps/web/src/components/crm/segment-forms.tsx 68eb51e8c5a3d0bfb5424b06bfd09f46c2d689ab`
+- [x] The settings forms keep what was typed. `check: blob apps/web/src/components/crm/settings-forms.tsx 1be05f045e432926946d105582e6dd5c4f08b264`
+- [x] The document list leaves out a document whose first file has not arrived, except for its uploader. `check: blob apps/web/src/app/[locale]/app/documents/page.tsx 651fdd4caed105715c3b0a1aa0159d3a79a511fa`
+- [x] The document page tells a waiting version. `check: blob apps/web/src/app/[locale]/app/documents/[id]/page.tsx 9740870ba0f24a2f9ec457c49a6b001ab649cd4c`
+- [x] The new document page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/documents/new/page.tsx 404286cee2a99face828f8ad82317cb0f862f1d3`
+- [x] The invoice page gives its payment form a request key. `check: blob apps/web/src/app/[locale]/app/invoices/[id]/page.tsx 66e810d6d35326f9d4600104a3c2c042b6b2d4d6`
+- [x] The new invoice page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/invoices/new/page.tsx d603af12da919652b457ead91339a729e63a1539`
+- [x] The new quotation page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/quotations/new/page.tsx db0354cc3357354bc515eb36a04bfaea40314ab8`
+- [x] The new refund page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/refunds/new/page.tsx a18a0da4f25ea52fa449600919f15ce20136853b`
+- [x] The new supplier payment page gives its form a request key. `check: blob apps/web/src/app/[locale]/app/supplier-payments/new/page.tsx 94f78f596568af5825a7b8f7188653e0da367140`
+- [x] The browser may send only to the document upload path of storage. `check: blob apps/web/next.config.ts d9d6c5d22711e26189398980935ad15e6de620e4`
+- [x] Every new screen text exists in English. `check: blob apps/web/messages/en.json 5627d49ada31d60ca0fec940716fbe9f514212e3`
+- [x] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json c9806655da1b180ac6dc68cc8ca8e3d08b0095d2`
+- [x] The shared browser helper is bound. `check: blob apps/web/e2e/support.ts d904d90cb76bcf205c2e11c1717dc4b66091692c`
+- [x] The staff browser helper is bound. `check: blob apps/web/e2e/staff.ts ddefa27f7b5191a3c0d4745f45597694ba30e35c`
+- [x] Browser tests prove that a money form is saved once. `check: blob apps/web/e2e/finance.spec.ts 0986ff34bc8c44b1ee8a5f6989c7895c39d32e4b`
+- [x] A document whose file never arrived is not on the calendar. `check: blob apps/web/e2e/calendar.spec.ts 217808ad8e2c72e6b02b94db19b64d292ce78dd3`
+- [x] Browser tests prove cut uploads. `check: blob apps/web/e2e/documents.spec.ts 8a111573eecf870234e3a29d4b4d493b38fed068`
+- [x] Browser tests prove the repeated quotation form. `check: blob apps/web/e2e/quotations.spec.ts 9b9d867996ece4b385cd0752c35bb9369c92cfa4`
+- [x] Browser tests prove the repeated booking forms. `check: blob apps/web/e2e/bookings.spec.ts 609314331c45ac119fc2ec0aeb918a17c13258f4`
+- [x] Browser tests prove the repeated service desk forms. `check: blob apps/web/e2e/service-desk.spec.ts 7348445094ee61e0fb48a4fd961f1785283bec1a`
+- [x] Browser tests prove the repeated marketing forms. `check: blob apps/web/e2e/marketing.spec.ts 826bd45c2aaf7aa9f2d1df37aff0abf9b66a0c18`
+- [x] Browser tests prove the repeated company forms. `check: blob apps/web/e2e/company.spec.ts 91096afc48a1ed3f4a07a4204e622c3f4c8c9ccb`
+- [x] Browser tests prove the steward pages. `check: blob apps/web/e2e/stewards.spec.ts 0229bfff32fe55e2d9fa2501893330ba10087948`
+- [x] The API contract names the request key and the confirm function. `check: blob reports/master/MASTER_API_CONTRACT.md e2bbf57efb553347a8acf12b91b38cf78d5ad46a`
+- [x] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md 6674f34aa22a1d6dac5d96871dba8c050bbbdad0`
+- [x] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md bd62e3d8a990f0e97d97de4944c6100de6124bac`
+- [x] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md a786261da668002e627c4b402a3a336e2a810613`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The root package manifest is unchanged. `check: same package.json @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @1b36b80c42be10cedcd10fba736fb33c908bcd48`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **232 files / 5494 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -6492,12 +6492,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft B176335DF8E6DC54B056F72E78C9A21235A5CE6B576C82D516A8BDEB6E2B0AB7, allocated blob 0a89f07401482c79b675522ca6c9a420f19cd782, the 67 literal outputs (two migrations: a document version waits until its file is in storage; an invoice, payment, supplier payment, refund, quotation, document and document version are written once for one request key; the new pgTAP test 257 and the updated tests 46, 53, 81, 122, 135 and 197; four HTTP check scripts; the web app forms, server actions, pages, messages, response headers, unit tests and browser tests; the regenerated database types and generated API contract; the canon texts and master registers; and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 9 unchanged files and the declared scope verified; the two migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guard suites (four guard self-tests and the readiness self-test), the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db75 (database id 7724365725290827808) from a clean clone at 543dd4eba20df8b9f02f4cc555ae72820e8c8e45, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 309 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt d358245994d60a0c55c5cf044d35e39017e30b59ee1c2bc14ccc63610cc6e23d, finishHead 543dd4eba20df8b9f02f4cc555ae72820e8c8e45, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt d358245994d60a0c55c5cf044d35e39017e30b59ee1c2bc14ccc63610cc6e23d and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
 
 ## Notes
 
