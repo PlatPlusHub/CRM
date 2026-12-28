@@ -1,7 +1,6 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState } from "react";
 import { archiveSegment, saveSegment } from "@/app/actions/settings";
 import { codeLabel } from "@/components/crm/display";
 import { AmountField } from "@/components/crm/finance-forms";
@@ -10,6 +9,7 @@ import { CountrySelect, TICK, TICK_ROW, WriteAlert } from "@/components/crm/writ
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { Country } from "@/lib/countries";
 
@@ -43,7 +43,7 @@ export function SegmentForm({ options, segment }: { options: SegmentOptions; seg
   const hydrated = useHydrated();
   const v = state?.values;
   const number = (value: number | null | undefined) => (value === null || value === undefined ? undefined : String(value));
-  const list = (sent: string | undefined, saved: (string | number)[] = []) => (sent === undefined ? saved.map(String) : sent.split(","));
+  const list = (sent: string | undefined, saved: (string | number)[] = []) => (v ? (sent ?? "").split(",") : saved.map(String));
   const label = segment ? t("edit") : t("new");
   return (
     <form action={action} aria-label={label}>

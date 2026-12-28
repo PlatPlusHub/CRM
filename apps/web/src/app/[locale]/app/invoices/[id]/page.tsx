@@ -50,7 +50,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
   const optional = (when: unknown, label: string, node: React.ReactNode) => (when ? [[label, node] as [string, React.ReactNode]] : []);
   const payable = options.mayPay && PAYABLE_INVOICE_STATUSES.includes(status);
   // After the dynamic reads, so each render (and each return after a payment) is a new start for the replay check.
-  const since = new Date().toISOString();
+  const idempotencyKey = crypto.randomUUID();
   return (
     <>
       <Letterhead kind="invoice" branchId={invoice.booking?.branch_id} />
@@ -137,7 +137,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
           </ul>
         )}
         {payable ? (
-          <PaymentForm key={since} invoiceId={invoice.id} since={since} currency={currency} methods={options.methods} />
+          <PaymentForm key={idempotencyKey} invoiceId={invoice.id} idempotencyKey={idempotencyKey} currency={currency} methods={options.methods} />
         ) : options.mayPay ? (
           <p className="text-sm text-muted-foreground" data-print="hide">
             {status === "draft" ? t("draftNote") : t("closedNote")}

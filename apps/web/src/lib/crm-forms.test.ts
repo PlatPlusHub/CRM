@@ -12,6 +12,7 @@ import {
   DOCUMENT_MAX_BYTES,
   parseInstalmentPlanForm,
   parseSettlementForm,
+  declaredFile,
   documentFile,
   echo,
   MESSAGE_MAX,
@@ -99,6 +100,8 @@ import {
 } from "./crm-forms";
 
 const KEY = "0b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
+/** The key a form carries, made by its page. */
+const SEND = "7e6d5c4b-3a29-4180-9f8e-7d6c5b4a3928";
 const BRANCH = "fe1c0000-0000-0000-0000-0000000000b1";
 const DEPARTMENT = "fe1c0000-0000-0000-0000-0000000000d1";
 
@@ -212,6 +215,10 @@ describe("parseInteractionForm", () => {
 describe("echo", () => {
   it("returns only the named fields, trimmed and bounded", () => {
     expect(echo(form({ title: " t ", idempotencyKey: KEY }), ["title", "missing"])).toEqual({ title: "t", missing: "" });
+  });
+  it("gives a refused message back whole: the longest one allowed is not cut", () => {
+    const body = "م".repeat(MESSAGE_MAX);
+    expect(echo(form({ body }), ["body"]).body).toBe(body);
   });
 });
 
@@ -715,18 +722,17 @@ describe("writeError for marketing", () => {
 });
 
 describe("parseQuotationForm", () => {
-  const NOW = Date.parse("2026-12-02T10:00:00Z");
-  const quotation = (over: Record<string, string> = {}) => form({ customerId: KEY, ...over });
+  const quotation = (over: Record<string, string> = {}) => form({ customerId: KEY, idempotencyKey: SEND, ...over });
   it("reads a customer alone, and a lead and a validity day ending 23:59 Cairo time", () => {
-    expect(parseQuotationForm(quotation(), NOW)).toEqual({ ok: true, value: { customerId: KEY, leadId: null, validUntil: null, since: null } });
-    expect(parseQuotationForm(quotation({ leadId: LEAD, validUntil: "2026-12-11", since: "2026-12-02T09:59:00.000Z" }), NOW)).toEqual({
+    expect(parseQuotationForm(quotation())).toEqual({ ok: true, value: { customerId: KEY, leadId: null, validUntil: null, key: SEND } });
+    expect(parseQuotationForm(quotation({ leadId: LEAD, validUntil: "2026-12-11" }))).toEqual({
       ok: true,
-      value: { customerId: KEY, leadId: LEAD, validUntil: "2026-12-11T21:59:00.000Z", since: "2026-12-02T09:59:00.000Z" },
+      value: { customerId: KEY, leadId: LEAD, validUntil: "2026-12-11T21:59:00.000Z", key: SEND },
     });
   });
-  it("refuses a missing or forged customer, a forged lead and an impossible day", () => {
-    for (const over of <Record<string, string>[]>[{ customerId: "" }, { customerId: "x" }, { leadId: "1; drop" }, { validUntil: "2026-02-30" }, { validUntil: "31/12/2026" }]) {
-      expect(parseQuotationForm(quotation(over), NOW)).toEqual({ ok: false });
+  it("refuses a missing or forged customer or key, a forged lead and an impossible day", () => {
+    for (const over of <Record<string, string>[]>[{ customerId: "" }, { customerId: "x" }, { idempotencyKey: "" }, { idempotencyKey: "x" }, { leadId: "1; drop" }, { validUntil: "2026-02-30" }, { validUntil: "31/12/2026" }]) {
+      expect(parseQuotationForm(quotation(over))).toEqual({ ok: false });
     }
   });
 });
@@ -925,23 +931,24 @@ describe("writeError for bookings", () => {
 });
 
 const upload = (over: Record<string, string> = {}) =>
-  form({ targetType: "passenger", targetId: KEY, documentType: "passport", title: " Passport scan ", expiresOn: "", ...over });
+  form({ targetType: "passenger", targetId: KEY, documentType: "passport", title: " Passport scan ", expiresOn: "", idempotencyKey: SEND, ...over });
 
 describe("parseDocumentForm", () => {
   it("reads an upload and keeps an expiry day as the end of that day in UTC", () => {
     expect(parseDocumentForm(upload())).toEqual({
       ok: true,
-      value: { targetType: "passenger", targetId: KEY, typeCode: "passport", title: "Passport scan", expiresAt: null, isConfidential: false, since: null },
+      value: { targetType: "passenger", targetId: KEY, typeCode: "passport", title: "Passport scan", expiresAt: null, isConfidential: false, key: SEND },
     });
     expect(parseDocumentForm(upload({ expiresOn: "2025-02-28", confidential: "on" }))).toMatchObject({ ok: true, value: { expiresAt: "2025-02-28T23:59:59Z", isConfidential: true } });
   });
-  it("refuses a pairing upload_document would refuse, an unknown target, no title and an impossible day", () => {
+  it("refuses a pairing upload_document would refuse, an unknown target, no title, no key and an impossible day", () => {
     for (const over of <Record<string, string>[]>[
       { targetType: "supplier" },
       { targetType: "booking", documentType: "ticket" },
       { targetType: "invoice", documentType: "invoice" },
       { targetId: "x" },
       { title: "  " },
+      { idempotencyKey: "" },
       { expiresOn: "2031-02-30" },
       { documentType: "Passport" },
     ]) {
@@ -957,8 +964,17 @@ describe("documentFile", () => {
     expect(documentFile(file("photo.jpg", "image/jpeg"))).toMatchObject({ fileTypeCode: "jpg" });
   });
   it("refuses text, an empty or oversize file, a mismatched type and a path in the name", () => {
-    expect(documentFile(null)).toBeNull();
-    expect(documentFile("a.pdf")).toBeNull();
+    // A post without the file's details, or with a size that is no plain number, names no file.
+    expect(documentFile(declaredFile(new FormData()))).toBeNull();
+    const declared = (size: string) => {
+      const form = new FormData();
+      form.set("fileName", "a.pdf");
+      form.set("fileType", "application/pdf");
+      form.set("fileSize", size);
+      return documentFile(declaredFile(form));
+    };
+    expect(declared("10")).toMatchObject({ fileName: "a.pdf", size: 10 });
+    for (const size of ["", "-1", "1e3", "10.5", "0", String(DOCUMENT_MAX_BYTES + 1)]) expect(declared(size)).toBeNull();
     expect(documentFile(file("a.pdf", "application/pdf", 0))).toBeNull();
     expect(documentFile(file("a.pdf", "application/pdf", DOCUMENT_MAX_BYTES + 1))).toBeNull();
     expect(documentFile(file("a.pdf", "image/png"))).toBeNull();
@@ -972,8 +988,9 @@ describe("documentFile", () => {
 
 describe("document record forms", () => {
   it("reads a new version, an archive and a hold, each reason required where the database requires it", () => {
-    expect(parseVersionForm(form({ documentId: KEY }))).toEqual({ ok: true, value: { documentId: KEY, since: null } });
-    expect(parseVersionForm(form({ documentId: "x" }))).toEqual({ ok: false });
+    expect(parseVersionForm(form({ documentId: KEY, idempotencyKey: SEND }))).toEqual({ ok: true, value: { documentId: KEY, key: SEND } });
+    expect(parseVersionForm(form({ documentId: "x", idempotencyKey: SEND }))).toEqual({ ok: false });
+    expect(parseVersionForm(form({ documentId: KEY }))).toEqual({ ok: false });
     expect(parseArchiveForm(form({ documentId: KEY, reason: " superseded " }))).toEqual({ ok: true, value: { documentId: KEY, reason: "superseded" } });
     expect(parseArchiveForm(form({ documentId: KEY, reason: "  " }))).toEqual({ ok: false });
     expect(parseHoldForm(form({ documentId: KEY, active: "true", reason: "audit" }))).toEqual({ ok: true, value: { documentId: KEY, active: true, reason: "audit" } });
@@ -1118,14 +1135,13 @@ describe("service desk forms", () => {
 
 describe("finance forms", () => {
   const NOW_F = Date.parse("2026-12-05T10:00:00Z");
-  const SINCE_F = "2026-12-05T09:55:00.000Z";
   const OTHER = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
   it("reads an invoice and refuses a zero, a bad amount or a due day before the invoice day", () => {
-    const invoice = { customerId: KEY, totalAmount: "1250.50", invoiceDate: "2026-12-05", dueDate: "2026-12-12", since: SINCE_F };
-    expect(parseInvoiceForm(form(invoice), NOW_F)).toEqual({ ok: true, value: { customerId: KEY, bookingId: null, totalAmount: 1250.5, invoiceDate: "2026-12-05", dueDate: "2026-12-12", since: SINCE_F } });
-    expect(parseInvoiceForm(form({ customerId: KEY, totalAmount: "10", bookingId: OTHER }), NOW_F)).toEqual({ ok: true, value: { customerId: KEY, bookingId: OTHER, totalAmount: 10, invoiceDate: null, dueDate: null, since: null } });
-    for (const over of <Record<string, string>[]>[{ totalAmount: "0" }, { totalAmount: "0.00" }, { totalAmount: "-5" }, { totalAmount: "1.234" }, { totalAmount: "" }, { dueDate: "2026-12-01" }, { invoiceDate: "2026-02-30" }, { customerId: "" }, { bookingId: "x" }]) {
-      expect(parseInvoiceForm(form({ ...invoice, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    const invoice = { customerId: KEY, totalAmount: "1250.50", invoiceDate: "2026-12-05", dueDate: "2026-12-12", idempotencyKey: SEND };
+    expect(parseInvoiceForm(form(invoice))).toEqual({ ok: true, value: { customerId: KEY, bookingId: null, totalAmount: 1250.5, invoiceDate: "2026-12-05", dueDate: "2026-12-12", key: SEND } });
+    expect(parseInvoiceForm(form({ customerId: KEY, totalAmount: "10", bookingId: OTHER, idempotencyKey: SEND }))).toEqual({ ok: true, value: { customerId: KEY, bookingId: OTHER, totalAmount: 10, invoiceDate: null, dueDate: null, key: SEND } });
+    for (const over of <Record<string, string>[]>[{ totalAmount: "0" }, { totalAmount: "0.00" }, { totalAmount: "-5" }, { totalAmount: "1.234" }, { totalAmount: "" }, { dueDate: "2026-12-01" }, { invoiceDate: "2026-02-30" }, { customerId: "" }, { bookingId: "x" }, { idempotencyKey: "" }]) {
+      expect(parseInvoiceForm(form({ ...invoice, ...over })), JSON.stringify(over)).toEqual({ ok: false });
     }
   });
   it("issues only a draft and voids only with a reason", () => {
@@ -1137,30 +1153,34 @@ describe("finance forms", () => {
     expect(parseInvoiceMoveForm(form({ invoiceId: KEY, from: "draft", to: "paid" }))).toEqual({ ok: false });
   });
   it("reads a payment, its time in Cairo and never in the future", () => {
-    const pay = { invoiceId: KEY, amount: "500", method: "bank_transfer", paidAt: "2026-12-05T11:30", reference: " TRX-77 ", since: SINCE_F };
-    expect(parsePaymentForm(form(pay), NOW_F)).toEqual({ ok: true, value: { invoiceId: KEY, amount: 500, methodCode: "bank_transfer", paidAt: "2026-12-05T09:30:00.000Z", reference: "TRX-77", since: SINCE_F } });
-    expect(parsePaymentForm(form({ invoiceId: KEY, amount: "1", method: "cash" }), NOW_F)).toMatchObject({ ok: true, value: { paidAt: null, reference: null } });
-    for (const over of <Record<string, string>[]>[{ amount: "0" }, { method: "" }, { method: "Cash!" }, { paidAt: "2026-12-06T12:00" }, { paidAt: "soon" }, { reference: "x".repeat(101) }]) {
+    const pay = { invoiceId: KEY, amount: "500", method: "bank_transfer", paidAt: "2026-12-05T11:30", reference: " TRX-77 ", idempotencyKey: SEND };
+    expect(parsePaymentForm(form(pay), NOW_F)).toEqual({ ok: true, value: { invoiceId: KEY, amount: 500, methodCode: "bank_transfer", paidAt: "2026-12-05T09:30:00.000Z", reference: "TRX-77", key: SEND } });
+    expect(parsePaymentForm(form({ invoiceId: KEY, amount: "1", method: "cash", idempotencyKey: SEND }), NOW_F)).toMatchObject({ ok: true, value: { paidAt: null, reference: null } });
+    for (const over of <Record<string, string>[]>[{ amount: "0" }, { method: "" }, { method: "Cash!" }, { paidAt: "2026-12-06T12:00" }, { paidAt: "soon" }, { reference: "x".repeat(101) }, { idempotencyKey: "" }]) {
       expect(parsePaymentForm(form({ ...pay, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
     }
   });
   it("reads a receipt, a refund, a refund move and a supplier payment", () => {
     expect(parseReceiptForm(form({ paymentId: KEY, invoiceId: OTHER }))).toEqual({ ok: true, value: { paymentId: KEY, invoiceId: OTHER } });
     expect(parseReceiptForm(form({ paymentId: "" }))).toEqual({ ok: false });
-    expect(parseRefundForm(form({ customerId: KEY, amount: "75", refundReason: "supplier_cancelled", originalPaymentId: OTHER, since: SINCE_F }), NOW_F)).toEqual({
+    const refund = { customerId: KEY, amount: "75", refundReason: "supplier_cancelled", originalPaymentId: OTHER, idempotencyKey: SEND };
+    expect(parseRefundForm(form(refund))).toEqual({
       ok: true,
-      value: { customerId: KEY, amount: 75, reasonCode: "supplier_cancelled", bookingId: null, originalPaymentId: OTHER, since: SINCE_F },
+      value: { customerId: KEY, amount: 75, reasonCode: "supplier_cancelled", bookingId: null, originalPaymentId: OTHER, key: SEND },
     });
-    expect(parseRefundForm(form({ customerId: KEY, amount: "75", refundReason: "" }), NOW_F)).toEqual({ ok: false });
+    expect(parseRefundForm(form({ ...refund, refundReason: "" }))).toEqual({ ok: false });
+    expect(parseRefundForm(form({ ...refund, idempotencyKey: "" }))).toEqual({ ok: false });
     expect(parseRefundMoveForm(form({ id: KEY, from: "requested", to: "approved" }))).toMatchObject({ ok: true });
     expect(parseRefundMoveForm(form({ id: KEY, from: "processing", to: "completed" }))).toMatchObject({ ok: true });
     expect(parseRefundMoveForm(form({ id: KEY, from: "completed", to: "cancelled" }))).toEqual({ ok: false });
     expect(parseRefundMoveForm(form({ id: KEY, from: "requested", to: "processing" }))).toEqual({ ok: false });
-    expect(parseSupplierPaymentForm(form({ supplierId: KEY, amount: "300.25", method: "cash", bookingId: OTHER }), NOW_F)).toEqual({
+    const paid = { supplierId: KEY, amount: "300.25", method: "cash", bookingId: OTHER, idempotencyKey: SEND };
+    expect(parseSupplierPaymentForm(form(paid), NOW_F)).toEqual({
       ok: true,
-      value: { supplierId: KEY, amount: 300.25, methodCode: "cash", bookingId: OTHER, paidAt: null, reference: null, since: null },
+      value: { supplierId: KEY, amount: 300.25, methodCode: "cash", bookingId: OTHER, paidAt: null, reference: null, key: SEND },
     });
-    expect(parseSupplierPaymentForm(form({ supplierId: KEY, amount: "0", method: "cash" }), NOW_F)).toEqual({ ok: false });
+    expect(parseSupplierPaymentForm(form({ ...paid, amount: "0" }), NOW_F)).toEqual({ ok: false });
+    expect(parseSupplierPaymentForm(form({ ...paid, idempotencyKey: "" }), NOW_F)).toEqual({ ok: false });
   });
   it("sorts the finance functions' refusals", () => {
     expect(writeError({ code: "P0001", message: "payment 900 exceeds invoice outstanding 500 (total 500, already allocated 0)" })).toBe("invalid");

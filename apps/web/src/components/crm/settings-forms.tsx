@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useActionState } from "react";
+import { type ReactNode } from "react";
 import { addPriceCap, endPriceCap, saveCompanyDetails, saveCompanySettings, saveMinimumMarkup, saveOwnPhone, saveReminders } from "@/app/actions/settings";
 import { AmountField } from "@/components/crm/finance-forms";
 import { CodeSelect, TICK, TICK_ROW, WriteAlert } from "@/components/crm/write-forms";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { PILGRIMAGE_SERVICES, type ReminderKind } from "@/lib/crm-forms";
 
@@ -101,6 +102,7 @@ export function RemindersForm({ choices }: { choices: { kind: ReminderKind; on: 
   const locale = useLocale();
   const [state, action, pending] = useActionState(saveReminders, undefined);
   const hydrated = useHydrated();
+  const sent = state?.error === "unsure" ? (state.values.kind ?? "").split(",") : null;
   return (
     <form action={action} aria-label={t("reminders")} className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
@@ -108,7 +110,7 @@ export function RemindersForm({ choices }: { choices: { kind: ReminderKind; on: 
       <div className="flex flex-col">
         {choices.map(({ kind, on }) => (
           <label key={kind} className={TICK_ROW}>
-            <input type="checkbox" name="kind" value={kind} defaultChecked={on} className={TICK} />
+            <input type="checkbox" name="kind" value={kind} defaultChecked={sent ? sent.includes(kind) : on} className={TICK} />
             {t(`reminder.${kind}`)}
           </label>
         ))}

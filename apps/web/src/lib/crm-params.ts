@@ -133,7 +133,8 @@ const LOCAL_DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 /**
  * A datetime-local value ("2026-12-01T09:30"), read as wall-clock time in `zone`, as an ISO instant; null when it is
- * not a real date and time in 2000 to 2100. The business keeps Cairo time whatever the browser's zone.
+ * not a real date and time in 2000 to 2100, the hour the clocks skip in spring included. The business keeps Cairo time
+ * whatever the browser's zone.
  */
 export function zonedLocalToIso(value: string, zone = BUSINESS_ZONE) {
   const match = LOCAL_DATETIME.exec(value);
@@ -141,7 +142,9 @@ export function zonedLocalToIso(value: string, zone = BUSINESS_ZONE) {
   const [year, month, day, hour, minute] = match.slice(1).map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (year < 2000 || year > 2100 || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || hour > 23 || minute > 59) return null;
-  return zonedInstant(zone, year, month, day, hour, minute).toISOString();
+  const at = zonedInstant(zone, year, month, day, hour, minute);
+  const shown = at.getTime() + offsetAt(zone, at) * 60_000;
+  return shown === Date.UTC(year, month - 1, day, hour, minute) ? at.toISOString() : null;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

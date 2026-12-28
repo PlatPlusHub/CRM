@@ -78,6 +78,20 @@ export async function capture(page: Page, send: () => Promise<void>) {
   return (request: APIRequestContext) => request.post(url, { headers: { ...keep, connection: "close" }, data: body ?? undefined, maxRedirects: 0 });
 }
 
+/** `press` sends a form; the server does its work, but the answer never reaches the page, as when a phone loses its signal. */
+export async function loseAnswer(page: Page, press: () => Promise<void>) {
+  let lost = 0;
+  await page.route("**/*", async (route, request) => {
+    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.continue();
+    await route.fetch({ maxRedirects: 0 });
+    lost += 1;
+    return route.abort("connectionreset");
+  });
+  await press();
+  await expect.poll(() => lost).toBe(1);
+  await page.unroute("**/*");
+}
+
 /** Opens the folded form of this name inside `scope` (a closed <details> hides its form from the accessibility tree). */
 export async function unfold(page: Page, name: string, scope = page.locator("body")) {
   const details = scope.locator("details").filter({ visible: true }).filter({ has: page.locator(`form[aria-label="${name}"]`) });

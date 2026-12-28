@@ -718,6 +718,8 @@ Severity: info
 
 Severity: info
 
+Recorded when the document's first file is confirmed in storage, not when its details are saved (SPEC-378).
+
 ## document_linked
 
 Severity: info
@@ -727,6 +729,8 @@ Created when `app.upload_document` links the document it has just created, and w
 ## document_version_created
 
 Severity: info
+
+Recorded when the version's file is confirmed in storage (SPEC-378).
 
 ## document_archived
 

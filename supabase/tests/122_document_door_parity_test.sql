@@ -84,9 +84,20 @@ select ok(app.has_permission('UPLOAD_DOCUMENT') and app.has_permission('CREATE_D
           and not app.has_permission('ARCHIVE_DOCUMENT') and not app.has_permission('MANAGE_TENANT_SETTINGS'),
   'PREMISE: emp holds UPLOAD_DOCUMENT and CREATE_DOCUMENT_VERSION and neither ARCHIVE_DOCUMENT nor MANAGE_TENANT_SETTINGS');
 
+-- The file of the document's waiting version arrives and is confirmed, as the web app does it (SPEC-378).
+create function pg_temp.arrive(p_document uuid) returns text language plpgsql as $arrive$
+declare v record;
+begin
+  select id, storage_path, file_size into strict v from public.document_versions
+  where document_id = p_document and awaiting_file order by version_number desc limit 1;
+  insert into storage.objects (bucket_id, name, metadata)
+  values ('documents', v.storage_path, jsonb_build_object('size', coalesce(v.file_size, 1), 'mimetype', 'application/pdf'));
+  return app.confirm_document_file(v.id);
+end $arrive$;
 select lives_ok($$select app.upload_document('contract','Emp contract','a.pdf','pdf','supplier','12200000-0000-0000-0000-0000000000e1',100,null,false);
-                  select app.upload_document('contract','Emp visa letter','c.pdf','pdf','supplier','12200000-0000-0000-0000-0000000000e1',100,null,false)$$,
-  'POSITIVE CONTROL: the RPC still creates a document and points it at its first version');
+                  select app.upload_document('contract','Emp visa letter','c.pdf','pdf','supplier','12200000-0000-0000-0000-0000000000e1',100,null,false);
+                  select pg_temp.arrive(id) from public.documents where title in ('Emp contract', 'Emp visa letter')$$,
+  'POSITIVE CONTROL: the RPC still creates a document, and its first file makes it point at its first version');
 
 select lives_ok($$insert into public.documents (tenant_id, document_type_code, title, lifecycle_status_code)
                   values ('12200000-0000-0000-0000-000000000001','other','Door doc','active');
@@ -140,8 +151,9 @@ select throws_ok($$update public.documents set current_version_id = null where t
   '23514', null,
   'DOC-5: nor pointed at nothing');
 
-select lives_ok($$select app.add_document_version((select id from public.documents where title = 'Emp contract'), 'a2.pdf','pdf',100)$$,
-  'POSITIVE CONTROL: app.add_document_version still moves the pointer to the version it has just made current');
+select lives_ok($$select app.add_document_version((select id from public.documents where title = 'Emp contract'), 'a2.pdf','pdf',100);
+                  select pg_temp.arrive(id) from public.documents where title = 'Emp contract'$$,
+  'POSITIVE CONTROL: a new version still moves the pointer, once its file has arrived');
 
 select throws_ok($$update public.documents
                       set current_version_id = (select dv.id from public.document_versions dv join public.documents d on d.id = dv.document_id

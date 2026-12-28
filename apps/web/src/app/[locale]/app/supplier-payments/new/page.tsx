@@ -40,14 +40,14 @@ async function NewSupplierPayment({ params }: { params: Promise<{ locale: string
   }
   const suppliers = await getSupplierChoices();
   // After the dynamic reads, so each visit is a new start for the replay check.
-  const since = new Date().toISOString();
+  const idempotencyKey = crypto.randomUUID();
   return (
     <>
       {header}
       {suppliers.length === 0 ? (
         <Empty icon={Truck}>{t("noSuppliers")}</Empty>
       ) : (
-        <SupplierPaymentForm key={since} since={since} suppliers={suppliers} methods={options.methods} currency={options.currency ?? ""} />
+        <SupplierPaymentForm key={idempotencyKey} idempotencyKey={idempotencyKey} suppliers={suppliers} methods={options.methods} currency={options.currency ?? ""} />
       )}
     </>
   );

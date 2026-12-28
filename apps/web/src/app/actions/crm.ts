@@ -7,12 +7,10 @@ import {
   findBookingItem,
   findCustomerDuplicates,
   findOwnBooking,
-  findOwnQuotation,
   findPassenger,
   findOwnRecentEvent,
   findQuotationItem,
   findRecentInternalLink,
-  findRecentVersion,
   getApprovalPrice,
   getApprovalStatus,
   getBookingItemFacts,
@@ -21,16 +19,16 @@ import {
   getBookingState,
   getCampaignState,
   getDocumentState,
-  getDocumentUploadPath,
+  getUpload,
   getLeadState,
   getManifestPassenger,
   getMergeTarget,
   getQuotationState,
   getTaskState,
   getTenantCurrency,
-  getVersionPath,
 } from "@/lib/crm";
 import {
+  declaredFile,
   documentFile,
   echo,
   parseArchiveForm,
@@ -84,6 +82,7 @@ import {
   type WriteError,
   writeError,
 } from "@/lib/crm-forms";
+import { isUuid } from "@/lib/crm-params";
 import { getSession } from "@/lib/dal";
 import { DETAIL_TABLES, isDetailKind, SERVICE_DETAILS } from "@/lib/service-details";
 import { settle, writer } from "@/lib/writes";
@@ -100,7 +99,7 @@ export type WriteState = { error: WriteError; values: Record<string, string>; du
 
 /** What a form that stays on its page shows after a save: "Saved.", or a refusal with what was typed. */
 export type SavedState = { saved: true; error?: undefined; values?: undefined } | (NonNullable<WriteState> & { saved?: undefined }) | undefined;
-export type ClaimState = { error: "none" | "failed" } | undefined;
+export type ClaimState = { error: "unsure" | "none" | "failed" } | undefined;
 /** What a bulk action came to: how many records went through, and which were refused, each with its own reason. */
 export type BulkResult = { error?: WriteError; done: number; refused: { id: string; error: WriteError }[] };
 
@@ -599,7 +598,7 @@ export async function recordConversion(_prev: WriteState, formData: FormData): P
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const same = { conversion_event_type_code: input.typeCode, lead_id: input.leadId };
+  const same = { conversion_event_type_code: input.typeCode, lead_id: input.leadId, conversion_value: input.value };
   if (input.since && (await findOwnRecentEvent("offline_conversion_created", input.since, same))) return leadPage(input.leadId, formData);
   const lead = await getLeadState(input.leadId);
   if (!lead) return { error: "denied", values };
@@ -625,8 +624,8 @@ const quotationPage = (quotationId: string, formData: FormData) => redirect({ hr
 
 /**
  * A new draft quotation for a customer, optionally from one of their leads (create_quotation, CREATE_QUOTATION). The
- * currency is the company's, read here as the caller; the number is the database's. Keyless, so a replay since the form
- * opened is found as the caller's own quotation for the same customer and lead, and opens it instead of adding another.
+ * currency is the company's, read here as the caller; the number is the database's. The form's key makes one quotation: a
+ * repeat opens the first one, also after lines were added to it, and other details under the same key are refused.
  */
 export async function createQuotation(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const values = echo(formData, QUOTATION_FIELDS);
@@ -635,8 +634,6 @@ export async function createQuotation(_prev: WriteState, formData: FormData): Pr
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const seen = input.since ? await findOwnQuotation({ customerId: input.customerId, leadId: input.leadId, since: input.since }) : null;
-  if (seen) return quotationPage(seen, formData);
   const currency = await getTenantCurrency();
   if (!currency) return { error: "noCurrency", values };
   const { data, error } = await supabase.rpc("create_quotation", {
@@ -644,6 +641,7 @@ export async function createQuotation(_prev: WriteState, formData: FormData): Pr
     p_lead_id: input.leadId ?? undefined,
     p_currency_code: currency,
     p_valid_until: input.validUntil ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error || !data) return { error: error ? writeError(error) : "failed", values };
   return quotationPage(data, formData);
@@ -736,9 +734,7 @@ export async function createBooking(_prev: WriteState, formData: FormData): Prom
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const seen = input.since
-    ? await findOwnBooking({ customerId: input.customerId, quotationId: input.quotationId, leadId: input.leadId, since: input.since })
-    : null;
+  const seen = input.since ? await findOwnBooking({ ...input, since: input.since }) : null;
   if (seen) return bookingPage(seen, formData);
   const { data, error } = await supabase.rpc("create_booking", {
     p_customer_id: input.customerId,
@@ -843,8 +839,8 @@ export async function addPassenger(_prev: WriteState, formData: FormData): Promi
   const input = parsed.value;
   let passengerId = input.passengerId;
   if (!passengerId && input.firstName && input.familyName) {
-    const name = { customerId: input.customerId, firstName: input.firstName, familyName: input.familyName };
-    passengerId = input.since ? await findPassenger({ ...name, since: input.since }) : null;
+    const { firstName, familyName, since } = input;
+    passengerId = since ? await findPassenger({ ...input, firstName, familyName, since }) : null;
     if (!passengerId) {
       const { data, error } = await supabase.rpc("create_passenger", {
         p_customer_id: input.customerId,
@@ -868,81 +864,87 @@ export async function addPassenger(_prev: WriteState, formData: FormData): Promi
 
 const DOCUMENT_FIELDS = ["targetType", "targetId", "documentType", "title", "expiresOn", "confidential"] as const;
 
-/** A storage refusal that only says the object is already there: a resend of an upload that reached storage once. */
-const alreadyStored = (error: { message?: string; statusCode?: string | number } & object) => String(error.statusCode ?? "") === "409" || /already exists/i.test(error.message ?? "");
+/** A form whose file the browser sends itself: a refusal, or the version the file belongs to and the link that takes it. */
+export type FileState = WriteState | { version: string; link: string | null; error?: undefined; values: Record<string, string> };
 
 /**
- * Upload a document (upload_document, then its file to the private documents bucket at the path the new version names;
- * the storage policies accept an object only there). The table's own replay check is the caller's document_uploaded
- * event for the same type and target since the form was drawn: a resend finds that document and only retries the file,
- * which also repairs a first send whose file did not reach storage. A file the browser kept is never written twice.
+ * The version a file belongs to and the link the browser sends it to, made under the caller's own storage rights for that
+ * one path. No link when storage gives none, because the file is already there (a stored file is never written twice) or
+ * because it did not answer: confirmDocumentFile then says whether the file still has to come.
  */
-export async function uploadDocument(_prev: WriteState, formData: FormData): Promise<WriteState> {
+async function fileAnswer(supabase: Writer, by: "id" | "document_id", id: string, values: Record<string, string>): Promise<FileState> {
+  const upload = await getUpload(by, id);
+  if (!upload?.storage_path) return { error: "failed", values };
+  const { data } = await supabase.storage.from("documents").createSignedUploadUrl(upload.storage_path);
+  return { version: upload.id, link: data?.signedUrl ?? null, values };
+}
+
+/**
+ * Upload a document (upload_document): its details first, then a link for its file to the private documents bucket at the
+ * path the new version names; the storage policies accept an object only there. The document has no file to open until the
+ * browser's file arrived and was confirmed. The key makes one document: a repeat gets the same version back and only sends
+ * the file that is still missing.
+ */
+export async function uploadDocument(_prev: WriteState, formData: FormData): Promise<FileState> {
   const values = echo(formData, DOCUMENT_FIELDS);
   const parsed = parseDocumentForm(formData);
-  const file = documentFile(formData.get("file"));
+  const file = documentFile(declaredFile(formData));
   if (!parsed.ok || !file) return { error: "invalid", values };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const replay = input.since
-    ? await findOwnRecentEvent("document_uploaded", input.since, { document_type_code: input.typeCode, link_target_type: input.targetType, link_target_id: input.targetId })
-    : null;
-  let id = replay;
-  if (!id) {
-    const { data, error } = await supabase.rpc("upload_document", {
-      p_document_type_code: input.typeCode,
-      p_title: input.title,
-      p_file_name: file.fileName,
-      p_file_type_code: file.fileTypeCode,
-      p_file_size: file.size,
-      p_link_target_type: input.targetType,
-      p_link_target_id: input.targetId,
-      p_expires_at: input.expiresAt ?? undefined,
-      p_is_confidential: input.isConfidential,
-    });
-    if (error) return { error: writeError(error), values };
-    id = data;
-  }
-  const path = await getDocumentUploadPath(id);
-  if (!path) return { error: "failed", values };
-  const { error: stored } = await supabase.storage.from("documents").upload(path, file.file, { contentType: file.contentType, upsert: false });
-  if (stored && !alreadyStored(stored)) return { error: "failed", values };
-  return redirect({ href: "/app/documents", locale: localeOf(formData) });
+  const { data, error } = await supabase.rpc("upload_document", {
+    p_document_type_code: input.typeCode,
+    p_title: input.title,
+    p_file_name: file.fileName,
+    p_file_type_code: file.fileTypeCode,
+    p_file_size: file.size,
+    p_link_target_type: input.targetType,
+    p_link_target_id: input.targetId,
+    p_expires_at: input.expiresAt ?? undefined,
+    p_is_confidential: input.isConfidential,
+    p_idempotency_key: input.key,
+  });
+  if (error || !data) return { error: error ? writeError(error) : "failed", values };
+  return fileAnswer(supabase, "document_id", data, values);
+}
+
+/**
+ * A new version of a document (add_document_version, CREATE_DOCUMENT_VERSION), then the link for its file. The version
+ * before it stays the current one until the new file arrived and was confirmed, so a cut upload never takes a good file away.
+ */
+export async function addDocumentVersion(_prev: WriteState, formData: FormData): Promise<FileState> {
+  const values = echo(formData, []);
+  const parsed = parseVersionForm(formData);
+  const file = documentFile(declaredFile(formData));
+  if (!parsed.ok || !file) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { data, error } = await supabase.rpc("add_document_version", {
+    p_document_id: input.documentId,
+    p_file_name: file.fileName,
+    p_file_type_code: file.fileTypeCode,
+    p_file_size: file.size,
+    p_idempotency_key: input.key,
+  });
+  if (error || !data) return { error: error ? writeError(error) : "failed", values };
+  return fileAnswer(supabase, "id", data, values);
+}
+
+/**
+ * The end of an upload (confirm_document_file): the database looks for the file in storage itself and only then makes the
+ * version current. What the browser says about the file is never taken for it; asked again it writes nothing.
+ */
+export async function confirmDocumentFile(version: string): Promise<WriteError | null> {
+  const supabase = await writer();
+  if (!supabase || !isUuid(version)) return "denied";
+  const { data, error } = await supabase.rpc("confirm_document_file", { p_version_id: version });
+  if (error) return writeError(error);
+  return data === "waiting" ? "noFile" : null;
 }
 
 const documentPage = (documentId: string, formData: FormData) => redirect({ href: `/app/documents/${documentId}`, locale: localeOf(formData) });
-
-/**
- * A new version of a document (add_document_version, CREATE_DOCUMENT_VERSION), then its file at the path the version
- * names. Keyless, so a resend finds the version of the same file name added since the form opened and only retries the
- * file; a file already stored is never written twice.
- */
-export async function addDocumentVersion(_prev: WriteState, formData: FormData): Promise<WriteState> {
-  const values = echo(formData, []);
-  const parsed = parseVersionForm(formData);
-  const file = documentFile(formData.get("file"));
-  if (!parsed.ok || !file) return { error: "invalid", values };
-  const supabase = await writer();
-  if (!supabase) return { error: "denied", values };
-  const input = parsed.value;
-  const replay = input.since ? await findRecentVersion(input.documentId, file.fileName, input.since) : null;
-  let path = replay?.storage_path ?? null;
-  if (!replay) {
-    const { data, error } = await supabase.rpc("add_document_version", {
-      p_document_id: input.documentId,
-      p_file_name: file.fileName,
-      p_file_type_code: file.fileTypeCode,
-      p_file_size: file.size,
-    });
-    if (error) return { error: writeError(error), values };
-    path = await getVersionPath(data);
-  }
-  if (!path) return { error: "failed", values };
-  const { error: stored } = await supabase.storage.from("documents").upload(path, file.file, { contentType: file.contentType, upsert: false });
-  if (stored && !alreadyStored(stored)) return { error: "failed", values };
-  return documentPage(input.documentId, formData);
-}
 
 /** Archive a document with its reason (archive_document, ARCHIVE_DOCUMENT); a resend finds it archived. */
 export async function archiveDocument(_prev: WriteState, formData: FormData): Promise<WriteState> {

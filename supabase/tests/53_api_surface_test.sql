@@ -126,6 +126,9 @@ insert into _expected_endpoints (name) values
     ('upload_document'),
     ('upload_subscription_payment_proof');
 insert into _expected_endpoints (name) values ('withdraw_finance_approval');
+-- SPEC-378 (2026-12-27): a document's file arrives after its record. SECURITY INVOKER over
+-- app.confirm_document_file, which answers only the member who started the upload and asks storage itself.
+insert into _expected_endpoints (name) values ('confirm_document_file');
 -- SPEC-353 (2026-12-07): the administration endpoints (G14) and the record tags (G15). Each wrapper is
 -- SECURITY INVOKER over an app function that authorizes the caller: MANAGE_USERS for people and their
 -- branch placements, MANAGE_BRANCHES for branches and departments, MANAGE_PERMISSIONS for direct grants,
@@ -245,11 +248,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  133,
+  134,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 133 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 134 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

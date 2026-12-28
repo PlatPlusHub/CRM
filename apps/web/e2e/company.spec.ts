@@ -3,7 +3,7 @@ import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail, WRITERS } from "../scripts/local-fixture.mjs";
 import { expect, test } from "./fixtures";
-import { as, SINAI, sql, tokenOf, unfold, unique, userId, writeError } from "./staff";
+import { as, loseAnswer, SINAI, sql, tokenOf, unfold, unique, userId, writeError } from "./staff";
 import { api, expectAccessible, freshCode, signIn } from "./support";
 
 // F3: what the company's head sees and sets. The reporter is a Sinai CEO (high risk, so TOTP is enrolled once, in the
@@ -289,7 +289,15 @@ test("a customer group finds who fits, refuses a taken name, gives its file and 
   const edit = page.getByRole("form", { name: S.edit });
   if (!(await edit.isVisible())) await unfold(page, S.edit);
   await edit.locator("#minSpend").fill("999999999");
-  await edit.getByRole("button", { name: S.save, exact: true }).click();
+  // Every tick stays when the answer is lost, so sending it again saves the same group.
+  const months = edit.locator('input[name="month"]');
+  for (const month of [0, 4]) await months.nth(month).check();
+  const save = () => edit.getByRole("button", { name: S.save, exact: true }).click();
+  await loseAnswer(page, save);
+  await expect(edit.getByText(en.Crm.write.error.unsure)).toBeVisible();
+  for (const month of [0, 4]) await expect(months.nth(month)).toBeChecked();
+  await expect(months.nth(1)).not.toBeChecked();
+  await save();
   await expect(page.getByTestId("segment-customer")).toHaveCount(0);
   await (await unfold(page, S.archive)).getByRole("button", { name: S.archive }).click();
   await expect(page).toHaveURL(/\/en\/app\/segments$/);
@@ -314,7 +322,9 @@ test("the company's settings, reminders and price caps are kept, and a cap binds
   await upload.locator("#documentType").selectOption("other");
   await upload.locator("#title").fill(picture);
   await upload.getByRole("button", { name: en.Documents.upload }).click();
-  await expect.poll(() => sql(`select count(*) from public.documents where title = '${picture}'`)).toBe("1");
+  // The list opens once the picture itself has reached storage.
+  await expect(page).toHaveURL(/\/en\/app\/documents$/, { timeout: 20_000 });
+  expect(sql(`select count(*) from public.documents where title = '${picture}'`)).toBe("1");
   await page.goto("/en/app/settings");
   // Both projects write the same company, so they write the same licence.
   const company = page.getByRole("form", { name: S.companySettings });
@@ -344,7 +354,15 @@ test("the company's settings, reminders and price caps are kept, and a cap binds
   await cap.locator("#cap-source").fill("Half typed");
   const reminders = page.getByRole("form", { name: S.reminders });
   const kind = reminders.getByLabel(S.reminder.ticketing_deadline);
+  // On first, whatever an earlier run left, so switching it off is a real change.
+  await kind.check();
+  await reminders.getByRole("button").click();
+  await expect(reminders.getByTestId("settings-saved")).toHaveText(S.saved);
   await kind.uncheck();
+  // The first answer is lost: the choice stays as it was made, and sending it again settles it.
+  await loseAnswer(page, () => reminders.getByRole("button").click());
+  await expect(reminders.getByText(en.Crm.write.error.unsure)).toBeVisible();
+  await expect(kind).not.toBeChecked();
   await reminders.getByRole("button").click();
   await expect(reminders.getByTestId("settings-saved")).toHaveText(S.saved);
   await expect(kind).not.toBeChecked();

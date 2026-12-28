@@ -611,9 +611,11 @@
       "interactionType": "Interaction type",
       "summary": "Summary",
       "error": {
+        "unsure": "No answer came back, so we do not know whether this was saved. Send it again without changing it: it will not be saved twice.",
         "invalid": "Some values were not accepted. Check the fields and try again.",
         "denied": "You are not allowed to do this here.",
         "conflict": "This form was already sent with different values. Reload the page to start a new one.",
+        "noFile": "The details are saved, but the file did not arrive. Choose the same file and send it again; nothing is added twice.",
         "failed": "Could not save right now. Try again.",
         "stale": "This record changed since the page loaded. Reload to see it.",
         "duplicate": "A customer with these details already exists.",
@@ -1508,6 +1510,7 @@
     "holdNone": "No hold",
     "status": "Status",
     "active": "Active",
+    "notReceived": "File not received yet",
     "current": "Current",
     "uploadedBy": "by {name}",
     "version": "Version {number}",
@@ -1517,7 +1520,7 @@
   },
   "Error": {
     "title": "Something went wrong",
-    "body": "This page could not be loaded. Your data is unchanged; try again.",
+    "body": "This page could not be loaded. If you were saving something, check whether it was saved before you send it again.",
     "reference": "Error reference: {code}",
     "retry": "Try again"
   },
@@ -2265,6 +2268,7 @@
     "resetPasswordDone": "A reset link was sent to the member's email.",
     "resetMfaDone": "The authenticator was cleared; the member sets it up at the next sign-in.",
     "securityError": {
+      "unsure": "No answer came back, so we do not know whether this was done. Check the member's account, then do it again if it was not.",
       "invalid": "This request was not accepted.",
       "denied": "You cannot change this member's account.",
       "rateLimited": "Too many account changes in a short time. Wait a few minutes and try again.",

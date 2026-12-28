@@ -147,8 +147,10 @@ $docId = Val $r
 if ($docId) {
     $r = Rpc $emp 'add_document_version' @{ p_document_id = $docId; p_file_name = 'p2.pdf'; p_file_type_code = 'pdf' }
     Check "...and adds a corrected version" (Ok $r) "$($r.StatusCode) $(Err $r)"
-    $cur = (Psql "select version_number from public.document_versions dv join public.documents d on d.current_version_id=dv.id where d.id='$docId';").Trim()
-    Check "...and version 2 becomes current" ($cur -eq '2') "current=$cur"
+    # SPEC-378 (`20261226100000`): no file was sent for either version, so neither may be the one people open. The
+    # storage suite proves the other half, with real files. The answer names both facts, so no answer is never a pass.
+    $state = "$(Psql "select count(*) || ' waiting, current ' || coalesce(max(d.current_version_id::text), 'none') from public.documents d join public.document_versions dv on dv.document_id = d.id and dv.awaiting_file where d.id = '$docId';")".Trim()
+    Check "...and neither version counts before its file is in storage" ($state -eq '2 waiting, current none') $state
 }
 
 # =============================================================================================

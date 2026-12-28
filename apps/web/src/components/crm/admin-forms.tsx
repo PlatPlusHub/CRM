@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   assignRole,
@@ -186,7 +186,7 @@ export function AccountSecurityForm({ userId, action }: { userId: string; action
       ) : null}
       {noted ? (
         <div className="w-full max-w-lg">
-          <ReasonField id={`${action}-reason`} label={t("securityReason")} hint={t("securityReasonHint")} value={state && "error" in state ? state.reason : undefined} />
+          <ReasonField id={`${action}-reason`} label={t("securityReason")} hint={t("securityReasonHint")} value={state && "error" in state ? state.values.reason : undefined} />
         </div>
       ) : null}
       <Button type="submit" variant={action === "suspend" ? "destructive" : "outline"} size="sm" disabled={!hydrated || pending}>

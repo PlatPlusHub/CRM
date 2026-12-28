@@ -57,7 +57,7 @@ call it -- see section 6 for what that does and does not establish.
 | `add_customer_contact_method` | p_customer_id uuid, p_contact_method_type_code text, p_value text, p_is_primary boolean | `uuid` | invoker | CREATE_CUSTOMER | customer_contact_methods | customer_contact_methods | 4 | yes |
 | `add_customer_note` | p_customer_id uuid, p_note_text text, p_is_pinned boolean, p_is_confidential boolean, p... | `uuid` | invoker | CREATE_CUSTOMER | customer_notes | - | 3 | yes |
 | `add_customer_tag` | p_customer_id uuid, p_tag_code text | `uuid` | invoker | CREATE_CUSTOMER | customer_tags | - | 2 | yes |
-| `add_document_version` | p_document_id uuid, p_file_name text, p_file_type_code text, p_file_size bigint | `uuid` | invoker | CREATE_DOCUMENT_VERSION | document_versions | document_versions, documents | 4 | yes |
+| `add_document_version` | p_document_id uuid, p_file_name text, p_file_type_code text, p_file_size bigint, p_idem... | `uuid` | invoker | CREATE_DOCUMENT_VERSION | document_versions | - | 4 | yes |
 | `add_lead_tag` | p_lead_id uuid, p_tag_code text | `uuid` | invoker | assigned handler or ASSIGN_LEAD (TRANS-2) | lead_tags | - | 2 | yes |
 | `add_quotation_item` | p_quotation_id uuid, p_service_type_code text, p_unit_price numeric, p_quantity numeric... | `uuid` | invoker | CREATE_QUOTATION | quotation_items | - | 5 | yes |
 | `advance_booking` | p_booking_id uuid, p_to_status text, p_reason text | `text` | invoker | per transition: APPROVE_BOOKING, CANCEL_BOOKING, CREATE_BOOKING, ISSUE_BOOKING, REFUND_BOOKING, REISSUE_BOOKING | - | bookings | 4 | yes |
@@ -81,6 +81,7 @@ call it -- see section 6 for what that does and does not establish.
 | `booking_payment_schedule` | p_booking_id uuid | `TABLE(invoice_id uuid, invoice_number text, due_date date, currency_code text, total_amount numeric, paid_amount numeric, outstanding_amount numeric, status_code text, is_overdue boolean)` | invoker | - | - | - | 2 | -- |
 | `cancel_with_supplier_penalty` | p_booking_item_id uuid, p_customer_refund numeric, p_supplier_refund numeric, p_cancell... | `integer` | invoker | RECORD_REFUND | refunds | - | 9 | -- |
 | `cancellation_settlement` | p_booking_id uuid | `TABLE(booking_item_id uuid, base_status_code text, currency_code text, selling_amount numeric, cost_amount numeric, customer_refund numeric, supplier_refund numeric, supplier_penalty numeric, agency_result numeric)` | invoker | - | - | - | 1 | -- |
+| `confirm_document_file` | p_version_id uuid | `text` | invoker | - | - | document_versions | 3 | yes |
 | `convert_lead` | p_lead_id uuid, p_customer_id uuid, p_reason text | `uuid` | invoker | inline has_permission check | - | leads | 7 | yes |
 | `correct_passenger_manifest` | p_booking_item_passenger_id uuid, p_new_passenger_id uuid, p_reason text | `void` | invoker | - | - | booking_item_passengers | 5 | yes |
 | `create_booking` | p_customer_id uuid, p_lead_id uuid, p_title text, p_branch_id uuid, p_department_id uui... | `uuid` | invoker | CREATE_BOOKING | bookings | - | 10 | yes |
@@ -174,14 +175,14 @@ call it -- see section 6 for what that does and does not establish.
 | `update_company_details` | p_name text, p_legal_name text, p_primary_phone text, p_primary_email text | `void` | invoker | MANAGE_TENANT_SETTINGS | - | tenants | 4 | -- |
 | `update_department` | p_department_id uuid, p_name text, p_department_type_code text | `void` | invoker | MANAGE_DEPARTMENTS | - | departments | 2 | yes |
 | `update_tenant_user` | p_user_id uuid, p_full_name text, p_phone text | `void` | invoker | MANAGE_USERS | - | users | 2 | yes |
-| `upload_document` | p_document_type_code text, p_title text, p_file_name text, p_file_type_code text, p_lin... | `uuid` | invoker | UPLOAD_DOCUMENT | document_links, document_versions, documents | documents | 8 | yes |
+| `upload_document` | p_document_type_code text, p_title text, p_file_name text, p_file_type_code text, p_lin... | `uuid` | invoker | UPLOAD_DOCUMENT | document_links, document_versions, documents | - | 8 | yes |
 | `upload_subscription_payment_proof` | p_file_name text, p_file_type_code text, p_file_size bigint, p_note text | `uuid` | invoker | MANAGE_TENANT_SETTINGS | document_links, document_versions, documents, subscription_payment_proofs | documents | 4 | yes |
 | `visa_application_board` | p_branch_id uuid | `TABLE(visa_application_id uuid, board_status text, days_waiting integer, booking_id uuid, booking_reference text, booking_item_id uuid, branch_id uuid, passenger_id uuid, passenger_name text, destination_country_code text, visa_type_code text, application_reference text, submitted_on date, issued_on date, expires_on date, travel_start_date date)` | invoker | - | - | - | 1 | -- |
 | `void_invoice` | p_invoice_id uuid, p_reason text | `uuid` | invoker | VOID_INVOICE | - | invoices | 4 | yes |
 | `withdraw_finance_approval` | p_booking_item_id uuid, p_reason text | `void` | invoker | - | - | approval_requests, booking_items | 4 | yes |
 | `workspace_dashboard` | p_sales_since timestamp with time zone, p_activity_since date | `TABLE(section text, code text, day date, item_count bigint, mine_count bigint, amount numeric)` | invoker | - | - | - | 0 | yes |
 
-**129 RPC endpoints executable by `authenticated`; 97 exercised over HTTP by a suite.**
+**130 RPC endpoints executable by `authenticated`; 98 exercised over HTTP by a suite.**
 
 ## 3. Reporting views
 

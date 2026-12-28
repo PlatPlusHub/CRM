@@ -29,6 +29,37 @@ async function made(response: Awaited<ReturnType<Db["rpc"]>>) {
   return (await response.json()) as string;
 }
 
+test("two cases of one title filed from two open forms stay two, and the longest Arabic message goes once per send", async ({ page, request }) => {
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Rania Adel"));
+  const long = "رحلة شرم الشيخ ".repeat(400).slice(0, 3999) + "م";
+  for (const [path, form, button, table] of [
+    ["service-requests", R.new, R.create, "service_requests"],
+    ["complaints", C.new, C.create, "complaints"],
+  ] as const) {
+    const sends = [];
+    for (const description of ["The outbound flight.", long]) {
+      await page.goto(`/en/app/${path}/new?customer=${customerId}`);
+      const open = page.getByRole("form", { name: form });
+      await open.locator("#title").fill("Late departure");
+      await open.locator("#kind").selectOption({ index: 1 });
+      await open.locator("#description").fill(description);
+      sends.push(await capture(page, () => open.getByRole("button", { name: button }).click()));
+    }
+    for (const send of [...sends, ...sends]) expect.soft((await send(page.request)).status(), path).toBeLessThan(400);
+    expect.soft(count(`select count(*) from public.${table} where customer_id = '${customerId}'`), path).toBe(2);
+  }
+
+  const talk = await made(await db.rpc("start_conversation", { p_channel_code: "whatsapp", p_customer_id: customerId }));
+  await page.goto(`/en/app/conversations/${talk}`);
+  const composer = page.getByRole("form", { name: V.send });
+  await composer.locator("#body").fill(long);
+  const send = await capture(page, () => composer.getByRole("button", { name: V.send }).click());
+  for (let i = 0; i < 2; i++) expect.soft((await send(page.request)).status(), "long message").toBeLessThan(400);
+  expect(sql(`select count(*) || ':' || max(length(message_text)) from public.conversation_messages where conversation_id = '${talk}'`)).toBe("1:4000");
+});
+
 test("a seller logs a service request from the customer's page once per send and works it to closed", async ({ page, request }) => {
   test.setTimeout(90_000);
   await as(page, "seller");

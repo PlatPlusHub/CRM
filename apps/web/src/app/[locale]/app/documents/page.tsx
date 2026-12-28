@@ -126,7 +126,11 @@ async function Documents({ locale, searchParams }: { locale: string; searchParam
                             {row.current.file_name}
                             {size ? ` · ${size}` : ""}
                           </Detail>
-                        ) : null}
+                        ) : (
+                          <Detail icon={FileText} label={d("file")}>
+                            {d("notReceived")}
+                          </Detail>
+                        )}
                         {row.expires_at ? (
                           <Detail icon={CalendarClock} label={d("expires")}>
                             <time dateTime={row.expires_at}>{format.dateTime(new Date(row.expires_at), { dateStyle: "medium", timeZone: "UTC" })}</time>

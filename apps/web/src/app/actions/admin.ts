@@ -251,8 +251,8 @@ export async function createDepartment(_prev: WriteState, formData: FormData): P
   return page("/app/admin/branches", formData);
 }
 
-type SecurityError = "invalid" | "denied" | "rateLimited" | "noEmail" | "failed";
-export type SecurityState = { error: SecurityError; reason: string } | { done: SecurityAction } | undefined;
+type SecurityError = "unsure" | "invalid" | "denied" | "rateLimited" | "noEmail" | "failed";
+export type SecurityState = { error: SecurityError; values: Record<string, string> } | { done: SecurityAction } | undefined;
 
 /**
  * Account control (SPEC-356): suspend, unsuspend, a password-reset email, a TOTP reset or the invitation of a member who
@@ -261,7 +261,7 @@ export type SecurityState = { error: SecurityError; reason: string } | { done: S
  * and the rate limit, and keeps the optional note. A refusal gives the typed note back.
  */
 export async function userSecurity(_prev: SecurityState, formData: FormData): Promise<SecurityState> {
-  const refuse = (error: SecurityError) => ({ error, reason: String(formData.get("reason") ?? "") });
+  const refuse = (error: SecurityError) => ({ error, values: echo(formData, ["reason"]) });
   const parsed = parseAccountSecurityForm(formData);
   if (!parsed.ok) return refuse("invalid");
   const { userId, action, reason } = parsed.value;

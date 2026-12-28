@@ -34,7 +34,7 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
  * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
  * currency is not set, or anything else.
  */
-export type WriteError = "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "needsApproval" | "priceChanged" | "failed";
+export type WriteError = "unsure" | "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "needsApproval" | "priceChanged" | "noFile" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
@@ -490,18 +490,19 @@ export function parseConversionForm(fields: Fields, now = Date.now()): Parsed<Co
  * the browser: the action reads the company's. The validity date, when given, ends at 23:59 Cairo time on that day; the
  * number is left to the database.
  */
-export type QuotationInput = { customerId: string; leadId: string | null; validUntil: string | null; since: string | null };
+export type QuotationInput = { customerId: string; leadId: string | null; validUntil: string | null; key: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (day: string) => DATE.test(day) && zonedLocalToIso(`${day}T12:00`) !== null;
 
-export function parseQuotationForm(fields: Fields, now = Date.now()): Parsed<QuotationInput> {
+export function parseQuotationForm(fields: Fields): Parsed<QuotationInput> {
+  const idempotencyKey = key(fields);
   const customerId = uuid(fields, "customerId");
   const leadId = uuid(fields, "leadId");
   const day = text(fields, "validUntil");
   const validUntil = DATE.test(day) ? zonedLocalToIso(`${day}T23:59`) : null;
-  if (!customerId || leadId === undefined || (day && !validUntil)) return { ok: false };
-  return { ok: true, value: { customerId, leadId, validUntil, since: replaySince(fields, now) } };
+  if (!idempotencyKey || !customerId || leadId === undefined || (day && !validUntil)) return { ok: false };
+  return { ok: true, value: { customerId, leadId, validUntil, key: idempotencyKey } };
 }
 
 /** A sent quotation's later last day (renew_quotation), as the close of that day in Cairo; the database refuses a past or earlier one. */
@@ -747,19 +748,20 @@ export type DocumentInput = {
   title: string;
   expiresAt: string | null;
   isConfidential: boolean;
-  since: string | null;
+  key: string;
 };
 
-export function parseDocumentForm(fields: Fields, now = Date.now()): Parsed<DocumentInput> {
+export function parseDocumentForm(fields: Fields): Parsed<DocumentInput> {
+  const idempotencyKey = key(fields);
   const targetType = documentTarget(text(fields, "targetType"));
   const targetId = uuid(fields, "targetId");
   const typeCode = code(fields, "documentType");
   const title = line(fields, "title", 200);
   const expires = day(fields, "expiresOn");
-  if (!targetType || !targetId || !typeCode || !TYPES_BY_TARGET[targetType].includes(typeCode) || !title || expires === undefined) return { ok: false };
+  if (!idempotencyKey || !targetType || !targetId || !typeCode || !TYPES_BY_TARGET[targetType].includes(typeCode) || !title || expires === undefined) return { ok: false };
   return {
     ok: true,
-    value: { targetType, targetId, typeCode, title, expiresAt: expires ? `${expires}T23:59:59Z` : null, isConfidential: flag(fields, "confidential"), since: replaySince(fields, now) },
+    value: { targetType, targetId, typeCode, title, expiresAt: expires ? `${expires}T23:59:59Z` : null, isConfidential: flag(fields, "confidential"), key: idempotencyKey },
   };
 }
 
@@ -768,17 +770,25 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_MEDIA: Readonly<Record<string, string>> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 export const DOCUMENT_ACCEPT = Object.keys(DOCUMENT_MEDIA).map((ext) => `.${ext}`).join(",");
 
-export type DocumentFile = { file: File; fileName: string; fileTypeCode: string; size: number; contentType: string };
+export type DocumentFile = { fileName: string; fileTypeCode: string; size: number; contentType: string };
 
-/** The uploaded file: non-empty, at most 10 MiB, a known extension and the media type that extension implies. */
-export function documentFile(value: FormDataEntryValue | null): DocumentFile | null {
-  if (!value || typeof value === "string") return null;
+/** What a form says about the file its browser will send to storage: the file itself never passes through the app. */
+export function declaredFile(fields: Fields) {
+  const size = text(fields, "fileSize");
+  return { name: text(fields, "fileName"), type: text(fields, "fileType"), size: /^\d{1,9}$/.test(size) ? Number(size) : 0 };
+}
+
+/**
+ * The file a form names: non-empty, at most 10 MiB, a known extension and the media type that extension implies. The
+ * bucket applies the same size and media types to the file that arrives.
+ */
+export function documentFile(value: { name: string; type: string; size: number }): DocumentFile | null {
   const fileName = value.name.trim();
   const ext = fileName.includes(".") ? fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase() : "";
   const contentType = DOCUMENT_MEDIA[ext];
   if (!contentType || value.type !== contentType || value.size <= 0 || value.size > DOCUMENT_MAX_BYTES) return null;
   if (fileName.length > 200 || CONTROL.test(fileName) || LINE_BREAK.test(fileName) || /[/\\]/.test(fileName)) return null;
-  return { file: value, fileName, fileTypeCode: ext, size: value.size, contentType };
+  return { fileName, fileTypeCode: ext, size: value.size, contentType };
 }
 
 /** A reason the database requires: present, at most 500 characters, no control characters. */
@@ -788,12 +798,13 @@ function required(fields: Fields) {
 }
 
 /** A new version of a document (add_document_version); the file is checked by documentFile. */
-export type VersionInput = { documentId: string; since: string | null };
+export type VersionInput = { documentId: string; key: string };
 
-export function parseVersionForm(fields: Fields, now = Date.now()): Parsed<VersionInput> {
+export function parseVersionForm(fields: Fields): Parsed<VersionInput> {
+  const idempotencyKey = key(fields);
   const documentId = uuid(fields, "documentId");
-  if (!documentId) return { ok: false };
-  return { ok: true, value: { documentId, since: replaySince(fields, now) } };
+  if (!idempotencyKey || !documentId) return { ok: false };
+  return { ok: true, value: { documentId, key: idempotencyKey } };
 }
 
 /** Archiving a document (archive_document), which always needs its reason. */
@@ -1007,17 +1018,18 @@ function paidAt(fields: Fields, now: number) {
  * A new invoice (create_invoice) for a customer, optionally for one of their bookings. The number and the draft status
  * are the database's; the due day, when given, is not before the invoice day.
  */
-export type InvoiceInput = { customerId: string; bookingId: string | null; totalAmount: number; invoiceDate: string | null; dueDate: string | null; since: string | null };
+export type InvoiceInput = { customerId: string; bookingId: string | null; totalAmount: number; invoiceDate: string | null; dueDate: string | null; key: string };
 
-export function parseInvoiceForm(fields: Fields, now = Date.now()): Parsed<InvoiceInput> {
+export function parseInvoiceForm(fields: Fields): Parsed<InvoiceInput> {
+  const idempotencyKey = key(fields);
   const customerId = uuid(fields, "customerId");
   const bookingId = uuid(fields, "bookingId");
   const totalAmount = money(fields, "totalAmount");
   const invoiceDate = day(fields, "invoiceDate");
   const dueDate = day(fields, "dueDate");
-  if (!customerId || bookingId === undefined || totalAmount === undefined || invoiceDate === undefined || dueDate === undefined) return { ok: false };
+  if (!idempotencyKey || !customerId || bookingId === undefined || totalAmount === undefined || invoiceDate === undefined || dueDate === undefined) return { ok: false };
   if (invoiceDate && dueDate && dueDate < invoiceDate) return { ok: false };
-  return { ok: true, value: { customerId, bookingId, totalAmount, invoiceDate, dueDate, since: replaySince(fields, now) } };
+  return { ok: true, value: { customerId, bookingId, totalAmount, invoiceDate, dueDate, key: idempotencyKey } };
 }
 
 /** Issuing a draft invoice (issue_invoice) or voiding one (void_invoice); a void always carries its reason. */
@@ -1034,16 +1046,17 @@ export function parseInvoiceMoveForm(fields: Fields): Parsed<InvoiceMoveInput> {
 }
 
 /** A customer payment on an invoice (record_payment); the database checks it against what is still owed. */
-export type PaymentInput = { invoiceId: string; amount: number; methodCode: string; paidAt: string | null; reference: string | null; since: string | null };
+export type PaymentInput = { invoiceId: string; amount: number; methodCode: string; paidAt: string | null; reference: string | null; key: string };
 
 export function parsePaymentForm(fields: Fields, now = Date.now()): Parsed<PaymentInput> {
+  const idempotencyKey = key(fields);
   const invoiceId = uuid(fields, "invoiceId");
   const amount = money(fields, "amount");
   const methodCode = code(fields, "method");
   const at = paidAt(fields, now);
   const reference = line(fields, "reference", 100);
-  if (!invoiceId || amount === undefined || !methodCode || at === undefined || reference === undefined) return { ok: false };
-  return { ok: true, value: { invoiceId, amount, methodCode, paidAt: at, reference, since: replaySince(fields, now) } };
+  if (!idempotencyKey || !invoiceId || amount === undefined || !methodCode || at === undefined || reference === undefined) return { ok: false };
+  return { ok: true, value: { invoiceId, amount, methodCode, paidAt: at, reference, key: idempotencyKey } };
 }
 
 /** A receipt for a payment (issue_receipt): one per payment, numbered by the database. */
@@ -1055,32 +1068,34 @@ export function parseReceiptForm(fields: Fields): Parsed<{ paymentId: string; in
 }
 
 /** A refund to a customer (record_refund), optionally against a booking or the payment it returns. */
-export type RefundInput = { customerId: string; amount: number; reasonCode: string; bookingId: string | null; originalPaymentId: string | null; since: string | null };
+export type RefundInput = { customerId: string; amount: number; reasonCode: string; bookingId: string | null; originalPaymentId: string | null; key: string };
 
-export function parseRefundForm(fields: Fields, now = Date.now()): Parsed<RefundInput> {
+export function parseRefundForm(fields: Fields): Parsed<RefundInput> {
+  const idempotencyKey = key(fields);
   const customerId = uuid(fields, "customerId");
   const amount = money(fields, "amount");
   const reasonCode = code(fields, "refundReason");
   const bookingId = uuid(fields, "bookingId");
   const originalPaymentId = uuid(fields, "originalPaymentId");
-  if (!customerId || amount === undefined || !reasonCode || bookingId === undefined || originalPaymentId === undefined) return { ok: false };
-  return { ok: true, value: { customerId, amount, reasonCode, bookingId, originalPaymentId, since: replaySince(fields, now) } };
+  if (!idempotencyKey || !customerId || amount === undefined || !reasonCode || bookingId === undefined || originalPaymentId === undefined) return { ok: false };
+  return { ok: true, value: { customerId, amount, reasonCode, bookingId, originalPaymentId, key: idempotencyKey } };
 }
 
 export const parseRefundMoveForm = (fields: Fields) => parseDeskMove(fields, REFUND_MOVES);
 
 /** A payment to a supplier (record_supplier_payment), optionally for one booking. */
-export type SupplierPaymentInput = { supplierId: string; amount: number; methodCode: string; bookingId: string | null; paidAt: string | null; reference: string | null; since: string | null };
+export type SupplierPaymentInput = { supplierId: string; amount: number; methodCode: string; bookingId: string | null; paidAt: string | null; reference: string | null; key: string };
 
 export function parseSupplierPaymentForm(fields: Fields, now = Date.now()): Parsed<SupplierPaymentInput> {
+  const idempotencyKey = key(fields);
   const supplierId = uuid(fields, "supplierId");
   const amount = money(fields, "amount");
   const methodCode = code(fields, "method");
   const bookingId = uuid(fields, "bookingId");
   const at = paidAt(fields, now);
   const reference = line(fields, "reference", 100);
-  if (!supplierId || amount === undefined || !methodCode || bookingId === undefined || at === undefined || reference === undefined) return { ok: false };
-  return { ok: true, value: { supplierId, amount, methodCode, bookingId, paidAt: at, reference, since: replaySince(fields, now) } };
+  if (!idempotencyKey || !supplierId || amount === undefined || !methodCode || bookingId === undefined || at === undefined || reference === undefined) return { ok: false };
+  return { ok: true, value: { supplierId, amount, methodCode, bookingId, paidAt: at, reference, key: idempotencyKey } };
 }
 
 /**
@@ -1395,7 +1410,7 @@ export function parseSettlementForm(fields: Fields): Parsed<SettlementInput> {
 }
 
 export function echo(fields: Fields, names: readonly string[]) {
-  return Object.fromEntries(names.map((name) => [name, text(fields, name).slice(0, 2000)]));
+  return Object.fromEntries(names.map((name) => [name, text(fields, name).slice(0, MESSAGE_MAX)]));
 }
 
 /**

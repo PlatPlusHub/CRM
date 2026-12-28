@@ -182,6 +182,14 @@ describe("zonedLocalToIso", () => {
       expect(zonedLocalToIso(bad), bad).toBeNull();
     }
   });
+  it("refuses the hour the Cairo clocks skip in spring, and takes the hours around it", () => {
+    expect(zonedLocalToIso("2026-04-23T23:59")).toBe("2026-04-23T21:59:00.000Z");
+    expect(zonedLocalToIso("2026-04-24T00:00")).toBeNull();
+    expect(zonedLocalToIso("2026-04-24T00:59")).toBeNull();
+    expect(zonedLocalToIso("2026-04-24T01:00")).toBe("2026-04-23T22:00:00.000Z");
+    expect(zonedLocalToIso("2026-10-29T23:30")).not.toBeNull();
+    expect(zonedLocalToIso("2026-10-30T00:00")).toBe("2026-10-29T22:00:00.000Z");
+  });
 });
 
 describe("calendarMonth", () => {

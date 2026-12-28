@@ -16,6 +16,9 @@ const B = en.Bookings;
 type Db = ReturnType<typeof api>;
 const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n% ${name}\n%%EOF\n`) });
 const versions = (id: string) => count(`select count(*) from public.document_versions where document_id = '${id}'`);
+/** The name of the file people open: the document's current version. */
+const current = (id: string) =>
+  sql(`select v.file_name from public.documents d join public.document_versions v on v.id = d.current_version_id where d.id = '${id}'`);
 const doc = (id: string, column: string) => sql(`select ${column} from public.documents where id = '${id}'`);
 const item = (id: string, column: string) => sql(`select ${column} from public.booking_items where id = '${id}'`);
 const approvals = (id: string, status: string) =>
@@ -72,13 +75,23 @@ test("a manager adds a document version once per send, a steward archives it wit
   await expect(page.getByRole("region", { name: D.details })).toBeVisible();
   await expectAccessible(page);
 
-  // The version form's own post, stopped and sent twice more: one new version, and it is the current one.
+  // The version form's own post, stopped and sent twice by the test: one new version. Its file goes from the page to
+  // storage only after an answered post, so the version waits and the first file stays the one people open.
   const form = await unfold(page, D.addVersion);
-  await form.locator("#version-file").setInputFiles(pdf("contract-signed.pdf"));
-  const send = await capture(page, () => form.getByRole("button", { name: D.addVersion }).click());
+  const add = async () => {
+    await form.locator("#version-file").setInputFiles(pdf("contract-signed.pdf"));
+    await form.getByRole("button", { name: D.addVersion }).click();
+  };
+  const send = await capture(page, add);
   for (let i = 0; i < 2; i++) expect((await send(page.request)).status()).toBeLessThan(400);
-  expect(versions(id)).toBe(2);
-  expect(sql(`select v.file_name from public.documents d join public.document_versions v on v.id = d.current_version_id where d.id = '${id}'`)).toBe("contract-signed.pdf");
+  expect([versions(id), current(id)]).toEqual([2, "contract.pdf"]);
+  // The page never saw an answer and says so. The same file sent again from it is the same version, and now the current
+  // one; the first post sent once more after that changes nothing.
+  await expect(writeError(page)).toContainText(en.Crm.write.error.unsure);
+  await add();
+  await expect.poll(() => current(id), { timeout: 20_000 }).toBe("contract-signed.pdf");
+  expect((await send(page.request)).status()).toBeLessThan(400);
+  expect([versions(id), current(id)]).toEqual([2, "contract-signed.pdf"]);
   await page.reload();
   await expect(page.getByTestId("document-version")).toHaveCount(2);
   await expect(page.getByTestId("document-version").filter({ hasText: D.current })).toContainText("contract-signed.pdf");

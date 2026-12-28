@@ -118,9 +118,9 @@ join public.roles r on r.code='owner';
 -- needs a superseded version to act on, and the authorization path needs a current one to read.
 insert into public.documents (id, tenant_id, document_type_code, title, lifecycle_status_code)
 values ('$DOC','$TA','passport','E2E Passport','active');
-insert into public.document_versions (tenant_id, document_id, version_number, file_name, file_type_code, is_current, uploaded_at)
-values ('$TA','$DOC',1,'v1.pdf','pdf',false, now() - interval '400 days'),
-       ('$TA','$DOC',2,'v2.pdf','pdf',true,  now());
+insert into public.document_versions (tenant_id, document_id, version_number, file_name, file_type_code, is_current, uploaded_at, uploaded_by)
+values ('$TA','$DOC',1,'v1.pdf','pdf',false, now() - interval '400 days', '0e2e0000-0000-0000-0000-00000000aa03'),
+       ('$TA','$DOC',2,'v2.pdf','pdf',true,  now(), '0e2e0000-0000-0000-0000-00000000aa03');
 update public.documents set current_version_id =
   (select id from public.document_versions where document_id='$DOC' and version_number=2)
 where id='$DOC';
@@ -455,6 +455,40 @@ $invOwner = Req GET "$API/rest/v1/documents?id=eq.$DINV&select=id" $hdrA $null $
 Check "SPEC-154-B: the tenant owner still reads it -- finance/management visibility is untouched" `
     ($invOwner.StatusCode -eq 200 -and (AsText $invOwner.Content) -match $DINV) "$($invOwner.StatusCode) $(AsText $invOwner.Content)"
 
+# =================================================================================================
+# SPEC-378 -- a version counts only once its file is in storage (`20261226100000`, `20261226110000`).
+#
+# pgTAP proves the rule with rows it writes into `storage.objects` itself. This proves it with the
+# storage service that writes them in life: the record first, then the bytes, then the question.
+# =================================================================================================
+function Current-Version([string]$doc) { "$(Psql "select dv.version_number from public.document_versions dv join public.documents d on d.current_version_id = dv.id where d.id = '$doc';")".Trim() }
+function Version-Row([string]$doc, [int]$n) { "$(Psql "select id::text || ' ' || storage_path from public.document_versions where document_id = '$doc' and version_number = $n;")".Trim() -split ' ' }
+function Confirm-File([string]$version) { AsText (Req POST "$API/rest/v1/rpc/confirm_document_file" $hdrJson "{""p_version_id"":""$version""}" 'application/json').Content }
+
+$sendDoc = { param($title) Req POST "$API/rest/v1/rpc/upload_document" $hdrJson `
+    "{""p_document_type_code"":""quotation"",""p_title"":""$title"",""p_file_name"":""offer.pdf"",""p_file_type_code"":""pdf"",""p_link_target_type"":""booking"",""p_link_target_id"":""0e2e0000-0000-0000-0000-0000000000b7"",""p_idempotency_key"":""0e2e0000-0000-4000-8000-000000000378""}" 'application/json' }
+$sent1 = & $sendDoc 'E2E offer'; $sent2 = & $sendDoc 'E2E offer'; $sent3 = & $sendDoc 'E2E other offer'
+$NEW = "$(AsText $sent1.Content)".Trim().Trim('"')
+Check "SPEC-378: one form sent twice over HTTP is one document" `
+    ($sent1.StatusCode -eq 200 -and $sent2.StatusCode -eq 200 -and (AsText $sent2.Content) -eq (AsText $sent1.Content)) "$($sent1.StatusCode) $($sent2.StatusCode) $(AsText $sent2.Content)"
+Check "SPEC-378: ...and the same form with another title is refused, not answered with the old document" ($sent3.StatusCode -eq 400) "$($sent3.StatusCode)"
+
+$ver1, $path1 = Version-Row $NEW 1
+$ask1 = Confirm-File $ver1
+Check "SPEC-378: before its file arrives the version waits, and the document has none to open" ($ask1 -match 'waiting' -and (Current-Version $NEW) -eq '') "answer=$ask1 current=$(Current-Version $NEW)"
+$byOther = Req POST "$API/storage/v1/object/documents/$path1" $hdrE1 $bytesV1 'application/pdf'
+Check "SPEC-378: a colleague CANNOT store a file for an upload someone else started" ($byOther.StatusCode -ge 400) "$($byOther.StatusCode)"
+$put1 = Req POST "$API/storage/v1/object/documents/$path1" $hdrA $bytesV1 'application/pdf'
+$ask2 = Confirm-File $ver1
+Check "SPEC-378: once its file is stored the version becomes the current one" ($put1.StatusCode -eq 200 -and $ask2 -match 'current' -and (Current-Version $NEW) -eq '1') "put=$($put1.StatusCode) answer=$ask2 current=$(Current-Version $NEW)"
+
+$next = Req POST "$API/rest/v1/rpc/add_document_version" $hdrJson "{""p_document_id"":""$NEW"",""p_file_name"":""offer-2.pdf"",""p_file_type_code"":""pdf""}" 'application/json'
+Check "SPEC-378: a new version whose file has not arrived leaves the good one current" ($next.StatusCode -eq 200 -and (Current-Version $NEW) -eq '1') "$($next.StatusCode) current=$(Current-Version $NEW)"
+$ver2, $path2 = Version-Row $NEW 2
+$put2 = Req POST "$API/storage/v1/object/documents/$path2" $hdrA $bytesV2 'application/pdf'
+$ask3 = Confirm-File $ver2
+Check "SPEC-378: ...and replaces it once the file is stored" ($put2.StatusCode -eq 200 -and $ask3 -match 'current' -and (Current-Version $NEW) -eq '2') "put=$($put2.StatusCode) answer=$ask3 current=$(Current-Version $NEW)"
+
 # PAR-2 positive control: the point of this suite is that it must leave the database EQUAL to the
 # repository. Proving the restore actually happened is what turns that from an intention into a
 # guarantee -- and it is the assertion whose absence let three sessions chase the same drift.
@@ -463,7 +497,7 @@ Check "RET-1: the retention fixture is withdrawn -- this suite leaves no policy 
 $pubExec = (Psql "select has_function_privilege('public','app.document_retention_days(uuid,text)','execute')::text;").Trim()
 Check "RET-1: and the resolver is still revoked from PUBLIC" ($pubExec -eq 'false') "public_execute=$pubExec"
 $hdrCleanup = $hdrS
-foreach ($p in @($V2, "$TA/0000dead-0000-0000-0000-00000000000f/1")) { Req DELETE "$API/storage/v1/object/documents/$p" $hdrCleanup $null $null | Out-Null }
+foreach ($p in @($V2, "$TA/0000dead-0000-0000-0000-00000000000f/1", $path1, $path2)) { Req DELETE "$API/storage/v1/object/documents/$p" $hdrCleanup $null $null | Out-Null }
 # Remove what CAN be removed. `events`, `tenants` and `users` are deliberately left: the spine is
 # append-only by design, so the tenant rows its events reference cannot be deleted either. On the
 # local stack `npx supabase db reset` is the reset -- which is the correct answer, because the

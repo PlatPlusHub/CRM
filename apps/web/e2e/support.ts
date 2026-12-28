@@ -141,6 +141,9 @@ export function api(request: APIRequestContext, token: string) {
   const headers = { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" };
   return {
     get: (path: string) => request.get(`${url}/rest/v1/${path}`, { headers }),
+    uploadLink: (path: string) => request.post(`${url}/storage/v1/object/upload/sign/documents/${path}`, { headers, data: {} }),
+    storeFile: (path: string, bytes: Buffer, type: string) =>
+      request.post(`${url}/storage/v1/object/documents/${path}`, { headers: { ...headers, "content-type": type }, data: bytes }),
     rpc: (fn: string, body: object) => request.post(`${url}/rest/v1/rpc/${fn}`, { headers, data: body }),
     post: (path: string, body: object) => request.post(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" }, data: body }),
     patch: (path: string, body: object) => request.patch(`${url}/rest/v1/${path}`, { headers: { ...headers, prefer: "return=representation" }, data: body }),

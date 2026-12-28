@@ -154,6 +154,10 @@ rollback to savepoint m3;
 -- ================================================================================================
 create temp table d1 as select app.upload_document('invoice','August invoice','inv.pdf','pdf','booking',(select id from bk),null,null,false) as id;
 create temp table d2 as select app.upload_document('invoice','Confidential invoice','inv2.pdf','pdf','booking',(select id from bk),null,null,true) as id;
+-- Their files arrive and are confirmed: until then they are not financial documents to act on (SPEC-378).
+insert into storage.objects (bucket_id, name, metadata)
+select 'documents', storage_path, '{"size":1,"mimetype":"application/pdf"}' from public.document_versions where document_id in (select id from d1 union select id from d2);
+select app.confirm_document_file(id) from public.document_versions where document_id in (select id from d1 union select id from d2);
 
 select set_config('request.jwt.claims','{"sub":"81000000-0000-0000-0000-0000000000a3","aal":"aal2"}',true);
 select cmp_ok(

@@ -4,16 +4,18 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const development = process.env.NODE_ENV === "development";
 
-// The app talks only to its own server; the browser reaches Supabase for one thing, a company's logo by its signed
-// address. Static on purpose: a nonce would switch partial prerendering off (Next's Content Security Policy guide), so
-// inline scripts and styles stay allowed and every other origin is refused. 'wasm-unsafe-eval' is for the passport
-// reader, which runs in the browser from the app's own files; data: is for the two-step sign-in picture.
+// The app talks only to its own server; the browser reaches Supabase for two things, a company's logo and a document's
+// file on its way in, each by a signed address, and may send only to the address such a file has. Static on purpose: a
+// nonce would switch partial prerendering off (Next's Content Security Policy guide), so inline scripts and styles stay
+// allowed and every other origin is refused. 'wasm-unsafe-eval' is for the passport reader, which runs in the browser from
+// the app's own files; data: is for the two-step sign-in picture.
+const storage = process.env.SUPABASE_URL ? ` ${new URL(process.env.SUPABASE_URL).origin}` : "";
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${development ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${process.env.SUPABASE_URL ? ` ${new URL(process.env.SUPABASE_URL).origin}` : ""}`,
-  `connect-src 'self'${development ? " ws:" : ""}`,
+  `img-src 'self' data: blob:${storage}`,
+  `connect-src 'self'${storage && `${storage}/storage/v1/object/upload/sign/documents/`}${development ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -38,12 +40,9 @@ const nextConfig: NextConfig = {
   // The dev route indicator sat over the sidebar footer and the phone tab bar in both directions; build and runtime
   // errors still open the overlay without it (next.config devIndicators).
   devIndicators: false,
-  // A document upload is one Server Action post of at most 10 MiB (the documents bucket's limit) plus the multipart
-  // overhead; the proxy buffers the same body (serverActions.bodySizeLimit, proxyClientMaxBodySize; both default lower).
-  experimental: {
-    serverActions: { bodySizeLimit: "11mb" },
-    proxyClientMaxBodySize: "11mb",
-  },
+  // The largest post is a CSV import: 1 MiB (lib/csv) plus the multipart overhead, just over the default of 1 MB. A
+  // document's file never passes through the app, so every post stays under a host's own limit of about 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   turbopack: {
     // The CRM root has its own package-lock.json; pin the app as the Turbopack root.
     root: path.join(__dirname),

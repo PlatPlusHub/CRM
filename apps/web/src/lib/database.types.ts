@@ -1487,14 +1487,14 @@ isOneToOne: false
                   ]
                 },"document_versions": {
                   Row: {
-                    "document_id": string,"file_name": string,"file_size": number | null,"file_type_code": string,"id": string,"is_current": boolean,"storage_path": string,"tenant_id": string,"uploaded_at": string,"uploaded_by": string | null,"version_number": number
+                    "awaiting_file": boolean,"document_id": string,"file_name": string,"file_size": number | null,"file_type_code": string,"id": string,"is_current": boolean,"storage_path": string,"tenant_id": string,"uploaded_at": string,"uploaded_by": string | null,"version_number": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "document_id": string,"file_name": string,"file_size"?: number | null,"file_type_code": string,"id"?: string,"is_current"?: boolean,"storage_path": string,"tenant_id": string,"uploaded_at"?: string,"uploaded_by"?: string | null,"version_number": number
+                    "awaiting_file"?: boolean,"document_id": string,"file_name": string,"file_size"?: number | null,"file_type_code": string,"id"?: string,"is_current"?: boolean,"storage_path": string,"tenant_id": string,"uploaded_at"?: string,"uploaded_by"?: string | null,"version_number": number
                   }
                   Update: {
-                    "document_id"?: string,"file_name"?: string,"file_size"?: number | null,"file_type_code"?: string,"id"?: string,"is_current"?: boolean,"storage_path"?: string,"tenant_id"?: string,"uploaded_at"?: string,"uploaded_by"?: string | null,"version_number"?: number
+                    "awaiting_file"?: boolean,"document_id"?: string,"file_name"?: string,"file_size"?: number | null,"file_type_code"?: string,"id"?: string,"is_current"?: boolean,"storage_path"?: string,"tenant_id"?: string,"uploaded_at"?: string,"uploaded_by"?: string | null,"version_number"?: number
                   }
                   Relationships: [
                     {
@@ -3670,7 +3670,7 @@ isOneToOne: false
 { Args: { "p_customer_id": string,"p_tag_code": string }; Returns: string
                            },
 "add_document_version":
-{ Args: { "p_document_id": string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string }; Returns: string
+{ Args: { "p_document_id": string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string,"p_idempotency_key"?: string }; Returns: string
                            },
 "add_lead_tag":
 { Args: { "p_lead_id": string,"p_tag_code": string }; Returns: string
@@ -3752,6 +3752,9 @@ isOneToOne: false
               "action_code": string,"attempt_count": number,"finding_id": string,"storage_path": string,"tenant_id": string
             }[]
                            },
+"confirm_document_file":
+{ Args: { "p_version_id": string }; Returns: string
+                           },
 "convert_lead":
 { Args: { "p_customer_id"?: string,"p_lead_id": string,"p_reason"?: string }; Returns: string
                            },
@@ -3780,7 +3783,7 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_currency_code": string,"p_instalments": Json }; Returns: number
                            },
 "create_invoice":
-{ Args: { "p_booking_id"?: string,"p_booking_item_id"?: string,"p_currency_code": string,"p_customer_id": string,"p_due_date"?: string,"p_invoice_date"?: string,"p_total_amount": number }; Returns: string
+{ Args: { "p_booking_id"?: string,"p_booking_item_id"?: string,"p_currency_code": string,"p_customer_id": string,"p_due_date"?: string,"p_idempotency_key"?: string,"p_invoice_date"?: string,"p_total_amount": number }; Returns: string
                            },
 "create_journal_entry":
 { Args: { "p_description": string,"p_entry_date": string,"p_lines": Json,"p_source_entity_id"?: string,"p_source_type_code": string }; Returns: string
@@ -3795,7 +3798,7 @@ isOneToOne: false
 { Args: { "p_customer_id"?: string,"p_date_of_birth"?: string,"p_family_name": string,"p_first_name": string,"p_full_name"?: string,"p_nationality_code"?: string,"p_passenger_type_code"?: string,"p_passport_expiry_date"?: string,"p_passport_issue_date"?: string,"p_passport_issuing_country_code"?: string,"p_passport_number"?: string,"p_relationship_to_customer_code"?: string }; Returns: string
                            },
 "create_quotation":
-{ Args: { "p_currency_code": string,"p_customer_id": string,"p_lead_id"?: string,"p_quotation_number"?: string,"p_valid_until"?: string }; Returns: string
+{ Args: { "p_currency_code": string,"p_customer_id": string,"p_idempotency_key"?: string,"p_lead_id"?: string,"p_quotation_number"?: string,"p_valid_until"?: string }; Returns: string
                            },
 "create_service_request":
 { Args: { "p_booking_id"?: string,"p_booking_item_id"?: string,"p_customer_id": string,"p_description"?: string,"p_service_request_severity_code"?: string,"p_service_request_type_code": string,"p_title": string }; Returns: string
@@ -3942,13 +3945,13 @@ isOneToOne: false
 { Args: { "p_attribution_click_id"?: string,"p_booking_id"?: string,"p_booking_item_id"?: string,"p_conversion_at"?: string,"p_conversion_event_type_code": string,"p_conversion_value"?: number,"p_currency_code"?: string,"p_lead_id"?: string,"p_marketing_campaign_id"?: string,"p_payment_id"?: string }; Returns: string
                            },
 "record_payment":
-{ Args: { "p_amount": number,"p_invoice_id": string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string }; Returns: string
+{ Args: { "p_amount": number,"p_idempotency_key"?: string,"p_invoice_id": string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string }; Returns: string
                            },
 "record_refund":
-{ Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_customer_id": string,"p_original_payment_id"?: string,"p_refund_reason_code": string }; Returns: string
+{ Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_customer_id": string,"p_idempotency_key"?: string,"p_original_payment_id"?: string,"p_refund_reason_code": string }; Returns: string
                            },
 "record_supplier_payment":
-{ Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string,"p_supplier_id": string }; Returns: string
+{ Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_idempotency_key"?: string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string,"p_supplier_id": string }; Returns: string
                            },
 "record_trusted_device":
 { Args: { "p_device_identifier": string }; Returns: string
@@ -4093,7 +4096,7 @@ isOneToOne: false
 { Args: { "p_full_name": string,"p_phone": string,"p_user_id": string }; Returns: undefined
                            },
 "upload_document":
-{ Args: { "p_document_type_code": string,"p_expires_at"?: string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string,"p_is_confidential"?: boolean,"p_link_target_id": string,"p_link_target_type": string,"p_title": string }; Returns: string
+{ Args: { "p_document_type_code": string,"p_expires_at"?: string,"p_file_name": string,"p_file_size"?: number,"p_file_type_code": string,"p_idempotency_key"?: string,"p_is_confidential"?: boolean,"p_link_target_id": string,"p_link_target_type": string,"p_title": string }; Returns: string
                            },
 "upload_subscription_payment_proof":
 { Args: { "p_file_name": string,"p_file_size"?: number,"p_file_type_code": string,"p_note"?: string }; Returns: string

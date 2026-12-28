@@ -70,6 +70,10 @@ select set_config('l.v2', app.create_invoice(current_setting('l.c')::uuid,'EGP',
 select app.issue_invoice(current_setting('l.v2')::uuid);
 select set_config('l.pay', app.record_payment(current_setting('l.v2')::uuid,100,'cash')::text, true);
 select set_config('l.d', app.upload_document('ticket','Spec338 doc','v.pdf','pdf','booking_item',current_setting('l.i')::uuid,1000)::text, true);
+-- Its file arrives and is confirmed, so the document has a current version (SPEC-378).
+insert into storage.objects (bucket_id, name, metadata)
+select 'documents', storage_path, '{"size":1000,"mimetype":"application/pdf"}' from public.document_versions where document_id = current_setting('l.d')::uuid;
+select app.confirm_document_file(id) from public.document_versions where document_id = current_setting('l.d')::uuid;
 select set_config('l.cv', app.start_conversation('whatsapp', current_setting('l.c')::uuid)::text, true);
 select set_config('l.t', app.create_task('Spec338 task','follow_up')::text, true);
 select set_config('l.cp', app.create_complaint(current_setting('l.c')::uuid,'Spec338 complaint','service_quality')::text, true);

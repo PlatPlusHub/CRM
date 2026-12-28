@@ -50,12 +50,12 @@ async function NewInvoice({ params, searchParams }: { params: Promise<{ locale: 
   }
   if (customerId) {
     const parties = await getFinanceParties(customerId);
-    const since = new Date().toISOString();
+    const idempotencyKey = crypto.randomUUID();
     return (
       <>
         {header}
         {parties ? (
-          <InvoiceForm key={since} since={since} customer={parties.customer} bookings={parties.bookings} currency={options.currency ?? ""} />
+          <InvoiceForm key={idempotencyKey} idempotencyKey={idempotencyKey} customer={parties.customer} bookings={parties.bookings} currency={options.currency ?? ""} />
         ) : (
           <Empty icon={Building2}>{t("unknownCustomer")}</Empty>
         )}

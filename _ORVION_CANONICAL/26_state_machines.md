@@ -430,6 +430,7 @@ reference the original document. Nothing produces it today, and a credit note is
 
 - Documents are not physically deleted as a normal business action.
 - Each new version creates document_version_created event.
+- A version becomes the current one only when its file is in storage (SPEC-378). Until then it waits: the document keeps the version it had, or has none yet, and no document_uploaded or document_version_created event is recorded. A version overtaken by a newer one while it waited is kept as history.
 - Archive requires reason.
 
 ## Required Events

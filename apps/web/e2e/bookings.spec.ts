@@ -35,6 +35,64 @@ async function newBooking(db: ReturnType<typeof api>, customerId: string, title:
 
 const cancel = (db: ReturnType<typeof api>, id: string) => db.rpc("advance_booking", { p_booking_id: id, p_to_status: "cancelled", p_reason: "e2e cleanup" });
 
+test("two booking forms open at once make two bookings, and two equal services and two namesakes stay two", async ({ page, browser, request }) => {
+  const manager = await browser.newContext();
+  await as(await manager.newPage(), "manager");
+  const supplier = await api(request, await tokenOf(manager)).rpc("create_supplier", { p_name: unique("Marina Hotels"), p_supplier_type_code: "general_supplier" });
+  expect(supplier.status()).toBe(200);
+  const supplierId = (await supplier.json()) as string;
+  await manager.close();
+
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Hala Samir"));
+  const sendBoth = async (sends: Awaited<ReturnType<typeof capture>>[]) => {
+    for (const send of [...sends, ...sends]) expect((await send(page.request)).status()).toBeLessThan(400);
+  };
+
+  const trips = [];
+  for (const title of ["Family week", "Honeymoon"]) {
+    await page.goto(`/en/app/bookings/new?customer=${customerId}`);
+    const form = page.getByRole("form", { name: B.new });
+    await form.locator("#title").fill(title);
+    trips.push(await capture(page, () => form.getByRole("button", { name: B.create }).click()));
+  }
+  await sendBoth(trips);
+  expect.soft(sql(`select string_agg(title, ',' order by title) from public.bookings where customer_id = '${customerId}'`)).toBe("Family week,Honeymoon");
+
+  const id = sql(`select id from public.bookings where customer_id = '${customerId}' and title = 'Family week'`);
+  const services = [];
+  for (const chosen of ["", supplierId]) {
+    await page.goto(`/en/app/bookings/${id}`);
+    const items = page.getByRole("form", { name: B.addItem });
+    await items.locator("#serviceType").selectOption("hotel");
+    await items.locator("#supplier").selectOption(chosen);
+    await items.locator("#costAmount").fill("4000");
+    await items.locator("#sellingAmount").fill("5250.75");
+    services.push(await capture(page, () => items.getByRole("button", { name: B.addItem }).click()));
+  }
+  await sendBoth(services);
+  expect.soft(itemsOf(id)).toBe(2);
+
+  // A grandfather and a grandson of one name: two travellers, each with his own birth date and passport.
+  const item = sql(`select id from public.booking_items where booking_id = '${id}' order by created_at limit 1`);
+  const namesakes = [];
+  for (const [birthDate, passport] of [["1948-02-03", "A10000001"], ["2011-05-06", "A20000002"]]) {
+    await page.goto(`/en/app/bookings/${id}`);
+    const line = page.getByTestId("booking-item").filter({ has: page.locator(`[id="${item}-firstName"]`) });
+    await line.locator("summary", { hasText: B.addTraveller }).click();
+    const traveller = line.getByRole("form", { name: B.addTraveller });
+    await traveller.locator(`[id="${item}-firstName"]`).fill("Mahmoud");
+    await traveller.locator(`[id="${item}-familyName"]`).fill("Samir");
+    await traveller.locator(`[id="${item}-birthDate"]`).fill(birthDate);
+    await traveller.locator(`[id="${item}-passportNumber"]`).fill(passport);
+    namesakes.push(await capture(page, () => traveller.getByRole("button", { name: B.addTraveller }).click()));
+  }
+  await sendBoth(namesakes);
+  expect(sql(`select string_agg(passport_number, ',' order by passport_number) from public.passengers where customer_id = '${customerId}'`)).toBe("A10000001,A20000002");
+  expect(count(`select count(*) from public.booking_item_passengers where booking_item_id = '${item}'`)).toBe(2);
+});
+
 test("a seller books a customer from its page once per send, adds a service and a traveller, and a manager approves it", async ({ page, browser, request }) => {
   test.setTimeout(120_000);
   await as(page, "seller");

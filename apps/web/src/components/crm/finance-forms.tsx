@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { advanceRefund, createInvoice, issueReceipt, moveInvoice, recordPayment, recordRefund, recordSupplierPayment, removeSalesTarget, setSalesTarget } from "@/app/actions/finance";
 import { CodeSelect, ReasonField, WriteAlert } from "@/components/crm/write-forms";
@@ -12,8 +12,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { REFUND_MOVES } from "@/lib/crm-params";
 
 // S5: the finance forms. Each posts to its own action in app/actions/finance.ts, which writes through the RPC as the
-// signed-in user; the currency is never the browser's (the action reads the company's, or the invoice's), and a keyless
-// create carries `since` (when the page was read) so a resend finds what the first made.
+// signed-in user; the currency is never the browser's (the action reads the company's, or the invoice's), and a create
+// carries the key its page made, under which the database makes one record.
 
 type Party = { id: string; full_name: string };
 type BookingChoice = { id: string; title: string; booking_reference: string | null };
@@ -106,7 +106,7 @@ function PaidFields({ label, hint, reference, values }: { label: string; hint: s
 }
 
 /** A new draft invoice for one customer, optionally for one of their bookings. */
-export function InvoiceForm({ since, customer, bookings, currency }: { since: string; customer: Party; bookings: BookingChoice[]; currency: string }) {
+export function InvoiceForm({ idempotencyKey, customer, bookings, currency }: { idempotencyKey: string; customer: Party; bookings: BookingChoice[]; currency: string }) {
   const t = useTranslations("Invoices");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -116,7 +116,7 @@ export function InvoiceForm({ since, customer, bookings, currency }: { since: st
   return (
     <form action={action} aria-label={t("new")} className={FORM}>
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="customerId" value={customer.id} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
@@ -187,7 +187,7 @@ export function InvoiceMoves({ invoiceId, from, mayInvoice, mayVoid }: { invoice
 }
 
 /** A customer payment on an issued invoice, in the invoice's currency; the database refuses more than is still owed. */
-export function PaymentForm({ invoiceId, since, currency, methods }: { invoiceId: string; since: string; currency: string; methods: string[] }) {
+export function PaymentForm({ invoiceId, idempotencyKey, currency, methods }: { invoiceId: string; idempotencyKey: string; currency: string; methods: string[] }) {
   const t = useTranslations("Invoices");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -197,7 +197,7 @@ export function PaymentForm({ invoiceId, since, currency, methods }: { invoiceId
   return (
     <form action={action} aria-label={t("pay")} className={FORM} data-print="hide">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="invoiceId" value={invoiceId} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
@@ -236,14 +236,14 @@ export function ReceiptButton({ paymentId, invoiceId }: { paymentId: string; inv
 
 /** A refund request for one customer, optionally against one of their bookings or the payment it returns. */
 export function RefundForm({
-  since,
+  idempotencyKey,
   customer,
   bookings,
   payments,
   reasons,
   currency,
 }: {
-  since: string;
+  idempotencyKey: string;
   customer: Party;
   bookings: BookingChoice[];
   payments: PaymentChoice[];
@@ -259,7 +259,7 @@ export function RefundForm({
   return (
     <form action={action} aria-label={t("new")} className={FORM}>
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="customerId" value={customer.id} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
@@ -316,7 +316,7 @@ export function RefundMoves({ id, from, mayMove }: { id: string; from: string; m
 }
 
 /** A payment we made to a supplier, in the company's currency. */
-export function SupplierPaymentForm({ since, suppliers, methods, currency }: { since: string; suppliers: { id: string; name: string }[]; methods: string[]; currency: string }) {
+export function SupplierPaymentForm({ idempotencyKey, suppliers, methods, currency }: { idempotencyKey: string; suppliers: { id: string; name: string }[]; methods: string[]; currency: string }) {
   const t = useTranslations("SupplierPayments");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -326,7 +326,7 @@ export function SupplierPaymentForm({ since, suppliers, methods, currency }: { s
   return (
     <form action={action} aria-label={t("new")} className={FORM}>
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
         <Field>

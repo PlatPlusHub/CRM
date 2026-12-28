@@ -98,6 +98,10 @@ select lives_ok(
       (select id from public.documents where tenant_id = '46000000-0000-0000-0000-000000000001' and title = 'Layla passport'),
       'layla-v2.pdf','pdf')$$,
   'superseding the document with a new version also needs no path');
+-- Its file arrives and is confirmed, which makes it the current version (SPEC-378).
+insert into storage.objects (bucket_id, name, metadata)
+select 'documents', storage_path, '{"size":1,"mimetype":"application/pdf"}' from public.document_versions where file_name = 'layla-v2.pdf';
+select app.confirm_document_file(id) from public.document_versions where file_name = 'layla-v2.pdf';
 
 reset role;
 select set_config('request.jwt.claims', null, true);

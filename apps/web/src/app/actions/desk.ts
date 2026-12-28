@@ -34,7 +34,7 @@ async function fileCase(table: CaseTable, formData: FormData, parsed: { ok: true
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const seen = input.since ? await findOwnCase(table, { customerId: input.customerId, title: input.title, since: input.since }) : null;
+  const seen = input.since ? await findOwnCase(table, { ...input, since: input.since }) : null;
   if (seen) return page(`${CASE_PATH[table]}/${seen}`, formData);
   const { data, error } =
     table === "service_requests"

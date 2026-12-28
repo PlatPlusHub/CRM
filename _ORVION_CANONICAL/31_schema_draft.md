@@ -1490,10 +1490,12 @@ Core fields:
 - uploaded_by
 - uploaded_at
 - is_current
+- awaiting_file
 
 Rules:
 
 - At most one document_versions row per document_id may have is_current = true.
+- awaiting_file is true until `app.confirm_document_file` finds the version's file in storage; a waiting version is never current (SPEC-378).
 
 ## document_links
 

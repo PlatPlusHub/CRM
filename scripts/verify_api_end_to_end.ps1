@@ -196,7 +196,7 @@ Check "the passenger is linked to the booking item" ($r.StatusCode -eq 200) "$($
 # =============================================================================================
 Write-Host "`n-- documents --"
 $r = Rpc $jwtEmp 'upload_document' @{ p_document_type_code = 'passport'; p_title = 'Ahmed passport'; p_file_name = 'passport.pdf'; p_file_type_code = 'pdf'; p_link_target_type = 'passenger'; p_link_target_id = $paxId }
-Check "employee uploads a passenger document" ($r.StatusCode -eq 200) "$($r.StatusCode) $($r.Content)"
+Check "employee prepares a passenger document (its file: verify_storage_end_to_end)" ($r.StatusCode -eq 200) "$($r.StatusCode) $($r.Content)"
 
 # =============================================================================================
 # 13-15. INVOICE -> PAYMENT -> RECEIPT.

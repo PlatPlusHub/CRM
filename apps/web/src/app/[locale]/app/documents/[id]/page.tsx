@@ -41,7 +41,7 @@ async function DocumentRecord({ params }: { params: Promise<{ locale: string; id
   if (!data) notFound();
   const { document: doc, mayAddVersion, mayArchive, mayHold } = data;
   // After the dynamic reads, so each render (including the one after a write) gives the forms a new start.
-  const since = new Date().toISOString();
+  const idempotencyKey = crypto.randomUUID();
   const target = attachedTo(doc, crm);
   const day = (value: string) => <time dateTime={value}>{format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" })}</time>;
   return (
@@ -133,6 +133,7 @@ async function DocumentRecord({ params }: { params: Promise<{ locale: string; id
                     <span className="font-medium tabular-nums">{d("version", { number: v.version_number })}</span>
                     <bdi className="truncate">{v.file_name}</bdi>
                     {v.is_current ? <span className={`${badge} bg-mod/10 text-foreground`}>{d("current")}</span> : null}
+                    {v.awaiting_file ? <span className={`${badge} text-muted-foreground`}>{d("notReceived")}</span> : null}
                   </div>
                   <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                     {size ? <span>{size}</span> : null}
@@ -148,7 +149,7 @@ async function DocumentRecord({ params }: { params: Promise<{ locale: string; id
 
       {mayAddVersion || mayArchive || mayHold ? (
         <div className="flex flex-col gap-2">
-          {mayAddVersion ? <DocumentVersionForm key={since} documentId={doc.id} since={since} /> : null}
+          {mayAddVersion ? <DocumentVersionForm key={idempotencyKey} documentId={doc.id} idempotencyKey={idempotencyKey} /> : null}
           {mayHold ? <DocumentHoldForm key={`hold-${String(doc.legal_hold_active)}`} documentId={doc.id} active={doc.legal_hold_active} /> : null}
           {mayArchive ? <ArchiveDocumentForm documentId={doc.id} /> : null}
         </div>

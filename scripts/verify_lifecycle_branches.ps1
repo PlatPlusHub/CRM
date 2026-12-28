@@ -304,6 +304,17 @@ $docSoon = Val (Rpc $emp 'upload_document' @{ p_document_type_code = 'passport';
 $docLater = Val (Rpc $emp 'upload_document' @{ p_document_type_code = 'passport'; p_title = 'Mona passport (fine)'; p_file_name = 'mona2.pdf'; p_file_type_code = 'pdf'; p_link_target_type = 'passenger'; p_link_target_id = $pax; p_expires_at = $later })
 Check "two passports are on file: one expiring in 10 days, one in 400" (($null -ne $docSoon) -and ($null -ne $docLater)) "soon=$docSoon later=$docLater"
 
+# SPEC-378 (`20261226100000`): a passport nobody has sent is not a passport on file, so it cannot be about to expire.
+$exp0 = @(Val (Rpc $emp 'expiring_documents' @{ p_within_days = 30 }))
+Check "before its scan arrives the expiring passport is not reported -- there is nothing on file to renew" (($exp0 | Where-Object { $_.document_id -eq $docSoon }).Count -eq 0) "rows=$($exp0.Count)"
+foreach ($doc in @($docSoon, $docLater)) {
+    $ver, $path = "$(Psql "select id::text || ' ' || storage_path from public.document_versions where document_id = '$doc';")".Trim() -split ' '
+    $put = Invoke-WebRequest -Uri "$API/storage/v1/object/documents/$path" -Method Post -SkipHttpErrorCheck `
+        -Headers @{ apikey = $ANON; Authorization = "Bearer $emp" } -ContentType 'application/pdf' -Body ([Text.Encoding]::UTF8.GetBytes('%PDF-1.4 passport'))
+    $r = Rpc $emp 'confirm_document_file' @{ p_version_id = $ver }
+    Check "the scan is stored and its version becomes the one people open" ((Ok $put) -and (Val $r) -eq 'current') "put=$($put.StatusCode) answer=$($r.Content)"
+}
+
 $exp30 = @(Val (Rpc $emp 'expiring_documents' @{ p_within_days = 30 }))
 Check "the 30-day window finds the expiring passport" (($exp30 | Where-Object { $_.document_id -eq $docSoon }).Count -eq 1) "rows=$($exp30.Count)"
 Check "...and does NOT drag in the one that is fine -- the window is a real filter, not a list of every document" (($exp30 | Where-Object { $_.document_id -eq $docLater }).Count -eq 0) "rows=$($exp30.Count)"

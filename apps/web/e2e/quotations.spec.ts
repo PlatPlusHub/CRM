@@ -91,6 +91,40 @@ test("a seller quotes a customer from its page, prices it once per send, and sen
   await expect(page.getByRole("region", { name: Q.title }).getByTestId("quotation-row")).toHaveCount(1);
 });
 
+test("quotation forms open at once each make their quotation, and one sent twice makes one", async ({ page, request }) => {
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customerId = await newCustomer(db, unique("Nadia Fouad"));
+  const sends: Awaited<ReturnType<typeof capture>>[] = [];
+  const [may, june] = ["1 May 2031 UTC", "1 Jun 2031 UTC"].map((day) => new Date(day).toISOString().slice(0, 10));
+  for (const lastDay of [may, june, may]) {
+    await page.goto(`/en/app/quotations/new?customer=${customerId}`);
+    const form = page.getByRole("form", { name: Q.new });
+    await form.locator("#validUntil").fill(lastDay);
+    sends.push(await capture(page, () => form.getByRole("button", { name: Q.create }).click()));
+  }
+  // Three sends at once, then one more.
+  const again = async (send: (typeof sends)[number]) => {
+    const answers = await Promise.all(Array.from({ length: 3 }, () => send(page.request)));
+    for (const answer of [...answers, await send(page.request)]) expect(answer.status()).toBeLessThan(400);
+  };
+  const [first, longer, secondOption] = sends;
+  await again(first);
+  expect(quotationsOf(customerId)).toBe(1);
+  const id = quotationOf(customerId);
+  await again(longer);
+  expect(sql(`select string_agg((valid_until at time zone 'Africa/Cairo')::date::text, ' ' order by valid_until) from public.quotations where customer_id = '${customerId}'`)).toBe(`${may} ${june}`);
+
+  // The first form sent again after its quotation was priced still adds none; a third form with the same last day is another option.
+  const priced = await db.rpc("add_quotation_item", { p_quotation_id: id, p_service_type_code: "hotel", p_quantity: 1, p_unit_price: 1500 });
+  expect(priced.status(), await priced.text()).toBe(200);
+  await again(first);
+  expect(quotationsOf(customerId)).toBe(2);
+  await again(secondOption);
+  expect(quotationsOf(customerId)).toBe(3);
+  expect(itemsOf(id)).toBe(1);
+});
+
 test("a rejected quotation keeps its reason and reopens as a draft; a lead's quotation names the lead", async ({ page, request }) => {
   await as(page, "seller");
   const db = api(request, await tokenOf(page.context()));

@@ -52,13 +52,13 @@ async function NewQuotation({ params, searchParams }: { params: Promise<{ locale
   if (customerId) {
     const parties = await getQuotationParties(customerId, one(query.lead) || null);
     // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.
-    const since = new Date().toISOString();
+    const idempotencyKey = crypto.randomUUID();
     return (
       <>
         {header}
         {parties ? <CreditWarning customerId={customerId} locale={locale} /> : null}
         {parties ? (
-          <QuotationForm key={since} since={since} customer={parties.customer} lead={parties.lead} currency={options.currency} />
+          <QuotationForm key={idempotencyKey} idempotencyKey={idempotencyKey} customer={parties.customer} lead={parties.lead} currency={options.currency} />
         ) : (
           <Empty icon={Building2}>{q("unquotable")}</Empty>
         )}

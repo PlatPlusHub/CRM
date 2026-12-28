@@ -108,6 +108,10 @@ test("a marketer adds a campaign, runs it, logs an ad call and records its quali
   await page.locator("#conversionAt").fill("");
   await page.locator("#campaign").selectOption(campaignId);
   const record = await capture(page, () => form.getByRole("button", { name: M.record }).click());
+  // The same kind with a value, from a second form opened before the first was sent: a conversion of its own, sent at the end.
+  await page.reload();
+  await page.locator("#conversionValue").fill("750");
+  const valued = await capture(page, () => form.getByRole("button", { name: M.record }).click());
   for (let i = 0; i < 2; i++) expect((await record(page.request)).status()).toBeLessThan(400);
   expect(conversionsOn(leadId)).toBe(1);
   expect(sql(`select marketing_campaign_id from public.offline_conversions where lead_id = '${leadId}'`)).toBe(campaignId);
@@ -123,6 +127,9 @@ test("a marketer adds a campaign, runs it, logs an ad call and records its quali
   const listed = page.getByTestId("conversion").filter({ hasText: title });
   await expect(listed).toHaveCount(1);
   await expect(listed).toContainText(M.delivery.none);
+
+  for (let i = 0; i < 2; i++) expect((await valued(page.request)).status()).toBeLessThan(400);
+  expect(sql(`select string_agg(coalesce(trim_scale(conversion_value)::text, '-'), ' ' order by conversion_value) from public.offline_conversions where lead_id = '${leadId}'`)).toBe("750 -");
 });
 
 test("a seller sees no marketing and the database refuses their conversion", async ({ page, request }) => {

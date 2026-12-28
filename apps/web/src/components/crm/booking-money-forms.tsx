@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { createInstalmentPlan, settleCancellation } from "@/app/actions/finance";
 import { Disclosure } from "@/components/app/disclosure";
 import { money } from "@/components/crm/display";
@@ -11,6 +11,7 @@ import { CodeSelect, ReasonField, WriteAlert } from "@/components/crm/write-form
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { agencyKeeps, type Instalment, leftToPlan, MAX_INSTALMENTS, splitEvenly } from "@/lib/instalments";
 

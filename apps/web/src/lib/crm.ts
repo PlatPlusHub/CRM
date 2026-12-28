@@ -39,7 +39,15 @@ import {
   zonedDay,
 } from "@/lib/crm-params";
 import { dailySeries, totalsBy, utcDays } from "@/lib/charts";
-import { priceMoved, priceSeen, REMINDER_KINDS } from "@/lib/crm-forms";
+import {
+  type BookingInput,
+  type BookingItemInput,
+  type CaseInput,
+  type PassengerInput,
+  priceMoved,
+  priceSeen,
+  REMINDER_KINDS,
+} from "@/lib/crm-forms";
 import { everyRow, MOST_ROWS, PAGE_ROWS } from "@/lib/rows";
 import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
 import { coversKey, managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
@@ -554,6 +562,7 @@ export async function listCalendar({ from, to, firstDate, lastDate }: { from: st
       .from("documents")
       .select("id, title, document_type_code, expires_at")
       .eq("is_archived", false)
+      .not("current_version_id", "is", null)
       // Expiry is kept as the end of its UTC day (parseDocumentForm), so its date is the UTC date.
       .gte("expires_at", `${firstDate}T00:00:00Z`)
       .lte("expires_at", `${lastDate}T23:59:59.999Z`)
@@ -760,11 +769,23 @@ export type WorkspaceKpis = Awaited<ReturnType<typeof getWorkspaceKpis>>;
  * marketing screens need the quality signal, not the person. Nothing here sends anything to an ad platform.
  */
 
+type ReplayEvent = "marketing_campaign_created" | "offline_conversion_created" | "supplier_created";
+
+/** What a form sent, with the time its page was read. */
+type Sent<Input> = Omit<Input, "since"> & { since: string };
+
 /**
- * The replay check of the marketing writes, whose tables carry no created_by: the entity of an event this caller
- * recorded at or after `since` with the same payload, or null. Events RLS lets every caller read their own events.
+ * One detail of a replay check, an empty one as null. A resend repeats every detail, so a check compares all that tell two
+ * records apart: with fewer, a second form opened before the first was sent would lose its record without a word.
+ * A long text or a passport number is compared here, never in the request's address, which is logged and holds about 8,000 bytes.
  */
-export async function findOwnRecentEvent(type: "marketing_campaign_created" | "offline_conversion_created" | "supplier_created" | "document_uploaded" | "document_version_created", since: string, payload: Record<string, string | null>) {
+const sent = (value: string | null) => [value === null ? "is" : "eq", value] as const;
+
+/**
+ * The replay check of the writes whose tables carry no created_by: the entity of an event this caller recorded at or
+ * after `since` with the same payload, or null.
+ */
+export async function findOwnRecentEvent(type: ReplayEvent, since: string, payload: Record<string, string | number | null>) {
   const staff = await getStaff();
   if (!staff) return null;
   const { data, error } = await (await database())
@@ -899,17 +920,6 @@ export async function getQuotationState(id: string) {
 export async function getQuotationOptions() {
   const [keys, codes, currency] = await Promise.all([getPermissionKeys(), catalogCodes(["service_type", "pilgrimage_category"]), getTenantCurrency()]);
   return { keys, currency, services: codes.get("service_type") ?? [], categories: codes.get("pilgrimage_category") ?? [], mayCreate: keys.has("CREATE_QUOTATION") };
-}
-
-/** The replay check of create_quotation: the caller's quotation for the same customer and lead made at or after `since`. */
-export async function findOwnQuotation({ customerId, leadId, since }: { customerId: string; leadId: string | null; since: string }) {
-  const staff = await getStaff();
-  if (!staff) return null;
-  let query = (await database()).from("quotations").select("id").eq("created_by", staff.id).eq("customer_id", customerId).gte("created_at", since);
-  query = leadId ? query.eq("lead_id", leadId) : query.is("lead_id", null);
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(1);
-  if (error) fail("recent quotations", error);
-  return data[0]?.id ?? null;
 }
 
 /** The replay check of add_quotation_item, whose rows carry no author: the same line added to the quotation at or after `since`. */
@@ -1111,21 +1121,20 @@ export async function getCaseParties(customerId: string) {
   return { customer: customer.data, bookings: bookings.data };
 }
 
-/** The replay check of create_service_request and create_complaint: the caller's case with that customer and title made at or after `since`. */
-export async function findOwnCase(table: "service_requests" | "complaints", { customerId, title, since }: { customerId: string; title: string; since: string }) {
+/** The replay check of create_service_request and create_complaint: the caller's case of the same words for the customer and booking made at or after `since`. */
+export async function findOwnCase(table: "service_requests" | "complaints", input: Sent<CaseInput>) {
   const staff = await getStaff();
   if (!staff) return null;
   const { data, error } = await (await database())
     .from(table)
-    .select("id")
+    .select("id, title, description")
     .eq("created_by", staff.id)
-    .eq("customer_id", customerId)
-    .eq("title", title)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1);
+    .eq("customer_id", input.customerId)
+    .filter("booking_id", ...sent(input.bookingId))
+    .gte("created_at", input.since)
+    .order("created_at", { ascending: false });
   if (error) fail("recent cases", error);
-  return data[0]?.id ?? null;
+  return data.find((made) => made.title === input.title && made.description === input.description)?.id ?? null;
 }
 
 /** The replay check of start_conversation: the caller's conversation on that channel with that customer (or none) started at or after `since`. */
@@ -1145,15 +1154,13 @@ export async function findOwnMessage({ conversationId, direction, body, since }:
   if (!staff) return null;
   const { data, error } = await (await database())
     .from("conversation_messages")
-    .select("id")
+    .select("id, message_text")
     .eq("conversation_id", conversationId)
     .eq("sender_user_id", staff.id)
     .eq("message_direction_code", direction)
-    .eq("message_text", body)
-    .gte("created_at", since)
-    .limit(1);
+    .gte("created_at", since);
   if (error) fail("recent messages", error);
-  return data[0]?.id ?? null;
+  return data.find((message) => message.message_text === body)?.id ?? null;
 }
 
 export type ServiceRequestRow = Awaited<ReturnType<typeof listServiceRequests>>["rows"][number];
@@ -1540,7 +1547,10 @@ export async function listDocuments({ view, page, q = "" }: { view: DocumentView
   const { from, to } = pageRange(page);
   const supabase = await database();
   if (view === "all") {
+    // A document whose first file has not arrived is shown to the member who started it, who can still send the file.
+    const me = await getStaff();
     let query = supabase.from("documents").select(DOCUMENT_ROW, { count: "exact" }).eq("is_archived", false);
+    query = me ? query.or(`current_version_id.not.is.null,created_by.eq.${me.id}`) : query.not("current_version_id", "is", null);
     if (q) query = query.or(ilikeAny(["title"], q));
     const { data, count, error } = await query
       .order("created_at", { ascending: false })
@@ -1612,12 +1622,6 @@ export async function getDocumentFile(id: string) {
   return data?.current ?? null;
 }
 
-/** The current version's storage path of a document the caller just uploaded: where its file goes. */
-export async function getDocumentUploadPath(id: string) {
-  const file = await getDocumentFile(id);
-  return file?.storage_path ?? null;
-}
-
 /**
  * One document with its versions, newest first, and what the caller may do with it; null when RLS hides it. An
  * archived document stays readable here, with its reason, and takes no new version.
@@ -1630,7 +1634,7 @@ export const getDocument = cache(async (id: string) => {
     supabase
       .from("documents")
       .select(
-        `${DOCUMENT_ROW}, lifecycle_status_code, is_archived, archived_at, archive_reason, legal_hold_active, legal_hold_reason, legal_hold_changed_at, versions:document_versions!document_versions_document_id_fkey(id, version_number, file_name, file_type_code, file_size, uploaded_at, is_current, uploader:users!document_versions_uploaded_by_fkey(full_name))`,
+        `${DOCUMENT_ROW}, lifecycle_status_code, is_archived, archived_at, archive_reason, legal_hold_active, legal_hold_reason, legal_hold_changed_at, versions:document_versions!document_versions_document_id_fkey(id, version_number, file_name, file_type_code, file_size, uploaded_at, is_current, awaiting_file, uploader:users!document_versions_uploaded_by_fkey(full_name))`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -1654,26 +1658,14 @@ export async function getDocumentState(id: string) {
   return data;
 }
 
-/** The storage path a new version's file goes to. */
-export async function getVersionPath(versionId: string) {
-  if (!isUuid(versionId)) return null;
-  const { data, error } = await (await database()).from("document_versions").select("storage_path").eq("id", versionId).maybeSingle();
+/**
+ * The version an upload's file goes to and its storage path: the version just added (by its own id), or the first version
+ * of the document just made.
+ */
+export async function getUpload(by: "id" | "document_id", id: string) {
+  const { data, error } = await (await database()).from("document_versions").select("id, storage_path").eq(by, id).order("version_number").limit(1).maybeSingle();
   if (error) fail("the document version", error);
-  return data?.storage_path ?? null;
-}
-
-/** The newest version of a document with this file name added at or after `since`: a replayed new version. */
-export async function findRecentVersion(documentId: string, fileName: string, since: string) {
-  const { data, error } = await (await database())
-    .from("document_versions")
-    .select("id, storage_path")
-    .eq("document_id", documentId)
-    .eq("file_name", fileName)
-    .gte("uploaded_at", since)
-    .order("uploaded_at", { ascending: false })
-    .limit(1);
-  if (error) fail("the document versions", error);
-  return data[0] ?? null;
+  return data;
 }
 
 /** The booking moves from `status` that the caller's keys allow (advance_booking still decides). */
@@ -1681,20 +1673,28 @@ export function bookingMoves(keys: ReadonlySet<string>, from: string, moves: Rea
   return (moves[from] ?? []).filter((to) => keys.has(BOOKING_MOVE_PERMISSION[`${from}>${to}`] ?? ""));
 }
 
-/** The replay check of create_booking: the caller's booking for the same customer, quotation and lead made at or after `since`. */
-export async function findOwnBooking({ customerId, quotationId, leadId, since }: { customerId: string; quotationId: string | null; leadId: string | null; since: string }) {
+/** The replay check of create_booking: the caller's booking of the same trip for the customer made at or after `since`. The typed words are compared here, so they never travel in a request address. */
+export async function findOwnBooking(input: Sent<BookingInput>) {
   const staff = await getStaff();
   if (!staff) return null;
-  let query = (await database()).from("bookings").select("id").eq("created_by", staff.id).eq("customer_id", customerId).gte("created_at", since);
-  query = quotationId ? query.eq("quotation_id", quotationId) : query.is("quotation_id", null);
-  query = leadId ? query.eq("lead_id", leadId) : query;
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(1);
+  let query = (await database())
+    .from("bookings")
+    .select("id, title, destination_city")
+    .eq("created_by", staff.id)
+    .eq("customer_id", input.customerId)
+    .filter("quotation_id", ...sent(input.quotationId))
+    .filter("travel_start_date", ...sent(input.travelStart))
+    .filter("travel_end_date", ...sent(input.travelEnd))
+    .filter("destination_country_code", ...sent(input.countryCode))
+    .gte("created_at", input.since);
+  if (input.leadId) query = query.eq("lead_id", input.leadId);
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error) fail("recent bookings", error);
-  return data[0]?.id ?? null;
+  return data.find((made) => made.title === input.title && made.destination_city === input.city)?.id ?? null;
 }
 
 /** The replay check of create_booking_item: the caller's same line on the booking at or after `since`. */
-export async function findBookingItem(input: { bookingId: string; serviceTypeCode: string; costAmount: number; sellingAmount: number; since: string }) {
+export async function findBookingItem(input: Sent<BookingItemInput>) {
   const staff = await getStaff();
   if (!staff) return null;
   const supabase = await database();
@@ -1704,7 +1704,9 @@ export async function findBookingItem(input: { bookingId: string; serviceTypeCod
     .eq("booking_id", input.bookingId)
     .eq("created_by", staff.id)
     .eq("service_type_code", input.serviceTypeCode)
+    .eq("currency_code", input.currencyCode)
     .eq("selling_amount", input.sellingAmount)
+    .filter("supplier_id", ...sent(input.supplierId))
     .gte("created_at", input.since);
   if (error) fail("booking items", error);
   if (!data.length) return null;
@@ -1719,19 +1721,25 @@ export async function findBookingItem(input: { bookingId: string; serviceTypeCod
   return same.data[0]?.booking_item_id ?? null;
 }
 
-/** The replay check of create_passenger: the customer's traveller of the same name added at or after `since`. */
-export async function findPassenger(input: { customerId: string; firstName: string; familyName: string; since: string }) {
+/** The replay check of create_passenger: the customer's traveller of the same name, birth date and passport added at or after `since`. */
+export async function findPassenger(input: Sent<PassengerInput> & { firstName: string; familyName: string }) {
   const { data, error } = await (await database())
     .from("passengers")
-    .select("id")
+    .select("id, date_of_birth, nationality_code, passport_number, passport_expiry_date")
     .eq("customer_id", input.customerId)
     .eq("first_name", input.firstName)
     .eq("family_name", input.familyName)
     .gte("created_at", input.since)
-    .order("created_at", { ascending: false })
-    .limit(1);
+    .order("created_at", { ascending: false });
   if (error) fail("travellers", error);
-  return data[0]?.id ?? null;
+  const same = data.find(
+    (traveller) =>
+      traveller.date_of_birth === input.birthDate &&
+      traveller.nationality_code === input.nationality &&
+      traveller.passport_number === input.passportNumber &&
+      traveller.passport_expiry_date === input.passportExpiry,
+  );
+  return same?.id ?? null;
 }
 
 /** A customer's travellers on file, to add to an item without typing them again. */
@@ -1997,76 +2005,11 @@ export async function getFinanceParties(customerId: string) {
   return { customer: customer.data, bookings: bookings.data, payments: payments.data };
 }
 
-/** The newest row of a replay check, or null; the finance functions take no idempotency key. */
+/** The newest row of a replay check, or null. */
 async function newest<R>(query: PromiseLike<{ data: R[] | null; error: unknown }>, what: string) {
   const { data, error } = await query;
   if (error) fail(what, error);
   return data?.[0] ?? null;
-}
-
-/** The replay check of create_invoice: the caller's invoice for the same customer and total made at or after `since`. */
-export async function findOwnInvoice({ customerId, totalAmount, since }: { customerId: string; totalAmount: number; since: string }) {
-  const staff = await getStaff();
-  if (!staff) return null;
-  const query = (await database())
-    .from("invoices")
-    .select("id")
-    .eq("created_by", staff.id)
-    .eq("customer_id", customerId)
-    .eq("total_amount", totalAmount)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  return (await newest(query, "recent invoices"))?.id ?? null;
-}
-
-/** The replay check of record_payment: the caller's payment of the same amount allocated to the invoice since `since`. */
-export async function findOwnPayment({ invoiceId, amount, since }: { invoiceId: string; amount: number; since: string }) {
-  const staff = await getStaff();
-  if (!staff) return null;
-  const query = (await database())
-    .from("payment_allocations")
-    .select("payment_id")
-    .eq("created_by", staff.id)
-    .eq("invoice_id", invoiceId)
-    .eq("allocated_amount", amount)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  return (await newest(query, "recent payments"))?.payment_id ?? null;
-}
-
-/** The replay check of record_refund: the caller's refund of the same amount for the customer since `since`. */
-export async function findOwnRefund({ customerId, amount, since }: { customerId: string; amount: number; since: string }) {
-  const staff = await getStaff();
-  if (!staff) return null;
-  const query = (await database())
-    .from("refunds")
-    .select("id")
-    .eq("created_by", staff.id)
-    .eq("customer_id", customerId)
-    .eq("amount", amount)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  return (await newest(query, "recent refunds"))?.id ?? null;
-}
-
-/** The replay check of record_supplier_payment: the caller's payment of the same amount to the supplier since `since`. */
-export async function findOwnSupplierPayment({ supplierId, amount, since }: { supplierId: string; amount: number; since: string }) {
-  const staff = await getStaff();
-  if (!staff) return null;
-  const query = (await database())
-    .from("payments")
-    .select("id")
-    .eq("created_by", staff.id)
-    .eq("payment_direction_code", "supplier_payment")
-    .eq("supplier_id", supplierId)
-    .eq("amount", amount)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  return (await newest(query, "recent supplier payments"))?.id ?? null;
 }
 
 /**

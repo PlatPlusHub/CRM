@@ -50,12 +50,12 @@ async function NewRefund({ params, searchParams }: { params: Promise<{ locale: s
   }
   if (customerId) {
     const parties = await getFinanceParties(customerId);
-    const since = new Date().toISOString();
+    const idempotencyKey = crypto.randomUUID();
     return (
       <>
         {header}
         {parties ? (
-          <RefundForm key={since} since={since} customer={parties.customer} bookings={parties.bookings} payments={parties.payments} reasons={options.refundReasons} currency={options.currency ?? ""} />
+          <RefundForm key={idempotencyKey} idempotencyKey={idempotencyKey} customer={parties.customer} bookings={parties.bookings} payments={parties.payments} reasons={options.refundReasons} currency={options.currency ?? ""} />
         ) : (
           <Empty icon={Building2}>{t("unknownCustomer")}</Empty>
         )}

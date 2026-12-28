@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
-import { as, SINAI, sql, tokenOf, unique } from "./staff";
+import { as, capture, count, loseAnswer, SINAI, sql, tokenOf, unique } from "./staff";
 import { api, expectAccessible, freshCode, signIn } from "./support";
 
 // FE-6 S5: the finance desk. The cashier is a Sinai finance manager (high risk, so TOTP is enrolled inline; the seed
@@ -209,6 +209,88 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: ar.Invoices.payments })).toBeVisible();
   await expectAccessible(page);
+
+  // Two forms open at once with the same sum and one other detail apart are two records. Each form's first send saves,
+  // four sends of it at once still save one, and sending it again later adds none.
+  const otherBooking = await ok(
+    await db.rpc("create_booking", { p_customer_id: customerId, p_title: unique("Luxor cruise"), p_branch_id: SINAI.branch, p_department_id: SINAI.sales }),
+  );
+  const twoForms = async (path: string, form: string, button: string, fields: Record<string, string>, differs: [string, string, string], made: string, kept: string) => {
+    const [field, ...answers] = differs;
+    const before = count(made);
+    const sends = [];
+    for (const answer of answers) {
+      await page.goto(path);
+      const open = page.getByRole("form", { name: form });
+      for (const [id, value] of Object.entries({ ...fields, [field]: answer })) {
+        const input = open.locator(`#${id}`);
+        if (await input.evaluate((el) => el.tagName === "SELECT")) await input.selectOption(value);
+        else await input.fill(value);
+      }
+      sends.push(await capture(page, () => open.getByRole("button", { name: button, exact: true }).click()));
+    }
+    for (const [n, send] of sends.entries()) {
+      const answers = await Promise.all(Array.from({ length: 4 }, () => send(page.request)));
+      expect(answers.map((a) => a.status() < 400)).toEqual(Array(4).fill(true));
+      expect.soft(count(made) - before, `${path}: ${field}, form ${n + 1}`).toBe(n + 1);
+    }
+    for (const send of sends) expect((await send(page.request)).status()).toBeLessThan(400);
+    expect.soft(count(made) - before, `${path}: ${field}, sent again`).toBe(2);
+    // The two records hold what each form said.
+    expect.soft(sql(made.replace("count(*)", `string_agg((${kept})::text, ' ' order by created_at)`)).split(" ").slice(-2), `${path}: ${field}, as saved`).toEqual(answers);
+  };
+  const pays = `select count(*) from public.payments where payment_direction_code = 'supplier_payment' and supplier_id = '${supplierId}'`;
+  const pay3 = { supplierId, amount: "410", method: "cash", reference: "" };
+  await twoForms("/en/app/supplier-payments/new", P.new, P.create, pay3, ["reference", "SP-A", "SP-B"], pays, "reference_number");
+  await twoForms("/en/app/supplier-payments/new", P.new, P.create, { ...pay3, amount: "420" }, ["method", "cash", "bank_transfer"], pays, "payment_method_code");
+  await twoForms("/en/app/supplier-payments/new", P.new, P.create, { ...pay3, amount: "430" }, ["paidAt", "2026-12-01T10:00", "2026-12-08T10:00"], pays, `to_char(paid_at at time zone 'Africa/Cairo', 'YYYY-MM-DD"T"HH24:MI')`);
+  const invoices = `select count(*) from public.invoices where customer_id = '${customerId}'`;
+  await twoForms(`/en/app/invoices/new?customer=${customerId}`, I.new, I.create, { totalAmount: "700" }, ["bookingId", bookingId, otherBooking], invoices, "booking_id");
+  const refunds = `select count(*) from public.refunds where customer_id = '${customerId}'`;
+  await twoForms(`/en/app/refunds/new?customer=${customerId}`, R.new, R.create, { amount: "50", refundReason: "price_difference" }, ["bookingId", bookingId, otherBooking], refunds, "booking_id");
+  const owed = sql(`select id from public.invoices where customer_id = '${customerId}' and booking_id = '${bookingId}' and total_amount = 700`);
+  const cashier = api(request, await tokenOf(page.context()));
+  expect((await cashier.rpc("issue_invoice", { p_invoice_id: owed, p_reason: "Sent to the customer" })).status()).toBeLessThan(300);
+  const allocated = `select count(*) from public.payment_allocations where invoice_id = '${owed}'`;
+  await twoForms(`/en/app/invoices/${owed}`, I.pay, I.pay, { amount: "150", method: "bank_transfer" }, ["reference", "TRX-1", "TRX-2"], allocated, "select p.reference_number from public.payments p where p.id = payment_id");
+
+  // The payment is saved but its answer is lost: the form keeps what was typed, and the same send again adds no second one.
+  const before = count(pays);
+  const saved = () => sql(`select id || ' ' || amount::int || ' ' || payment_method_code from public.payments where supplier_id = '${supplierId}' order by created_at desc limit 1`);
+  await page.goto("/en/app/supplier-payments/new");
+  const paying = page.getByRole("form", { name: P.new });
+  await paying.locator("#supplierId").selectOption(supplierId);
+  await paying.locator("#amount").fill("440");
+  await paying.locator("#method").selectOption("cash");
+  const send = () => paying.getByRole("button", { name: P.create, exact: true }).click();
+  await loseAnswer(page, send);
+  await expect(paying.getByText(C.write.error.unsure)).toBeVisible();
+  await expect(paying.locator("#supplierId")).toHaveValue(supplierId);
+  await expect(paying.locator("#amount")).toHaveValue("440");
+  await expect(paying.locator("#method")).toHaveValue("cash");
+  expect(count(pays) - before).toBe(1);
+  const first = saved();
+  expect(first).toMatch(/ 440 cash$/);
+  await send();
+  await expect(page).not.toHaveURL(/\/new$/);
+  expect(count(pays) - before).toBe(1);
+  expect(saved()).toBe(first);
+
+  // A page left open over a release sends an action the server no longer knows: nothing is saved, and the page says it
+  // failed instead of asking for the same send again, which could never work.
+  await page.goto("/en/app/supplier-payments/new");
+  await paying.locator("#supplierId").selectOption(supplierId);
+  await paying.locator("#amount").fill("450");
+  await paying.locator("#method").selectOption("cash");
+  await page.route("**/supplier-payments/new", (route, sent) =>
+    sent.method() === "POST" ? route.continue({ headers: { ...sent.headers(), "next-action": "0".repeat(42) } }) : route.continue(),
+  );
+  await send();
+  await expect(page.getByRole("heading", { name: en.Error.title })).toBeVisible();
+  expect(count(pays) - before).toBe(1);
+  await page.unroute("**/supplier-payments/new");
+  await page.getByRole("button", { name: en.Error.retry }).click();
+  await expect(paying.locator("#amount")).toBeVisible();
 });
 
 test("a seller holds no finance writes: each form refuses and the database agrees", async ({ page, request }) => {

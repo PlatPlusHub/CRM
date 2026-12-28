@@ -50,12 +50,25 @@ insert into s135 values
   ('fn', (select md5(pg_get_functiondef('app.enforce_document_version_integrity'::regproc))));
 grant select, insert on s135 to authenticated;
 
+-- The file of the document's waiting version arrives and is confirmed, as the web app does it (SPEC-378).
+create function pg_temp.arrive(p_document uuid) returns text language plpgsql as $arrive$
+declare v record;
+begin
+  select id, storage_path, file_size into strict v from public.document_versions
+  where document_id = p_document and awaiting_file order by version_number desc limit 1;
+  insert into storage.objects (bucket_id, name, metadata)
+  values ('documents', v.storage_path, jsonb_build_object('size', coalesce(v.file_size, 1), 'mimetype', 'application/pdf'));
+  return app.confirm_document_file(v.id);
+end $arrive$;
+
 -- The owner uploads a contract, replaces it, and sets the counsel-advised 3650-day period.
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"13500000-0000-0000-0000-0000000000a1","aal":"aal2"}',true);
 insert into s135 select 'doc', app.upload_document('contract','Supplier contract','orig.pdf','pdf','supplier','13500000-0000-0000-0000-0000000005a1',100);
+select pg_temp.arrive((select v from s135 where k = 'doc')::uuid);
 insert into s135 select 'v1', current_version_id from public.documents where id = (select v from s135 where k = 'doc')::uuid;
 insert into s135 select 'v2', app.add_document_version((select v from s135 where k = 'doc')::uuid,'amended.pdf','pdf',120);
+select pg_temp.arrive((select v from s135 where k = 'doc')::uuid);
 insert into public.document_retention_policies (tenant_id, document_type_code, retention_days, reason, is_active)
 values ('13500000-0000-0000-0000-000000000001','contract',3650,'counsel: ten years',true);
 reset role;
@@ -116,7 +129,7 @@ select set_config('request.jwt.claims','{"sub":"13500000-0000-0000-0000-00000000
 select throws_ok(format($$update public.document_versions set uploaded_at = '2999-01-01' where id = %L$$, (select v from s135 where k = 'v1')),
   '42501','a document version''s identity is immutable: add a new version instead of rewriting one',
   'DOOR: the employee cannot forward-date it off the list -- a hold without the hold''s authority (DOC-7)');
-select lives_ok(format($$select app.add_document_version(%L, 'third.pdf', 'pdf', 10)$$, (select v from s135 where k = 'doc')),
+select lives_ok(format($$select app.add_document_version(%1$L, 'third.pdf', 'pdf', 10); select pg_temp.arrive(%1$L)$$, (select v from s135 where k = 'doc')),
   'CONTROL: adding a version, which demotes the current one by UPDATE, still works');
 
 -- ================================================================================================

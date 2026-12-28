@@ -2,9 +2,10 @@
 
 import { Check as CheckMark, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useRef, useState } from "react";
 import { useLabels } from "@/components/crm/labels";
 import { PassportReader } from "@/components/crm/passport-reader";
+import { typedFields, useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
   addContactMethod,
@@ -22,6 +23,7 @@ import {
   assignTask,
   changeTasks,
   claimMembership,
+  confirmDocumentFile,
   convertLead,
   createBooking,
   createCampaign,
@@ -40,6 +42,8 @@ import {
   recordInteraction,
   uploadDocument,
   addDocumentVersion,
+  type FileState,
+  type WriteState,
   archiveDocument,
   setDocumentHold,
   reassignBookingItem,
@@ -63,8 +67,9 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { BATCH_MAX, DOCUMENT_ACCEPT, isPilgrimage } from "@/lib/crm-forms";
+import { fileIdentity, sendFile } from "@/lib/send-file";
 import type { Country } from "@/lib/countries";
 import { DETAIL_CATALOGS, type DetailCatalog, type DetailField, type DetailKind, detailKindsFor, SERVICE_DETAILS, type ServiceDetail } from "@/lib/service-details";
 import { BOOKING_ITEM_MOVES, CAMPAIGN_MOVES, QUOTATION_MOVE_PERMISSION, QUOTATION_MOVES, TASK_MOVES, type DocumentTarget } from "@/lib/crm-params";
@@ -411,7 +416,7 @@ export function DistributeForm({ leads }: { leads: { id: string; title: string }
 
 /** A record a bulk form offers: the value its tick box sends says what the page showed, so a later change is refused. */
 type BulkRow = { id: string; title: string; value: string };
-type BulkReport = { error?: BulkResult["error"]; done: number; refused: (BulkResult["refused"][number] & { title: string })[] };
+type BulkReport = { error: NonNullable<BulkResult["error"]> } | { error?: undefined; done: number; refused: (BulkResult["refused"][number] & { title: string })[] };
 
 /**
  * One action on several ticked records of the page (28). Every record is written on its own, so the answer names how
@@ -424,8 +429,8 @@ function BulkForm({ name, rows, send, submit, children }: { name: string; rows: 
   const hydrated = useHydrated();
   const [ticked, setTicked] = useState<string[]>([]);
   const [state, action, pending] = useActionState(async (_: BulkReport | undefined, data: FormData): Promise<BulkReport> => {
-    const result = await send(data);
-    return { ...result, refused: result.refused.map((r) => ({ ...r, title: rows.find((row) => row.id === r.id)?.title ?? "" })) };
+    const { error, ...result } = await send(data);
+    return error ? { error } : { ...result, refused: result.refused.map((r) => ({ ...r, title: rows.find((row) => row.id === r.id)?.title ?? "" })) };
   }, undefined);
   const count = (form: HTMLFormElement) => setTicked(new FormData(form).getAll("row").map(String));
   const tickAll = (form: HTMLFormElement) => {
@@ -1246,10 +1251,10 @@ export function ConversionForm({ leadId, since, options, clickLinked }: { leadId
 
 /**
  * A new draft quotation for one customer, from one of their leads when the page came from it. The currency is the
- * company's and the number the database's; the browser sends only the customer, the lead and the validity date. It
- * carries `since`, so a resend finds the quotation this user already made for them and opens it.
+ * company's and the number the database's; the browser sends only the customer, the lead, the validity date and the
+ * form's key, under which the database makes one quotation.
  */
-export function QuotationForm({ since, customer, lead, currency }: { since: string; customer: { id: string; full_name: string }; lead: { id: string; title: string } | null; currency: string | null }) {
+export function QuotationForm({ idempotencyKey, customer, lead, currency }: { idempotencyKey: string; customer: { id: string; full_name: string }; lead: { id: string; title: string } | null; currency: string | null }) {
   const t = useTranslations("Quotations");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -1259,7 +1264,7 @@ export function QuotationForm({ since, customer, lead, currency }: { since: stri
   return (
     <form action={action} aria-label={t("new")} className="surface p-4 sm:p-6">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="customerId" value={customer.id} />
       {lead ? <input type="hidden" name="leadId" value={lead.id} /> : null}
       <FieldGroup>
@@ -1827,25 +1832,54 @@ export function SupplierForm({ since, options }: { since: string; options: Suppl
   );
 }
 
+/**
+ * A form with a document's file. The app gets the file's name, type and size and answers with a link; the browser then
+ * sends the file there itself, because a host takes a request of about 4.5 MB at most and a document may have 10 MB. The
+ * document changes only when the database has seen the file. Each chosen file has its own key, the first one the page's:
+ * the same file sent again continues the same upload, and another file is another upload.
+ */
+function useFileForm(idempotencyKey: string, save: (prev: WriteState, data: FormData) => Promise<FileState>, done: () => void) {
+  const keys = useRef(new Map<string, string>());
+  return useActionState(async (prev: WriteState, data: FormData): Promise<WriteState> => {
+    const file = data.get("file");
+    data.delete("file");
+    if (!(file instanceof File)) return { error: "invalid", values: {} };
+    const chosen = await fileIdentity(file).catch(() => null);
+    if (!chosen) return { error: "failed", values: typedFields(data) };
+    const key = keys.current.get(chosen) ?? (keys.current.size === 0 ? idempotencyKey : crypto.randomUUID());
+    keys.current.set(chosen, key);
+    data.set("idempotencyKey", key);
+    data.set("fileName", file.name);
+    data.set("fileType", file.type);
+    data.set("fileSize", String(file.size));
+    const next = await save(prev, data);
+    if (!next || !("version" in next)) return next;
+    if (next.link) await sendFile(next.link, file);
+    const refused = await confirmDocumentFile(next.version);
+    if (refused) return { error: refused, values: next.values };
+    done();
+    return undefined;
+  }, undefined);
+}
+
 export type DocumentFormOptions = { target: DocumentTarget; types: readonly string[]; choices: { id: string; label: string; service: string | null }[]; selected: string | null };
 
 /**
  * A new document (upload_document, then its file to private storage). The record kind is the page's (its chips), so the
- * type list is only the types placed on that kind; the database refuses any other. A file the browser sends again after
- * the document went through is matched to that document and only its file is retried.
+ * type list is only the types placed on that kind; the database refuses any other.
  */
-export function DocumentForm({ since, options }: { since: string; options: DocumentFormOptions }) {
+export function DocumentForm({ idempotencyKey, options }: { idempotencyKey: string; options: DocumentFormOptions }) {
   const t = useTranslations("Documents");
   const crm = useLabels();
   const c = useTranslations("Crm.write");
   const locale = useLocale();
-  const [state, action, pending] = useActionState(uploadDocument, undefined);
+  const router = useRouter();
+  const [state, action, pending] = useFileForm(idempotencyKey, uploadDocument, () => router.push("/app/documents"));
   const hydrated = useHydrated();
   const v = state?.values;
   return (
     <form action={action} aria-label={t("new")} className="surface p-4">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="since" value={since} />
       <input type="hidden" name="targetType" value={options.target} />
       <FieldGroup>
         <WriteAlert error={state?.error} />
@@ -1899,18 +1933,18 @@ export function ReasonField({ id, label, hint, required, value }: { id: string; 
   );
 }
 
-/** A new version of a document's file (add_document_version); the page keys it on its start, so one form is one version. */
-export function DocumentVersionForm({ documentId, since }: { documentId: string; since: string }) {
+/** A new version of a document's file (add_document_version); the page draws it again with a new key after each version. */
+export function DocumentVersionForm({ documentId, idempotencyKey }: { documentId: string; idempotencyKey: string }) {
   const t = useTranslations("Documents");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
-  const [state, action, pending] = useActionState(addDocumentVersion, undefined);
+  const router = useRouter();
+  const [state, action, pending] = useFileForm(idempotencyKey, addDocumentVersion, () => router.refresh());
   const hydrated = useHydrated();
   return (
     <Disclosure title={t("addVersion")} open={!!state?.error} className="shadow-none">
       <form action={action} aria-label={t("addVersion")}>
         <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="since" value={since} />
         <input type="hidden" name="documentId" value={documentId} />
         <FieldGroup>
           <WriteAlert error={state?.error} />

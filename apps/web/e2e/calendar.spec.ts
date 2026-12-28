@@ -8,7 +8,7 @@ import { api, expectAccessible } from "./support";
 // dated work through the RPCs the app writes with, in next month so no date guard refuses it on any day of a run: a task
 // due at 00:30 Cairo on the 1st (still the previous UTC day, so its day proves the Cairo zone), a booking leaving on the
 // 10th and returning on the 12th, and a contract on it expiring on the 20th (kept as the end of that UTC day, as the
-// upload form keeps it). Each test cancels or archives what it made.
+// upload form keeps it) with its file stored, plus one whose file never arrived. Each test cancels or archives what it made.
 const C = en.Calendar;
 const thisMonth = () => sql(`select to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM')`);
 const nextMonth = () => sql(`select to_char((now() at time zone 'Africa/Cairo')::date + interval '1 month', 'YYYY-MM')`);
@@ -36,26 +36,35 @@ async function arrange(db: ReturnType<typeof api>, month: string) {
   const taskId = await ok(
     await db.rpc("create_task", { p_title: title, p_task_type_code: "follow_up", p_due_at: due, p_related_entity_type: "lead", p_related_entity_id: leadId }),
   );
-  const documentId = await ok(
-    await db.rpc("upload_document", {
-      p_document_type_code: "contract",
-      p_title: title,
-      p_file_name: "contract.pdf",
-      p_file_type_code: "pdf",
-      p_file_size: 1024,
-      p_link_target_type: "booking",
-      p_link_target_id: bookingId,
-      p_expires_at: `${month}-20T23:59:59Z`,
-      p_is_confidential: false,
-    }),
-  );
+  const file = Buffer.from("%PDF-1.4\n% contract\n%%EOF\n");
+  const contract = async (name: string) =>
+    ok(
+      await db.rpc("upload_document", {
+        p_document_type_code: "contract",
+        p_title: name,
+        p_file_name: "contract.pdf",
+        p_file_type_code: "pdf",
+        p_file_size: file.length,
+        p_link_target_type: "booking",
+        p_link_target_id: bookingId,
+        p_expires_at: `${month}-20T23:59:59Z`,
+        p_is_confidential: false,
+      }),
+    );
+  const documentId = await contract(title);
+  const [versionId, path] = sql(`select id || ' ' || storage_path from public.document_versions where document_id = '${documentId}'`).split(" ");
+  const stored = await db.storeFile(path, file, "application/pdf");
+  expect(stored.status(), await stored.text()).toBe(200);
+  expect(await ok(await db.rpc("confirm_document_file", { p_version_id: versionId }))).toBe("current");
+  const waitingTitle = unique("Contract without its file");
+  const waitingId = await contract(waitingTitle);
   const reference = sql(`select booking_reference from public.bookings where id = '${bookingId}'`);
   const cleanup = async () => {
     await db.rpc("advance_task", { p_task_id: taskId, p_to_status: "cancelled", p_reason: null });
-    await db.rpc("archive_document", { p_document_id: documentId, p_reason: "e2e cleanup" });
+    for (const id of [documentId, waitingId]) await db.rpc("archive_document", { p_document_id: id, p_reason: "e2e cleanup" });
     await db.rpc("advance_booking", { p_booking_id: bookingId, p_to_status: "cancelled", p_reason: "e2e cleanup" });
   };
-  return { title, leadId, bookingId, documentId, reference, due, cleanup };
+  return { title, waitingTitle, leadId, bookingId, documentId, reference, due, cleanup };
 }
 
 test("a manager finds next month's task, departure, return and expiry on their days and opens each record", async ({ page, request }) => {
@@ -82,6 +91,8 @@ test("a manager finds next month's task, departure, return and expiry on their d
   await expect(entry("10", "departure")).toContainText(made.reference);
   await expect(entry("12", "return")).toHaveAttribute("href", `/en/app/bookings/${made.bookingId}`);
   await expect(entry("20", "expiry")).toHaveAttribute("href", `/en/app/documents/${made.documentId}`);
+  // An upload whose file has not arrived is not yet a document to act on, so its expiry is not on the calendar.
+  await expect(page.getByTestId("calendar-entry").filter({ hasText: made.waitingTitle })).toHaveCount(0);
   // The entry names its kind to a screen reader, not by its icon alone.
   await expect(entry("10", "departure")).toHaveAccessibleName(new RegExp(`^${C.departure}: `));
   await expectAccessible(page);

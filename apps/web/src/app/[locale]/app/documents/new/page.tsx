@@ -34,7 +34,7 @@ async function NewDocument({ params, searchParams }: { params: Promise<{ locale:
   const wanted = typeof query.id === "string" ? query.id : null;
   const selected = options.choices.some((c) => c.id === wanted) ? wanted : null;
   // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.
-  const since = new Date().toISOString();
+  const idempotencyKey = crypto.randomUUID();
   return (
     <>
       <PageHeader title={d("new")}>
@@ -49,7 +49,7 @@ async function NewDocument({ params, searchParams }: { params: Promise<{ locale:
             options={DOCUMENT_TARGETS.map((k) => ({ key: k, label: d(`target.${k}`), query: { target: k === "booking" ? undefined : k }, current: target === k }))}
           />
           {options.choices.length ? (
-            <DocumentForm key={`${target}-${since}`} since={since} options={{ target, types: options.types, choices: options.choices, selected }} />
+            <DocumentForm key={`${target}-${idempotencyKey}`} idempotencyKey={idempotencyKey} options={{ target, types: options.types, choices: options.choices, selected }} />
           ) : (
             <Empty>{d(`none.${target}`)}</Empty>
           )}

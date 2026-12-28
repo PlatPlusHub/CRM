@@ -5,10 +5,6 @@ import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
 import {
   financeLinksFit,
-  findOwnInvoice,
-  findOwnPayment,
-  findOwnRefund,
-  findOwnSupplierPayment,
   getCancellationSettlement,
   getInvoiceState,
   getPaymentSchedule,
@@ -33,9 +29,10 @@ import {
 import { settle, writer } from "@/lib/writes";
 
 // FE-7: the finance writes. Each goes through its own RPC as the signed-in user: the database checks the key, the
-// tenant, the amount against what is owed and the state. None takes an idempotency key, so a create is replay-checked
-// against the caller's own rows made since the form opened, and a refused move reads the record again (settle). The
-// currency is never the browser's: the company's for an invoice, refund or supplier payment, the invoice's for a payment.
+// tenant, the amount against what is owed and the state. A create carries its form's idempotency key: the database makes
+// one record for a key however often or however close together it arrives, answers a repeat with that record, and refuses
+// the key with other details. A refused move reads the record again (settle). The currency is never the browser's: the
+// company's for an invoice, refund or supplier payment, the invoice's for a payment.
 
 const page = (path: string, formData: FormData) => redirect({ href: path, locale: localeOf(formData) });
 
@@ -47,8 +44,6 @@ export async function createInvoice(_prev: WriteState, formData: FormData): Prom
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const seen = input.since ? await findOwnInvoice({ customerId: input.customerId, totalAmount: input.totalAmount, since: input.since }) : null;
-  if (seen) return page(`/app/invoices/${seen}`, formData);
   if (!(await financeLinksFit({ customerId: input.customerId, bookingId: input.bookingId }))) return { error: "invalid", values };
   const currency = await getTenantCurrency();
   if (!currency) return { error: "noCurrency", values };
@@ -59,6 +54,7 @@ export async function createInvoice(_prev: WriteState, formData: FormData): Prom
     p_booking_id: input.bookingId ?? undefined,
     p_invoice_date: input.invoiceDate ?? undefined,
     p_due_date: input.dueDate ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error || !data) return { error: error ? writeError(error) : "failed", values };
   return page(`/app/invoices/${data}`, formData);
@@ -92,13 +88,13 @@ export async function recordPayment(_prev: WriteState, formData: FormData): Prom
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
   const path = `/app/invoices/${input.invoiceId}`;
-  if (input.since && (await findOwnPayment({ invoiceId: input.invoiceId, amount: input.amount, since: input.since }))) return page(path, formData);
   const { error } = await supabase.rpc("record_payment", {
     p_invoice_id: input.invoiceId,
     p_amount: input.amount,
     p_payment_method_code: input.methodCode,
     p_paid_at: input.paidAt ?? undefined,
     p_reference_number: input.reference ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };
   return page(path, formData);
@@ -124,8 +120,6 @@ export async function recordRefund(_prev: WriteState, formData: FormData): Promi
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const seen = input.since ? await findOwnRefund({ customerId: input.customerId, amount: input.amount, since: input.since }) : null;
-  if (seen) return page(`/app/refunds/${seen}`, formData);
   if (!(await financeLinksFit({ customerId: input.customerId, bookingId: input.bookingId, paymentId: input.originalPaymentId }))) return { error: "invalid", values };
   const currency = await getTenantCurrency();
   if (!currency) return { error: "noCurrency", values };
@@ -136,6 +130,7 @@ export async function recordRefund(_prev: WriteState, formData: FormData): Promi
     p_refund_reason_code: input.reasonCode,
     p_booking_id: input.bookingId ?? undefined,
     p_original_payment_id: input.originalPaymentId ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error || !data) return { error: error ? writeError(error) : "failed", values };
   return page(`/app/refunds/${data}`, formData);
@@ -165,7 +160,6 @@ export async function recordSupplierPayment(_prev: WriteState, formData: FormDat
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  if (input.since && (await findOwnSupplierPayment({ supplierId: input.supplierId, amount: input.amount, since: input.since }))) return page("/app/supplier-payments", formData);
   const currency = await getTenantCurrency();
   if (!currency) return { error: "noCurrency", values };
   const { error } = await supabase.rpc("record_supplier_payment", {
@@ -176,6 +170,7 @@ export async function recordSupplierPayment(_prev: WriteState, formData: FormDat
     p_booking_id: input.bookingId ?? undefined,
     p_paid_at: input.paidAt ?? undefined,
     p_reference_number: input.reference ?? undefined,
+    p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };
   return page("/app/supplier-payments", formData);
