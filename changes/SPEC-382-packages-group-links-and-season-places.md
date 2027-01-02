@@ -2,8 +2,8 @@
 
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -10050,6 +10050,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2027-01-02 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-382 only, under DEC-02, in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73); owner words owner-2027-01-02-staged-release.md (SHA-256 3A74C006E4D989EA06C6F3DAAE0FA80173BFF64ABEFAA54F791FFC1456FC7BE5). Exact Draft SHA-256 A3CCF89D9E5B64E86BC7CB4D952307407856F7C26DC0D33632CFEBD4D6B7DAD5, Git blob 67811efdf1f2d33a0bb6860e4deb2ab7708737d4, baseline 882516a5589604ee8d5c0267cc6cd6abe52bf381. Not typed by the owner. Primary apply needs its own Gate 2 record. Workbench record GATE1-SPEC-382-DELEGATED.md, SHA-256 75220326CDA3C3D986F04F1FA68B4FAF5A336AB392336EFAD3332F7798B50156. Immediately before allocation the hash, the Draft blob 67811efdf1f2d33a0bb6860e4deb2ab7708737d4, all 45 source anchors, the baseline HEAD 882516a5589604ee8d5c0267cc6cd6abe52bf381 against refreshed origin/main 882516a5589604ee8d5c0267cc6cd6abe52bf381 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as be5155f. No implementation performed before this transition.
 
 ## Review Gate
 
