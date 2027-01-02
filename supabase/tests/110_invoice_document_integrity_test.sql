@@ -168,7 +168,7 @@ select set_config('request.jwt.claims','{"sub":"a1000000-0000-0000-0000-00000000
 select results_eq(
   $$select currency_code, total_amount, invoice_number, customer_id
       from public.invoices where tenant_id = 'a1000000-0000-0000-0000-000000000001'$$,
-  $$values ('EGP', 50000.0000::numeric, 'INV-2026-0001', 'a1000000-0000-0000-0000-0000000000d1'::uuid)$$,
+  $$values ('EGP', 50000.0000::numeric, 'INV-' || to_char(current_date, 'YYYY') || '-0001', 'a1000000-0000-0000-0000-0000000000d1'::uuid)$$,
   'NON-MUTATION: after six refusals the row is byte-for-byte what the RPC wrote -- asserted on the row, not on the absence of an exception');
 
 select lives_ok(
@@ -270,15 +270,15 @@ select lives_ok(
       insert into public.invoices (tenant_id, customer_id, invoice_number, invoice_date,
                                    currency_code, total_amount, status_code)
       values ('a1000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-0000000000d1',
-              'INV-2026-abcd', current_date, 'EGP', 5, 'draft');
+              'INV-' || to_char(current_date, 'YYYY') || '-abcd', current_date, 'EGP', 5, 'draft');
       perform app.create_invoice('a1000000-0000-0000-0000-0000000000d1','EGP', 7);
     end $x$$q$,
-  'INVOICE-7: a malformed number sitting in the table no longer stops the tenant raising invoices -- `like` admitted `INV-2026-abcd` into a `::integer` cast and every subsequent app.create_invoice raised 22P02 for that tenant and year');
+  'INVOICE-7: a malformed number sitting in the table no longer stops the tenant raising invoices -- `like` admitted `INV-<year>-abcd` into a `::integer` cast and every subsequent app.create_invoice raised 22P02 for that tenant and year');
 
 select is(
   (select invoice_number from public.invoices
     where tenant_id='a1000000-0000-0000-0000-000000000001' and total_amount = 7),
-  'INV-2026-0002',
+  'INV-' || to_char(current_date, 'YYYY') || '-0002',
   '...and the sequence carried on correctly past it, rather than being poisoned or restarted');
 rollback to savepoint frozen;
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-0000-0000-0000000000a1","aal":"aal2"}', true);

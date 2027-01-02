@@ -2,8 +2,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -65,7 +65,7 @@ Every migration, every other database test, every `apps/web/` file, any Primary 
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -226,6 +226,15 @@ Post-Implementation Proof Obligation: the native Finish runs the full DATABASE p
 ## Execution Log
 
 None.
+
+
+### 2027-01-02 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was c78a35c11e780822dd32d1b99435cf4cd8a36822 and every source anchor matched there; Draft allocated as b27d24d and approved as 3e1d496 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `supabase/tests/110_invoice_document_integrity_test.sql` edited exactly as the step states; blob 547620e825bfc7fa8f6173d6524cebcbeeabdd58 (4 insertions, 4 deletions).
+- Step 3 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 
