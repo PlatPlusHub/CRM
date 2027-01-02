@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getPathname } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
 import { getDailyCash } from "@/lib/crm";
 import { businessDay } from "@/lib/crm-params";
@@ -24,12 +24,13 @@ const FIGURES = [
   ["supplier_paid", "supplierPaid"],
   ["customer_refunded", "customerRefunded"],
   ["supplier_refunded", "supplierRefunded"],
+  ["expenses_paid", "expensesPaid"],
   ["net", "net"],
 ] as const;
 
 /**
- * The money of one day per branch and currency: what customers paid, what went to suppliers, what was refunded each way
- * and what is left. A read-only summary; the page follows the branch chosen in the app shell.
+ * The money of one day per branch and currency: what customers paid, what went to suppliers, what was refunded each
+ * way, what the office spent and what is left. A read-only summary; the page follows the branch chosen in the app shell.
  */
 export default function CashPage({ params, searchParams }: PageProps<"/[locale]/app/cash">) {
   const { locale } = use(params);
@@ -52,7 +53,25 @@ async function Cash({ locale, searchParams }: { locale: string; searchParams: Pr
     searchParams,
     getBranchView(),
   ]);
-  const header = <PageHeader icon={Wallet} title={t("title")} description={t("intro")} />;
+  const header = (
+    <PageHeader
+      icon={Wallet}
+      title={t("title")}
+      description={t("intro")}
+      actions={
+        keys.has("VIEW_FINANCIAL_DOCUMENTS") ? (
+          <>
+            <Button asChild variant="outline" data-print="hide">
+              <Link href="/app/cash/accounts">{t("accounts")}</Link>
+            </Button>
+            <Button asChild variant="outline" data-print="hide">
+              <Link href="/app/cash/expenses">{t("expenses")}</Link>
+            </Button>
+          </>
+        ) : null
+      }
+    />
+  );
   if (!keys.has("VIEW_FINANCIAL_DOCUMENTS")) {
     return (
       <>

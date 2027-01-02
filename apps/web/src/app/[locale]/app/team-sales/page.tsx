@@ -7,6 +7,8 @@ import { Busy } from "@/components/crm/busy";
 import { Empty } from "@/components/crm/display";
 import { ProfitReport } from "@/components/crm/profit";
 import { SalesPeriod } from "@/components/crm/sales-period";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
 import { listTeamSales } from "@/lib/crm";
 import { salesPeriod } from "@/lib/crm-params";
@@ -40,6 +42,9 @@ async function TeamSales({ locale, searchParams }: { locale: string; searchParam
   const sellers = new Set(rows.map((r) => r.sales_owner_user_id)).size;
   return (
     <>
+      <Button asChild variant="outline" className="self-start" data-print="hide">
+        <Link href="/app/team-sales/commission">{t("payouts")}</Link>
+      </Button>
       <SalesPeriod locale={locale} path="/app/team-sales" period={period} place={branch?.name} />
       {rows.length === 0 ? (
         <Empty icon={ChartNoAxesColumn}>{t("empty")}</Empty>

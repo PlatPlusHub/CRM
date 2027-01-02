@@ -24,6 +24,7 @@ import {
   parseSalesTargetRemoval,
   parseSettlementForm,
   parseSupplierPaymentForm,
+  refundIsDone,
   writeError,
 } from "@/lib/crm-forms";
 import { settle, writer } from "@/lib/writes";
@@ -35,6 +36,12 @@ import { settle, writer } from "@/lib/writes";
 // company's for an invoice, refund or supplier payment, the invoice's for a payment.
 
 const page = (path: string, formData: FormData) => redirect({ href: path, locale: localeOf(formData) });
+
+/** The account the money goes through and the recorded rate, when the form named them. */
+const through = ({ accountId, rateId }: { accountId: string | null; rateId: string | null }) => ({
+  p_financial_account_id: accountId ?? undefined,
+  p_exchange_rate_id: rateId ?? undefined,
+});
 
 /** A draft invoice for a customer (create_invoice, CREATE_INVOICE), optionally for one of their bookings. */
 export async function createInvoice(_prev: WriteState, formData: FormData): Promise<WriteState> {
@@ -81,7 +88,7 @@ export async function moveInvoice(_prev: WriteState, formData: FormData): Promis
 
 /** A customer payment on an invoice (record_payment, RECORD_PAYMENT); the database refuses more than is owed. */
 export async function recordPayment(_prev: WriteState, formData: FormData): Promise<WriteState> {
-  const values = echo(formData, ["amount", "method", "paidAt", "reference"]);
+  const values = echo(formData, ["amount", "method", "paidAt", "reference", "accountId", "rateId"]);
   const parsed = parsePaymentForm(formData);
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
@@ -94,6 +101,7 @@ export async function recordPayment(_prev: WriteState, formData: FormData): Prom
     p_payment_method_code: input.methodCode,
     p_paid_at: input.paidAt ?? undefined,
     p_reference_number: input.reference ?? undefined,
+    ...through(input),
     p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };
@@ -138,15 +146,22 @@ export async function recordRefund(_prev: WriteState, formData: FormData): Promi
 
 /** Move a refund on (advance_refund, RECORD_REFUND); the database's table decides. */
 export async function advanceRefund(_prev: WriteState, formData: FormData): Promise<WriteState> {
-  const values = echo(formData, ["reason"]);
+  const values = echo(formData, ["reason", "accountId", "rateId"]);
   const parsed = parseRefundMoveForm(formData);
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
-  const { error } = await supabase.rpc("advance_refund", { p_refund_id: input.id, p_to_status: input.to, p_reason: input.reason ?? undefined });
+  // The person decides on the refund the page showed: saved again since, the database refuses the move.
+  const { error } = await supabase.rpc("advance_refund", {
+    p_refund_id: input.id,
+    p_to_status: input.to,
+    p_reason: input.reason ?? undefined,
+    ...through(input),
+    p_seen_updated_at: input.seen,
+  });
   if (error) {
-    const refused = await settle(getRefundState(input.id), error, (now) => now.refund_status_code === input.to, (now) => now.refund_status_code === input.from);
+    const refused = await settle(getRefundState(input.id), error, (after) => refundIsDone(after, input), (after) => after.refund_status_code === input.from);
     if (refused) return { error: refused, values };
   }
   return page(`/app/refunds/${input.id}`, formData);
@@ -154,7 +169,7 @@ export async function advanceRefund(_prev: WriteState, formData: FormData): Prom
 
 /** A payment to a supplier (record_supplier_payment, RECORD_PAYMENT) in the company's currency. */
 export async function recordSupplierPayment(_prev: WriteState, formData: FormData): Promise<WriteState> {
-  const values = echo(formData, ["supplierId", "amount", "method", "paidAt", "reference"]);
+  const values = echo(formData, ["supplierId", "amount", "method", "paidAt", "reference", "accountId", "rateId"]);
   const parsed = parseSupplierPaymentForm(formData);
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
@@ -170,6 +185,7 @@ export async function recordSupplierPayment(_prev: WriteState, formData: FormDat
     p_booking_id: input.bookingId ?? undefined,
     p_paid_at: input.paidAt ?? undefined,
     p_reference_number: input.reference ?? undefined,
+    ...through(input),
     p_idempotency_key: input.key,
   });
   if (error) return { error: writeError(error), values };

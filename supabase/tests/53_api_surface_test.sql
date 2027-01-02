@@ -81,6 +81,10 @@ insert into _expected_endpoints (name) values
     ('link_internal_supplier'),
     ('link_passenger_to_booking_item'),
     ('merge_customer_identity'),
+    ('my_commission_payouts'),
+    ('open_work_counts'),
+    ('hand_over_work'),
+    ('correct_quotation_item'),
     ('my_memberships'),
     ('my_trusted_devices'),
     ('reassign_lead'),
@@ -257,8 +261,12 @@ insert into _expected_endpoints (name) values
 insert into _expected_endpoints (name) values
     ('activity_log'),
     ('feature_catalog'),
+    ('financial_account_balances'),
+    ('financial_account_movements'),
     ('feature_group_list'),
     ('list_values'),
+    ('mark_statement_lines'),
+    ('money_posting'),
     ('move_features'),
     ('remove_feature_group'),
     ('save_feature_group'),
@@ -291,11 +299,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  148,
+  156,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 148 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 156 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.

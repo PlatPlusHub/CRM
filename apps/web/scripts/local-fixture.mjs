@@ -18,8 +18,8 @@ const COMPANIES = { a: { name: "Nile Travel", slug: "nile-travel" }, b: { name: 
  * the email domain. VIEWPOINTS is the demo world's only; the e2e world never seeds it.
  */
 const WORLDS = {
-  demo: { tenant: "fe1", staff: ["fe1", "fe3", "fe4", "fe8", "fea", "fee", "ff0", "fec"], domain: (g) => ["fe1.test", "fe3.test", "fe4.test", "fe8.test", "fea.test", "fee.test", "ff0.test", "nile.test"][g] },
-  e2e: { tenant: "fe2", staff: ["fe5", "fe6", "fe7", "fe9", "feb", "fef", "ff1"], domain: () => "e2e.test" },
+  demo: { tenant: "fe1", staff: ["fe1", "fe3", "fe4", "fe8", "fea", "fee", "ff0", "ff2", "fec"], domain: (g) => ["fe1.test", "fe3.test", "fe4.test", "fe8.test", "fea.test", "fee.test", "ff0.test", "ff2.test", "nile.test"][g] },
+  e2e: { tenant: "fe2", staff: ["fe5", "fe6", "fe7", "fe9", "feb", "fef", "ff1", "ff3"], domain: () => "e2e.test" },
 };
 const worldOf = (slot) => (slot === "demo" ? "demo" : "e2e");
 
@@ -101,10 +101,20 @@ export const CONTROLLERS = {
   scheduler: { tenant: "c", role: "ceo", name: "Nadia Shaker" },
 };
 
-/** planner: a CEO for trip packages (the packages spec); registrar: another for season places (the seasons spec). */
+/**
+ * planner: a CEO for trip packages (the packages spec); registrar: another for season places (the seasons spec);
+ * treasurer: a finance manager for the money accounts (their spec).
+ */
 export const PLANNERS = {
   planner: { tenant: "c", role: "ceo", name: "Salma Adel" },
   registrar: { tenant: "c", role: "ceo", name: "Heba Sami" },
+  treasurer: { tenant: "c", role: "finance_manager", name: "Karim Naguib" },
+};
+
+/** bursar and paymaster: finance managers for office expenses and commission payouts; each enrols TOTP in its one test. */
+export const BURSARS = {
+  bursar: { tenant: "c", role: "finance_manager", name: "Nadia Samir" },
+  paymaster: { tenant: "c", role: "finance_manager", name: "Dalia Mansour" },
 };
 
 /**
@@ -140,7 +150,7 @@ export const VIEWPOINTS = (() => {
   return Object.fromEntries(seats.map(([who, s], i) => [who, { tenant: "a", name: `${FIRST[i % FIRST.length]} ${FAMILY[i % FAMILY.length]}`, ...s }]));
 })();
 
-const GROUPS = [ROLES, WRITERS, SOLO, STEWARDS, ADMINS, CONTROLLERS, PLANNERS, VIEWPOINTS];
+const GROUPS = [ROLES, WRITERS, SOLO, STEWARDS, ADMINS, CONTROLLERS, PLANNERS, BURSARS, VIEWPOINTS];
 // A fourth account would take the next slot's first id, and with it that account's identity.
 for (const g of GROUPS) if (g !== VIEWPOINTS && Object.keys(g).length > 3) throw new Error(`Three accounts per group at most: ${Object.keys(g).join(", ")}`);
 const groupIndex = (who) => GROUPS.findIndex((g) => who in g);
@@ -174,7 +184,7 @@ const MARKER = "mona.elsayed@example.com";
 
 const person = (who) => GROUPS[groupIndex(who)][who];
 
-/** @param {string} slot @param {keyof typeof ROLES | keyof typeof WRITERS | keyof typeof SOLO | keyof typeof STEWARDS | keyof typeof ADMINS | keyof typeof CONTROLLERS | keyof typeof PLANNERS} who (the e2e tests' accounts; the demo world also passes VIEWPOINTS keys) */
+/** @param {string} slot @param {keyof typeof ROLES | keyof typeof WRITERS | keyof typeof SOLO | keyof typeof STEWARDS | keyof typeof ADMINS | keyof typeof CONTROLLERS | keyof typeof PLANNERS | keyof typeof BURSARS} who (the e2e tests' accounts; the demo world also passes VIEWPOINTS keys) */
 export function accountEmail(slot, who) {
   const domain = WORLDS[worldOf(slot)].domain(groupIndex(who));
   return slot === "demo" ? `${who}@${domain}` : `${who}.${slot}@${domain}`;

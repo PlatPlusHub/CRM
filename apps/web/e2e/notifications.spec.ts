@@ -44,10 +44,18 @@ test("the bell counts a manager's unread notifications and the inbox lists them,
   await page.getByTestId("notifications-bell").click();
   await expect(page).toHaveURL(/\/en\/app\/notifications$/);
   await expect(page.getByRole("heading", { level: 1, name: N.title })).toBeVisible();
-  // Newest first: the one just written heads the list and opens its lead.
-  const row = page.getByTestId("notification-row").first();
+  // Newest first. The late-reply job writes every minute too, so only a newer row may stand above the one just written.
+  const href = `/en/app/leads/${leadId}`;
+  const rows = page.getByTestId("notification-row");
+  const row = rows.filter({ has: page.locator(`a[href="${href}"]`) });
   await expect(row).toHaveAttribute("data-read", "false");
-  await expect(row.getByRole("link", { name: N.open })).toHaveAttribute("href", `/en/app/leads/${leadId}`);
+  await expect(row.getByRole("link", { name: N.open })).toHaveAttribute("href", href);
+  const above = await rows.evaluateAll((all, link) => all.findIndex((one) => one.querySelector(`a[href="${link}"]`)), href);
+  const newer = count(
+    `select count(*) from public.notifications n join public.notifications mine on mine.target_user_id = n.target_user_id
+     where mine.id = '${notification}' and n.created_at > mine.created_at`,
+  );
+  expect(above).toBeLessThanOrEqual(newer);
   await expect(page.getByRole("button", { name: N.markAllRead })).toBeVisible();
   await expectAccessible(page);
 

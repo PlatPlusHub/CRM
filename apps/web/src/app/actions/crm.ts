@@ -67,6 +67,7 @@ import {
   parseQuotationForm,
   parsePackageUseForm,
   parseQuotationItemForm,
+  parseQuotationLineForm,
   parseQuotationLinesForm,
   parseQuotationMoveForm,
   parseQuotationRenewalForm,
@@ -696,6 +697,27 @@ export async function addQuotationItem(_prev: WriteState, formData: FormData): P
   });
   if (error) return { error: writeError(error), values };
   return quotationPage(input.quotationId, formData);
+}
+
+/**
+ * Correct a line of a draft quotation, or take it off (correct_quotation_item, CREATE_QUOTATION); the database follows with
+ * the total and keeps what the line said before. The same values again write nothing.
+ */
+export async function correctQuotationItem(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["quantity", "unitPrice", "description"]);
+  const parsed = parseQuotationLineForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const input = parsed.value;
+  const { data, error } = await supabase.rpc("correct_quotation_item", {
+    p_quotation_item_id: input.itemId,
+    p_quantity: input.quantity,
+    p_unit_price: input.unitPrice,
+    p_description: input.description ?? undefined,
+  });
+  if (error || !data) return { error: error ? writeError(error) : "failed", values };
+  return quotationPage(data, formData);
 }
 
 /**

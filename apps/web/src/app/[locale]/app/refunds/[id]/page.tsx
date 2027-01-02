@@ -10,7 +10,9 @@ import { Timeline } from "@/components/crm/timeline";
 import { Link } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getRefund } from "@/lib/crm";
+import { refundHeld } from "@/lib/crm-forms";
 import { requireStaff } from "@/lib/dal";
+import { getAccountChoices } from "@/lib/money-accounts";
 
 /** One refund: who it returns money to, against which payment, the moves this caller may make, and its history. */
 export default function RefundPage({ params }: PageProps<"/[locale]/app/refunds/[id]">) {
@@ -27,16 +29,18 @@ async function Refund({ params }: { params: Promise<{ locale: string; id: string
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [data, options, t, crm, format] = await Promise.all([
+  const [data, options, t, a, crm, format] = await Promise.all([
     getRefund(id),
     getFinanceOptions(),
     getTranslations({ locale, namespace: "Refunds" }),
+    getTranslations({ locale, namespace: "Accounts" }),
     getLabels(locale),
     getFormatter({ locale }),
   ]);
   if (!data) notFound();
-  const { refund, timeline, actors } = data;
+  const { refund, posting, timeline, actors } = data;
   const status = refund.refund_status_code;
+  const accounts = await getAccountChoices(refund.currency_code);
   const link = (href: string, text: string) => (
     <Link href={href} className="font-medium underline-offset-4 hover:text-mod hover:underline">
       {text}
@@ -58,7 +62,7 @@ async function Refund({ params }: { params: Promise<{ locale: string; id: string
         <BackLink href="/app/refunds">{t("title")}</BackLink>
       </PageHeader>
 
-      <RefundMoves key={status} id={refund.id} from={status} mayMove={options.mayRefund} />
+      <RefundMoves key={status} id={refund.id} from={status} seen={refund.updated_at} held={refundHeld(refund)} mayMove={options.mayRefund} currency={refund.currency_code} money={accounts} />
 
       <Section id="details" title={t("details")}>
         <Facts
@@ -88,6 +92,15 @@ async function Refund({ params }: { params: Promise<{ locale: string; id: string
             [t("refundReason"), codeLabel(crm, "refundReason", refund.refund_reason_code)],
             [t("requestedAt"), <When key="requested" value={refund.requested_at ?? refund.created_at} format={format} />],
             ...optional(refund.completed_at, t("completedAt"), <When key="completed" value={refund.completed_at} format={format} />),
+            ...optional(
+              posting?.account_name,
+              a("account"),
+              posting?.account_name ? (
+                <span key="account">
+                  <bdi>{posting.account_name}</bdi> · {money(format, posting.account_amount, posting.account_currency_code)}
+                </span>
+              ) : null,
+            ),
             ...optional(refund.author, t("createdBy"), refund.author?.full_name),
             [t("updatedAt"), <When key="updated" value={refund.updated_at} format={format} />],
           ]}

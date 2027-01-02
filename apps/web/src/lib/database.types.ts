@@ -1657,14 +1657,14 @@ isOneToOne: false
                   ]
                 },"exchange_rates": {
                   Row: {
-                    "created_at": string,"effective_at": string,"from_currency_code": string,"id": string,"rate": number,"set_by": string | null,"tenant_id": string,"to_currency_code": string
+                    "created_at": string,"effective_at": string,"from_currency_code": string,"id": string,"rate": number,"set_by": string | null,"source_note": string | null,"tenant_id": string,"to_currency_code": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"effective_at": string,"from_currency_code": string,"id"?: string,"rate": number,"set_by"?: string | null,"tenant_id": string,"to_currency_code": string
+                    "created_at"?: string,"effective_at"?: string,"from_currency_code": string,"id"?: string,"rate": number,"set_by"?: string | null,"source_note"?: string | null,"tenant_id": string,"to_currency_code": string
                   }
                   Update: {
-                    "created_at"?: string,"effective_at"?: string,"from_currency_code"?: string,"id"?: string,"rate"?: number,"set_by"?: string | null,"tenant_id"?: string,"to_currency_code"?: string
+                    "created_at"?: string,"effective_at"?: string,"from_currency_code"?: string,"id"?: string,"rate"?: number,"set_by"?: string | null,"source_note"?: string | null,"tenant_id"?: string,"to_currency_code"?: string
                   }
                   Relationships: [
                     {
@@ -1691,6 +1691,74 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "currencies"
       referencedColumns: ["code"]
+    }
+                  ]
+                },"expenses": {
+                  Row: {
+                    "account_amount": number | null,"account_currency_code": string | null,"amount": number,"branch_id": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"commission_month": string | null,"commission_user_id": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"exchange_rate_id": string | null,"expense_category_code": string,"financial_account_id": string | null,"id": string,"note": string | null,"paid_at": string,"paid_to": string | null,"reference_number": string | null,"statement_date": string | null,"tenant_id": string,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount": number,"branch_id"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"commission_month"?: string | null,"commission_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"exchange_rate_id"?: string | null,"expense_category_code": string,"financial_account_id"?: string | null,"id"?: string,"note"?: string | null,"paid_at"?: string,"paid_to"?: string | null,"reference_number"?: string | null,"statement_date"?: string | null,"tenant_id": string,"updated_at"?: string | null
+                  }
+                  Update: {
+                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"branch_id"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"commission_month"?: string | null,"commission_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"exchange_rate_id"?: string | null,"expense_category_code"?: string,"financial_account_id"?: string | null,"id"?: string,"note"?: string | null,"paid_at"?: string,"paid_to"?: string | null,"reference_number"?: string | null,"statement_date"?: string | null,"tenant_id"?: string,"updated_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_account_currency_code_fkey"
+      columns: ["account_currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "expenses_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "expenses_cancelled_by_fkey"
+      columns: ["tenant_id","cancelled_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "expenses_commission_user_id_fkey"
+      columns: ["tenant_id","commission_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "expenses_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "expenses_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "expenses_exchange_rate_id_fkey"
+      columns: ["tenant_id","exchange_rate_id"]
+isOneToOne: false
+      referencedRelation: "exchange_rates"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "expenses_financial_account_id_fkey"
+      columns: ["tenant_id","financial_account_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "expenses_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
     }
                   ]
                 },"feature_entitlements": {
@@ -2541,14 +2609,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "account_amount": number | null,"account_currency_code": string | null,"amount": number,"booking_id": string | null,"booking_item_id": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"customer_id": string | null,"exchange_rate_id": string | null,"financial_account_id": string | null,"id": string,"paid_at": string,"payment_direction_code": string,"payment_method_code": string,"received_by": string | null,"reference_number": string | null,"supplier_id": string | null,"tenant_id": string,"updated_at": string,"verified_at": string | null,"verified_by": string | null
+                    "account_amount": number | null,"account_currency_code": string | null,"amount": number,"booking_id": string | null,"booking_item_id": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"customer_id": string | null,"exchange_rate_id": string | null,"financial_account_id": string | null,"id": string,"paid_at": string,"payment_direction_code": string,"payment_method_code": string,"received_by": string | null,"reference_number": string | null,"statement_date": string | null,"supplier_id": string | null,"tenant_id": string,"updated_at": string,"verified_at": string | null,"verified_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"customer_id"?: string | null,"exchange_rate_id"?: string | null,"financial_account_id"?: string | null,"id"?: string,"paid_at"?: string,"payment_direction_code": string,"payment_method_code": string,"received_by"?: string | null,"reference_number"?: string | null,"supplier_id"?: string | null,"tenant_id": string,"updated_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"customer_id"?: string | null,"exchange_rate_id"?: string | null,"financial_account_id"?: string | null,"id"?: string,"paid_at"?: string,"payment_direction_code": string,"payment_method_code": string,"received_by"?: string | null,"reference_number"?: string | null,"statement_date"?: string | null,"supplier_id"?: string | null,"tenant_id": string,"updated_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Update: {
-                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"customer_id"?: string | null,"exchange_rate_id"?: string | null,"financial_account_id"?: string | null,"id"?: string,"paid_at"?: string,"payment_direction_code"?: string,"payment_method_code"?: string,"received_by"?: string | null,"reference_number"?: string | null,"supplier_id"?: string | null,"tenant_id"?: string,"updated_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"customer_id"?: string | null,"exchange_rate_id"?: string | null,"financial_account_id"?: string | null,"id"?: string,"paid_at"?: string,"payment_direction_code"?: string,"payment_method_code"?: string,"received_by"?: string | null,"reference_number"?: string | null,"statement_date"?: string | null,"supplier_id"?: string | null,"tenant_id"?: string,"updated_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2837,17 +2905,23 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount": number,"booking_id": string | null,"booking_item_id": string | null,"completed_at": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"customer_id": string | null,"id": string,"original_payment_id": string | null,"payment_direction_code": string,"refund_reason_code": string | null,"refund_status_code": string,"requested_at": string,"supplier_id": string | null,"tenant_id": string,"updated_at": string
+                    "account_amount": number | null,"account_currency_code": string | null,"amount": number,"booking_id": string | null,"booking_item_id": string | null,"completed_at": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"customer_id": string | null,"exchange_rate_id": string | null,"financial_account_id": string | null,"id": string,"original_payment_id": string | null,"payment_direction_code": string,"refund_reason_code": string | null,"refund_status_code": string,"requested_at": string,"statement_date": string | null,"supplier_id": string | null,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"customer_id"?: string | null,"id"?: string,"original_payment_id"?: string | null,"payment_direction_code": string,"refund_reason_code"?: string | null,"refund_status_code": string,"requested_at"?: string,"supplier_id"?: string | null,"tenant_id": string,"updated_at"?: string
+                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"customer_id"?: string | null,"exchange_rate_id"?: string | null,"financial_account_id"?: string | null,"id"?: string,"original_payment_id"?: string | null,"payment_direction_code": string,"refund_reason_code"?: string | null,"refund_status_code": string,"requested_at"?: string,"statement_date"?: string | null,"supplier_id"?: string | null,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"customer_id"?: string | null,"id"?: string,"original_payment_id"?: string | null,"payment_direction_code"?: string,"refund_reason_code"?: string | null,"refund_status_code"?: string,"requested_at"?: string,"supplier_id"?: string | null,"tenant_id"?: string,"updated_at"?: string
+                    "account_amount"?: number | null,"account_currency_code"?: string | null,"amount"?: number,"booking_id"?: string | null,"booking_item_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"customer_id"?: string | null,"exchange_rate_id"?: string | null,"financial_account_id"?: string | null,"id"?: string,"original_payment_id"?: string | null,"payment_direction_code"?: string,"refund_reason_code"?: string | null,"refund_status_code"?: string,"requested_at"?: string,"statement_date"?: string | null,"supplier_id"?: string | null,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "refunds_account_currency_code_fkey"
+      columns: ["account_currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
       foreignKeyName: "refunds_booking_id_fkey"
       columns: ["tenant_id","booking_id"]
 isOneToOne: false
@@ -2876,6 +2950,18 @@ isOneToOne: false
       columns: ["tenant_id","customer_id"]
 isOneToOne: false
       referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "refunds_exchange_rate_id_fkey"
+      columns: ["tenant_id","exchange_rate_id"]
+isOneToOne: false
+      referencedRelation: "exchange_rates"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "refunds_financial_account_id_fkey"
+      columns: ["tenant_id","financial_account_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "refunds_original_payment_id_fkey"
@@ -3764,6 +3850,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customer_debt_age": {
+                  Row: {
+                    "currency_code": string | null,"customer_id": string,"full_name": string,"late_1_30": number | null,"late_31_60": number | null,"late_61_90": number | null,"late_over_90": number | null,"not_late": number | null,"oldest_due_date": string | null,"other_amount": number | null,"outstanding_balance": number | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"customer_outstanding": {
                   Row: {
                     "currency_code": string | null,"customer_id": string,"full_name": string,"invoiced_amount": number | null,"outstanding_balance": number | null,"paid_amount": number | null,"refunded_amount": number | null,"tenant_id": string
@@ -3920,7 +4014,7 @@ isOneToOne: false
 { Args: { "p_quotation_id": string,"p_reason"?: string,"p_to_status": string }; Returns: string
                            },
 "advance_refund":
-{ Args: { "p_reason"?: string,"p_refund_id": string,"p_to_status": string }; Returns: string
+{ Args: { "p_exchange_rate_id"?: string,"p_financial_account_id"?: string,"p_reason"?: string,"p_refund_id": string,"p_seen_updated_at"?: string,"p_to_status": string }; Returns: string
                            },
 "advance_service_request":
 { Args: { "p_reason"?: string,"p_service_request_id": string,"p_to_status": string }; Returns: undefined
@@ -4000,6 +4094,9 @@ isOneToOne: false
 "correct_passenger_manifest":
 { Args: { "p_booking_item_passenger_id": string,"p_new_passenger_id": string,"p_reason": string }; Returns: undefined
                            },
+"correct_quotation_item":
+{ Args: { "p_description"?: string,"p_quantity": number,"p_quotation_item_id": string,"p_unit_price": number }; Returns: string
+                           },
 "create_booking":
 { Args: { "p_booking_reference"?: string,"p_branch_id"?: string,"p_customer_id"?: string,"p_department_id"?: string,"p_destination_city"?: string,"p_destination_country_code"?: string,"p_lead_id"?: string,"p_quotation_id"?: string,"p_title"?: string,"p_travel_end_date"?: string,"p_travel_start_date"?: string }; Returns: string
                            },
@@ -4071,7 +4168,7 @@ isOneToOne: false
                            },
 "daily_cash_summary":
 { Args: { "p_date"?: string }; Returns: {
-              "branch_id": string,"branch_name": string,"currency_code": string,"customer_received": number,"customer_refunded": number,"entry_count": number,"net": number,"supplier_paid": number,"supplier_refunded": number
+              "branch_id": string,"branch_name": string,"currency_code": string,"customer_received": number,"customer_refunded": number,"entry_count": number,"expenses_paid": number,"net": number,"supplier_paid": number,"supplier_refunded": number
             }[]
                            },
 "effective_permissions":
@@ -4097,6 +4194,14 @@ isOneToOne: false
               "code": string,"is_active": boolean,"is_built_in": boolean,"name": string,"sort_order": number
             }[]
                            },
+"financial_account_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "balance": number,"currency_code": string,"financial_account_id": string,"financial_account_type_code": string,"is_active": boolean,"last_at": string,"money_in": number,"money_out": number,"movements": number,"name": string,"opening_balance": number,"statement_balance": number,"unseen": number
+            }[]
+                           },
+"financial_account_movements":
+{ Args: { "p_financial_account_id"?: string,"p_from"?: string,"p_to"?: string,"p_unseen_only"?: boolean }; Returns: Json
+                           },
 "financial_documents":
 { Args: Record<PropertyKey, never>; Returns: {
               "document_id": string,"document_type_code": string,"invoice_id": string,"is_confidential": boolean,"lifecycle_status_code": string,"receipt_id": string,"title": string
@@ -4109,6 +4214,9 @@ isOneToOne: false
                            },
 "grant_user_permission":
 { Args: { "p_effect"?: string,"p_ends_at"?: string,"p_permission_key": string,"p_user_id": string }; Returns: string
+                           },
+"hand_over_work":
+{ Args: { "p_from_user_id": string,"p_reason": string,"p_to_user_id": string }; Returns: number
                            },
 "issue_invoice":
 { Args: { "p_invoice_id": string,"p_reason"?: string }; Returns: string
@@ -4152,11 +4260,24 @@ isOneToOne: false
               "commission_total": number,"company_profit": number,"cost_total": number,"currency_code": string,"gross_profit": number,"group_key": string,"group_label": string,"item_count": number,"selling_total": number
             }[]
                            },
+"mark_statement_lines":
+{ Args: { "p_financial_account_id": string,"p_lines": Json,"p_statement_date"?: string }; Returns: number
+                           },
 "merge_customer_identity":
 { Args: { "p_reason"?: string,"p_source_customer_id": string,"p_target_customer_id": string }; Returns: string
                            },
+"money_posting":
+{ Args: { "p_id": string,"p_kind": string }; Returns: {
+              "account_amount": number,"account_currency_code": string,"account_name": string,"exchange_rate_id": string,"financial_account_id": string,"statement_date": string
+            }[]
+                           },
 "move_features":
 { Args: { "p_group_code": string,"p_permission_keys": (string)[] }; Returns: number
+                           },
+"my_commission_payouts":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "amount": number,"commission_month": string,"currency_code": string,"paid_at": string
+            }[]
                            },
 "my_memberships":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -4166,6 +4287,11 @@ isOneToOne: false
 "my_trusted_devices":
 { Args: Record<PropertyKey, never>; Returns: {
               "device_identifier": string,"first_seen_at": string,"id": string,"last_seen_at": string,"revoked_at": string,"status_code": string,"verified_at": string
+            }[]
+                           },
+"open_work_counts":
+{ Args: { "p_user_id": string }; Returns: {
+              "kind": string,"open_count": number
             }[]
                            },
 "pilgrimage_season_board":
@@ -4192,13 +4318,13 @@ isOneToOne: false
 { Args: { "p_attribution_click_id"?: string,"p_booking_id"?: string,"p_booking_item_id"?: string,"p_conversion_at"?: string,"p_conversion_event_type_code": string,"p_conversion_value"?: number,"p_currency_code"?: string,"p_lead_id"?: string,"p_marketing_campaign_id"?: string,"p_payment_id"?: string }; Returns: string
                            },
 "record_payment":
-{ Args: { "p_amount": number,"p_idempotency_key"?: string,"p_invoice_id": string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string }; Returns: string
+{ Args: { "p_amount": number,"p_exchange_rate_id"?: string,"p_financial_account_id"?: string,"p_idempotency_key"?: string,"p_invoice_id": string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string }; Returns: string
                            },
 "record_refund":
 { Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_customer_id": string,"p_idempotency_key"?: string,"p_original_payment_id"?: string,"p_refund_reason_code": string }; Returns: string
                            },
 "record_supplier_payment":
-{ Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_idempotency_key"?: string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string,"p_supplier_id": string }; Returns: string
+{ Args: { "p_amount": number,"p_booking_id"?: string,"p_currency_code": string,"p_exchange_rate_id"?: string,"p_financial_account_id"?: string,"p_idempotency_key"?: string,"p_paid_at"?: string,"p_payment_method_code": string,"p_reference_number"?: string,"p_supplier_id": string }; Returns: string
                            },
 "record_trusted_device":
 { Args: { "p_device_identifier": string }; Returns: string

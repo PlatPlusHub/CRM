@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "project_ref": "vrvtsxexkiiiivlkdxzp",
-  "read_at": "2027-01-02T07:12:59.019866Z",
+  "read_at": "2027-01-02T10:15:11.471482Z",
   "read_query": "select now() at time zone 'utc' as read_at, count(*) as migration_count, max(version) as latest, md5(string_agg(version||'_'||name,',' order by version||'_'||name)) as ledger_fingerprint, jsonb_agg(version||'_'||name order by version||'_'||name) as ledger from supabase_migrations.schema_migrations",
-  "repository_head": "b598d3a1148ad54e60e4d963616dd61c934311ef",
-  "migration_count": 323,
-  "ledger_fingerprint": "c63c40edce1cc30f1b2e1aa7127252b5",
-  "function_surface_hash": "b3569951235b1d6b70244b2a1fd08f78",
-  "function_count": 563,
-  "structural_surface_hash": "9e7cfc90ac3d0338f527acf065d4fb61",
-  "structural_object_count": 4173,
-  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-382 Gate 2 apply of migrations 20261227140000, 20261227150000, 20261227160000, 20261227170000, 20261227180000, 20261227190000, 20261227200000 (each applied once on the write route, its stored statements MD5 matched to the file, any temporary connector version renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions b3569951235b1d6b70244b2a1fd08f78|563, triggers 9af8ed05|447, policies 55bf04c8|152, constraints 90ca5f38|731, grants d9449510|223, columns d2f3aded|1438, views 1f73366b|18, indexes 0bd71add|385, status_transitions db2165c7|115, rls_enabled 5b081cbb|101, _combined 9e7cfc90ac3d0338f527acf065d4fb61|4173; every section matches the Original local stack at 323. At 2027-01-02T07:12:59.019866Z the read-only route ran read_query and returned 323 migrations, latest 20261227200000, fingerprint c63c40edce1cc30f1b2e1aa7127252b5 and md5(ledger::text) 2340acbdbd77d5de868c91dc0b52a8bb; the ledger below is the previous Primary-read 316 entries plus the seven SPEC-382 entries, and it reproduces both digests exactly.",
+  "repository_head": "c4f73db2526f8654716deee8f6e5720610bb9ae7",
+  "migration_count": 330,
+  "ledger_fingerprint": "46ac687360766b0e40b4d513e5d5d06c",
+  "function_surface_hash": "75ae1102006617856b0f01cab546cdde",
+  "function_count": 590,
+  "structural_surface_hash": "724dcdac2e95b27e7d7b0a2bcf5dc4d5",
+  "structural_object_count": 4325,
+  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-383 Gate 2 apply of migrations 20261228100000, 20261228110000, 20261228120000, 20261228130000, 20261228140000, 20261228150000, 20261228160000 (each applied once on the write route, its stored statements MD5 matched to the file, any temporary connector version renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 75ae1102006617856b0f01cab546cdde|590, triggers c6deddc9|470, policies 18cfdbe9|156, constraints e2510092|759, grants 57759f61|223, columns 410a8cc9|1492, views 5cecb55f|20, indexes 71d2fafa|398, status_transitions db2165c7|115, rls_enabled 917cb4f9|102, _combined 724dcdac2e95b27e7d7b0a2bcf5dc4d5|4325; every section matches the Original local stack at 330. At 2027-01-02T10:15:11.471482Z the read-only route ran read_query and returned 330 migrations, latest 20261228160000, fingerprint 46ac687360766b0e40b4d513e5d5d06c and md5(ledger::text) 647cc5e6881fefbec7962eda07da8bf2; the ledger below is the previous Primary-read 323 entries plus the seven SPEC-383 entries, and it reproduces both digests exactly.",
   "ledger": [
     "202607041200_enable_extensions",
     "202607041300_create_system_catalog_tables",
@@ -334,6 +334,13 @@
     "20261227170000_customer_trip_link",
     "20261227180000_copy_quotation",
     "20261227190000_added_contact_reaches_the_customer",
-    "20261227200000_pilgrimage_season_places"
+    "20261227200000_pilgrimage_season_places",
+    "20261228100000_money_accounts",
+    "20261228110000_customer_debt_age",
+    "20261228120000_office_expenses",
+    "20261228130000_statement_marks",
+    "20261228140000_commission_payouts",
+    "20261228150000_hand_over_work",
+    "20261228160000_correct_a_draft_quotation_line"
   ]
 }

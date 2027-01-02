@@ -823,6 +823,7 @@ Notes:
 - `public.add_quotation_lines_to_booking` makes one draft booked service of each line, once, at the line's own total and with cost 0. When the booking has services typed by hand it refuses to add all of them unasked; the caller names the lines.
 - A service names a line only of its booking's accepted quotation, for the same customer, and with the line's service, currency and total; it is open at that moment, and whoever writes it can open the quotation.
 - `public.copy_quotation` makes a new draft from chosen lines; the lead, validity, status and approval are not copied.
+- A line is changed or taken off only while its quotation is a draft; the event `quotation_line_corrected` keeps what it said before.
 
 ## trip_packages
 
@@ -1227,7 +1228,7 @@ Core fields:
 - id
 - tenant_id
 - financial_account_type_code
-- name
+- name (unique in the company, whatever its case)
 - currency_code
 - opening_balance numeric
 - is_active
@@ -1327,7 +1328,11 @@ Core fields:
 - supplier_id nullable
 - booking_id nullable
 - booking_item_id nullable
-- financial_account_id nullable
+- financial_account_id nullable (which cash box or bank account it went through)
+- exchange_rate_id nullable (only when the account has another currency)
+- account_currency_code nullable
+- account_amount numeric nullable
+- statement_date nullable (the day of the account statement a person found it on (`RECORD_PAYMENT`). While it is set, the money, account, rate and dates are frozen, and it cannot be cancelled: take the mark off first)
 - payment_method_code
 - reference_number nullable
 - currency_code
@@ -1409,9 +1414,54 @@ Core fields:
 - refund_status_code
 - requested_at
 - completed_at nullable
+- financial_account_id nullable (which cash box or bank account it went through; only once completed)
+- exchange_rate_id nullable (only when the account has another currency)
+- account_currency_code nullable
+- account_amount numeric nullable
+- statement_date nullable (the day of the account statement it was seen on; see `payments`)
 - created_by
 - created_at
 - updated_at
+
+## expenses
+
+Purpose:
+
+Office expenses: money the company pays that belongs to no customer, supplier or booking.
+
+Core fields:
+
+- id
+- tenant_id
+- branch_id nullable (none means the whole company)
+- expense_category_code
+- amount numeric (> 0, with no more decimals than its currency has)
+- currency_code
+- paid_at (never after today)
+- paid_to nullable
+- reference_number nullable
+- note nullable
+- financial_account_id nullable (which cash box or bank account paid it)
+- exchange_rate_id nullable (only when the account has another currency)
+- account_currency_code nullable
+- account_amount numeric nullable
+- statement_date nullable (the day of the account statement it was seen on; see `payments`)
+- commission_user_id nullable (the employee paid; only with the category `commission`)
+- commission_month date nullable (the first day of the month the commission was earned in; only with that category)
+- cancel_reason nullable
+- cancelled_at nullable
+- cancelled_by nullable
+- created_by
+- created_at
+- updated_at
+
+Rules:
+
+- Recorded and cancelled with `RECORD_PAYMENT`, read with `VIEW_FINANCIAL_DOCUMENTS`.
+- An expense is never rewritten and never deleted: a wrong one is cancelled with a reason and recorded again. Only its account may be set or corrected.
+- A cancelled expense leaves every total and every account balance, and stays readable.
+- A commission payout names its employee and month, and `paid_to` is that employee's own name. Each employee has at most one uncancelled payout per month and currency (unique index), nobody records or cancels their own, and a month that has not started cannot be paid.
+- The amount is what was really paid. It is compared with the figure `team_sales_performance` works out, never forced to equal it: when a commission counts as earned stays the company's own policy.
 
 ## approval_requests
 
@@ -1467,8 +1517,9 @@ Core fields:
 - from_currency_code
 - to_currency_code
 - rate numeric
-- effective_at
+- effective_at (the moment it is saved when none is given)
 - set_by
+- source_note nullable (where the rate came from)
 - created_at
 
 ## exchange_rate_adjustments

@@ -241,8 +241,8 @@ reset role;
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relkind='r' and c.relrowsecurity and not c.relforcerowsecurity),
-  99,  -- 98 -> 99: P3 (20261227200000) added pilgrimage_season_places, RLS-enabled; 97 -> 98: P3 (20261227170000) added trip_links, RLS-enabled; 95 -> 97: P3 (20261227160000) added trip_packages and trip_package_lines, each RLS-enabled; 93 -> 95: F4 (20261222090000) added feature_groups and tenant_features, each RLS-enabled; 92 -> 93: F2 (20261221110000) added customer_segments, RLS-enabled; 91 -> 92: F2 (20261221100000) added reminder_log, RLS-enabled; 89 -> 91: F2 (20261221090000) added tenant_settings and user_reminder_preferences, each RLS-enabled; 88 -> 89: F1 (20261220110000) added sales_targets, RLS-enabled; 87 -> 88: F1 (20261219110000) added pilgrimage_price_caps, RLS-enabled; 81 -> 87: SPEC-357 (G7, 2026-12-12) added the six booking_item_* service detail tables, each RLS-enabled
-  'PRIVILEGE (measured, not a defect): all 99 tables enable RLS and none FORCES it, so every SECURITY DEFINER function bypasses RLS -- the premise the next assertion exists to bound');
+  100,  -- 99 -> 100: V1 step 4 (20261228120000) added expenses, RLS-enabled; 98 -> 99: P3 (20261227200000) added pilgrimage_season_places, RLS-enabled; 97 -> 98: P3 (20261227170000) added trip_links, RLS-enabled; 95 -> 97: P3 (20261227160000) added trip_packages and trip_package_lines, each RLS-enabled; 93 -> 95: F4 (20261222090000) added feature_groups and tenant_features, each RLS-enabled; 92 -> 93: F2 (20261221110000) added customer_segments, RLS-enabled; 91 -> 92: F2 (20261221100000) added reminder_log, RLS-enabled; 89 -> 91: F2 (20261221090000) added tenant_settings and user_reminder_preferences, each RLS-enabled; 88 -> 89: F1 (20261220110000) added sales_targets, RLS-enabled; 87 -> 88: F1 (20261219110000) added pilgrimage_price_caps, RLS-enabled; 81 -> 87: SPEC-357 (G7, 2026-12-12) added the six booking_item_* service detail tables, each RLS-enabled
+  'PRIVILEGE (measured, not a defect): all 100 tables enable RLS and none FORCES it, so every SECURITY DEFINER function bypasses RLS -- the premise the next assertion exists to bound');
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace
@@ -262,13 +262,13 @@ select is(
   'SECDEF-1 CLASS: no SECURITY DEFINER function reachable by authenticated takes a caller-supplied tenant and fails to compare it to the session''s own -- a new one fails this closed');
 
 -- =============================================================================================
--- OBSERVABILITY. 18. Recorded rather than fixed: the event type exists and nothing emits it.
+-- OBSERVABILITY. 18. It was a registered event with no producer until the money accounts (20261228100000) began to write it.
 -- =============================================================================================
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='app' and p.prosrc like '%financial_account_created%'),
-  0,
-  'OBSERVABILITY: `financial_account_created` is a REGISTERED event type with NO producer -- opening a bank account leaves no trace in the audit spine. Inside EVT-2''s known class, asserted here so it cannot be silently counted as covered by this slice');
+  1,
+  'OBSERVABILITY: `financial_account_created` has exactly one producer -- opening a cash box or a bank account leaves its trace in the audit spine');
 
 -- =============================================================================================
 -- 19. PAR-4 DEFECT INJECTION. Assertion 2 says the capability lives in the trigger and not in RLS.

@@ -1,9 +1,10 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState } from "@/hooks/use-action-state";
+import { keepTyped, useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { advanceRefund, createInvoice, issueReceipt, moveInvoice, recordPayment, recordRefund, recordSupplierPayment, removeSalesTarget, setSalesTarget } from "@/app/actions/finance";
+import { type AccountChoice, AccountFields, type RateChoice } from "@/components/crm/money-account-forms";
 import { CodeSelect, ReasonField, WriteAlert } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -18,6 +19,9 @@ import { REFUND_MOVES } from "@/lib/crm-params";
 type Party = { id: string; full_name: string };
 type BookingChoice = { id: string; title: string; booking_reference: string | null };
 type PaymentChoice = { id: string; amount: number; currency_code: string; paid_at: string; reference_number: string | null };
+
+/** The accounts money can go through, and the recorded rates out of its currency. */
+type Money = { accounts: AccountChoice[]; rates: RateChoice[] };
 
 const FORM = "surface p-4 sm:p-6";
 export const AMOUNT_PATTERN = "\\d{1,12}(\\.\\d{1,2})?";
@@ -59,6 +63,7 @@ export function AmountField({
   hint,
   value,
   required = true,
+  pattern = AMOUNT_PATTERN,
   onChange,
 }: {
   id: string;
@@ -67,6 +72,7 @@ export function AmountField({
   hint?: string;
   value?: string;
   required?: boolean;
+  pattern?: string;
   onChange?: (value: string) => void;
 }) {
   return (
@@ -76,7 +82,7 @@ export function AmountField({
         id={id}
         name={name}
         inputMode="decimal"
-        pattern={AMOUNT_PATTERN}
+        pattern={pattern}
         required={required}
         autoComplete="off"
         dir="ltr"
@@ -89,7 +95,7 @@ export function AmountField({
 }
 
 /** When the money moved (Cairo time; empty means now) and its bank or wallet reference. */
-function PaidFields({ label, hint, reference, values }: { label: string; hint: string; reference: string; values?: Record<string, string> }) {
+export function PaidFields({ label, hint, reference, values }: { label: string; hint: string; reference: string; values?: Record<string, string> }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field>
@@ -187,15 +193,16 @@ export function InvoiceMoves({ invoiceId, from, mayInvoice, mayVoid }: { invoice
 }
 
 /** A customer payment on an issued invoice, in the invoice's currency; the database refuses more than is still owed. */
-export function PaymentForm({ invoiceId, idempotencyKey, currency, methods }: { invoiceId: string; idempotencyKey: string; currency: string; methods: string[] }) {
+export function PaymentForm({ invoiceId, idempotencyKey, currency, methods, money }: { invoiceId: string; idempotencyKey: string; currency: string; methods: string[]; money: Money }) {
   const t = useTranslations("Invoices");
+  const a = useTranslations("Accounts");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordPayment, undefined);
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("pay")} className={FORM} data-print="hide">
+    <form action={action} onReset={keepTyped} aria-label={t("pay")} className={FORM} data-print="hide">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="invoiceId" value={invoiceId} />
@@ -206,6 +213,7 @@ export function PaymentForm({ invoiceId, idempotencyKey, currency, methods }: { 
           <CodeSelect id="method" label={t("method")} group="paymentMethod" codes={methods} value={v?.method} required />
         </div>
         <PaidFields label={t("paidAt")} hint={t("paidAtHint")} reference={t("reference")} values={v} />
+        <AccountFields label={a("paidInto")} currency={currency} {...money} values={v} />
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("pay")}
         </Button>
@@ -289,8 +297,9 @@ export function RefundForm({
 }
 
 /** A refund's moves (RECORD_REFUND), one button each, with an optional note kept in its history. */
-export function RefundMoves({ id, from, mayMove }: { id: string; from: string; mayMove: boolean }) {
+export function RefundMoves({ id, from, seen, held, mayMove, currency, money }: { id: string; from: string; seen: string; held: string; mayMove: boolean; currency: string; money: Money }) {
   const t = useTranslations("Refunds");
+  const a = useTranslations("Accounts");
   const locale = useLocale();
   const [state, action, pending] = useActionState(advanceRefund, undefined);
   const hydrated = useHydrated();
@@ -298,12 +307,15 @@ export function RefundMoves({ id, from, mayMove }: { id: string; from: string; m
   if (!moves.length) return null;
   const tone = (to: string) => (to === "approved" || to === "completed" || to === "processing" ? "default" : to === "rejected" ? "destructive" : "outline");
   return (
-    <form action={action} aria-label={t("moves")} className="flex flex-col gap-3 surface p-4" data-print="hide">
+    <form action={action} onReset={keepTyped} aria-label={t("moves")} className="flex flex-col gap-3 surface p-4" data-print="hide">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="from" value={from} />
+      <input type="hidden" name="seen" value={seen} />
+      <input type="hidden" name="held" value={held} />
       <WriteAlert error={state?.error} />
       <ReasonField id="reason" label={t("reason")} hint={t("reasonHint")} value={state?.values?.reason} />
+      {moves.includes("completed") ? <AccountFields label={a("refundFrom")} currency={currency} {...money} values={state?.values} /> : null}
       <div className="flex flex-wrap gap-2">
         {moves.map((to) => (
           <Button key={to} type="submit" name="to" value={to} size="sm" variant={tone(to)} disabled={!hydrated || pending}>
@@ -316,15 +328,28 @@ export function RefundMoves({ id, from, mayMove }: { id: string; from: string; m
 }
 
 /** A payment we made to a supplier, in the company's currency. */
-export function SupplierPaymentForm({ idempotencyKey, suppliers, methods, currency }: { idempotencyKey: string; suppliers: { id: string; name: string }[]; methods: string[]; currency: string }) {
+export function SupplierPaymentForm({
+  idempotencyKey,
+  suppliers,
+  methods,
+  currency,
+  money,
+}: {
+  idempotencyKey: string;
+  suppliers: { id: string; name: string }[];
+  methods: string[];
+  currency: string;
+  money: Money;
+}) {
   const t = useTranslations("SupplierPayments");
+  const a = useTranslations("Accounts");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
   const [state, action, pending] = useActionState(recordSupplierPayment, undefined);
   const hydrated = useHydrated();
   const v = state?.values;
   return (
-    <form action={action} aria-label={t("new")} className={FORM}>
+    <form action={action} onReset={keepTyped} aria-label={t("new")} className={FORM}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <FieldGroup>
@@ -347,6 +372,7 @@ export function SupplierPaymentForm({ idempotencyKey, suppliers, methods, curren
           <CodeSelect id="method" label={t("method")} group="paymentMethod" codes={methods} value={v?.method} required />
         </div>
         <PaidFields label={t("paidAt")} hint={t("paidAtHint")} reference={t("reference")} values={v} />
+        <AccountFields label={a("paidFrom")} currency={currency} {...money} values={v} />
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("create")}
         </Button>

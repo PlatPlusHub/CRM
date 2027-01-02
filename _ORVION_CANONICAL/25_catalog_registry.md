@@ -1331,10 +1331,17 @@ Default values:
 - transportation
 - utilities
 - other
+- commission
+
+Not offered when recording an office expense:
+
+- `commission`: recorded from Commission payouts only, for one employee and one month.
+- `salaries`: who may see salaries is an open owner decision (OD-1, OD-8).
+- `supplier_cost`: a supplier is paid as a supplier payment, and recording it here too would count it twice.
 
 Usage:
 
-- Future expense recording
+- Office expenses (`expenses`, V1 step 4)
 - Finance reports
 
 Tenant additions:

@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
 import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget, listBranches } from "@/lib/crm";
+import { COLLECT_TASK } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 import { customerPhones } from "@/lib/whatsapp";
 
@@ -25,18 +26,24 @@ import { customerPhones } from "@/lib/whatsapp";
  * Customer 360: every block is what RLS returns for this staff member; credit appears only when may_view is true. A
  * holder of CREATE_CUSTOMER also gets the forms that add a contact method, a note and a consent decision.
  */
-export default function CustomerPage({ params }: PageProps<"/[locale]/app/customers/[id]">) {
+export default function CustomerPage({ params, searchParams }: PageProps<"/[locale]/app/customers/[id]">) {
   return (
     <Page accent="customers">
       <Suspense fallback={<Busy className="h-64 surface" />}>
-        <Customer params={params} />
+        <Customer params={params} searchParams={searchParams} />
       </Suspense>
     </Page>
   );
 }
 
-async function Customer({ params }: { params: Promise<{ locale: string; id: string }> }) {
-  const { locale, id } = await params;
+async function Customer({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ locale, id }, { task }] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   await requireStaff(locale);
   const [data, keys, options, t, format] = await Promise.all([
@@ -211,7 +218,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
 
       <RecordQuotations locale={locale} format={format} type="customer" id={customer.id} customerId={customer.id} />
       <RecordBookings locale={locale} format={format} type="customer" id={customer.id} newQuery={{ customer: customer.id }} />
-      <RecordTasks t={t} format={format} type="customer" id={customer.id} />
+      <RecordTasks t={t} format={format} type="customer" id={customer.id} taskType={task === COLLECT_TASK ? COLLECT_TASK : undefined} />
       <RecordDesk locale={locale} format={format} kind="service_requests" customerId={customer.id} />
       <RecordDesk locale={locale} format={format} kind="complaints" customerId={customer.id} />
       <RecordDesk locale={locale} format={format} kind="conversations" customerId={customer.id} />

@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { type APIRequestContext, type BrowserContext, expect, type Page } from "@playwright/test";
+import { type APIRequestContext, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const STEP_MS = 30_000;
@@ -96,6 +96,17 @@ export async function expectAccessible(page: Page) {
  * tabs, the link in the More sheet, which this opens. A click on a sheet link closes the sheet; to only read the link,
  * call closeNav after.
  */
+/** The cell or link lies wholly in the visible part of its table: nobody has to scroll sideways to find it, in either direction. */
+export async function expectInSight(target: Locator) {
+  await expect(target).toBeVisible();
+  const cut = await target.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const frame = node.closest('[data-slot="table-container"]')!.getBoundingClientRect();
+    return Math.max(frame.left - box.left, box.right - frame.right, 0);
+  });
+  expect(cut).toBeLessThanOrEqual(1);
+}
+
 export async function navLink(page: Page, name: string) {
   // A sheet still closing from the last click is not a menu to read.
   await expect(page.getByRole("dialog")).toHaveCount(0);

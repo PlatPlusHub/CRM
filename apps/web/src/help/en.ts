@@ -110,7 +110,7 @@ export const guide: Guide = {
     about: "Priced offers: written as a draft, sent, then accepted or rejected.",
     steps: [
       "Press [Quotations.new], choose the customer and, if there is one, the lead.",
-      "Add each service with its quantity and price. Prices can change only while the quotation is a draft.",
+      "Add each service with its quantity and price. While the quotation is a draft, press [Quotations.correct] on an item to change or remove it.",
       "Press [Quotations.move.sent], then [Quotations.print] to give the customer a copy.",
       "If the customer needs more time, choose a later day under [Quotations.renewUntil] and press [Quotations.renew].",
       "Record the answer with [Quotations.move.accepted] or [Quotations.move.rejected].",
@@ -124,7 +124,7 @@ export const guide: Guide = {
       "Choose a month with the arrows, or set two dates and press [MySales.show].",
       "Press [MySales.export] to open the list in Excel, or [MySales.print].",
     ],
-    tips: ["You see only your own sales here."],
+    tips: ["You see only your own sales here.", "Once your commission is paid, it shows under [MySales.paidToYou]."],
   },
   targets: {
     about: "Each employee's sales target for a month and what they have sold against it.",
@@ -140,6 +140,7 @@ export const guide: Guide = {
     steps: [
       "Choose a month with the arrows, or set two dates and press [MySales.show].",
       "Read [TeamSales.companyProfit]: the gross profit after the seller's commission.",
+      "Press [TeamSales.payouts] to see each employee's commission for a month and record what you paid.",
       "Press [MySales.export] to open the list in Excel, or [MySales.print].",
     ],
     tips: ["Each currency has its own total; they are never mixed.", "If you can switch branches under the company name, the page follows the branch you choose."],
@@ -218,8 +219,11 @@ export const guide: Guide = {
       "Choose a day with the arrows, or set the date and press [Cash.show].",
       "Read [Cash.net]: what came in less what went out.",
       "Press [Cash.export] to open it in Excel, or [Cash.print].",
+      "Press [Cash.accounts] to see what is in each cash box and bank account, add one, or record an exchange rate.",
+      "Open an account and press [Accounts.tickOpen] to tick the lines you find on the bank statement or in the counted cash.",
+      "Press [Cash.expenses] to record rent, bank fees, advertising and other office costs, or to cancel a wrong one.",
     ],
-    tips: ["Each currency has its own total; they are never mixed."],
+    tips: ["Each currency has its own total; they are never mixed.", "Money recorded without an account is listed under [Accounts.looseTitle], where you can choose its account."],
   },
   margins: {
     about: "What you sold, what it cost and what the company earned.",
@@ -232,7 +236,7 @@ export const guide: Guide = {
   },
   statements: {
     about: "What customers still owe you and what you still owe suppliers.",
-    steps: ["Switch between [Statements.customers] and [Statements.suppliers].", "Search for a name, or press [Statements.print] to share the list.", "Press [Statements.statement] beside a name to see every entry with the balance after it, for any month or period."],
+    steps: ["Switch between [Statements.customers] and [Statements.suppliers].", "Search for a name, or press [Statements.print] to share the list.", "Open [Statements.age] to see how late each debt is, and press [Statements.askCollect] under a late customer.", "Press [Statements.statement] beside a name to see every entry with the balance after it, for any month or period."],
     tips: ["Each currency is counted on its own; amounts in different currencies are never added together."],
   },
   documents: {
@@ -275,7 +279,7 @@ export const guide: Guide = {
       "Place them in a branch with [Admin.placeMember].",
       "Add or remove single permissions if the role does not fit exactly, or start from [Admin.copyAccess] and check the ticks before you save.",
     ],
-    tips: ["Someone left or lost a phone? Open [Admin.securitySection] on their page to suspend the account or reset its sign-in."],
+    tips: ["Someone is leaving? On their page, [Admin.handover] moves what they have open to a colleague; then suspend the account under [Admin.securitySection]. A lost phone is reset there too."],
   },
   adminBranches: {
     about: "Your offices and the departments in each.",

@@ -59,7 +59,21 @@ import {
   parsePackageUseForm,
   parseTripLinkForm,
   parseTripPackageForm,
+  parseMoneyAccountChange,
+  parseMoneyAccountForm,
   parsePaymentForm,
+  parseCommissionForm,
+  parseExpenseCancelForm,
+  parseStatementForm,
+  STATEMENT_LINES_MAX,
+  refundHeld,
+  refundIsDone,
+  statementLineValue,
+  tickedLines,
+  tickOf,
+  parseExpenseForm,
+  parsePlaceMoneyForm,
+  parseRateForm,
   parseReceiptForm,
   parseRefundForm,
   parseRefundMoveForm,
@@ -68,6 +82,7 @@ import {
   parseSupplierPaymentForm,
   parseAccountSecurityForm,
   parseManifestForm,
+  parseHandoverForm,
   parseMemberEditForm,
   parseMessageForm,
   parseReassignForm,
@@ -85,6 +100,7 @@ import {
   parseSeasonPlacesForm,
   parsePriceCapId,
   parseQuotationItemForm,
+  parseQuotationLineForm,
   parseQuotationLinesForm,
   parseQuotationMoveForm,
   parseQuotationRenewalForm,
@@ -111,6 +127,7 @@ import {
   writeError,
 } from "./crm-forms";
 
+const SEEN = "2026-12-26T10:00:00.123456+00:00";
 const KEY = "0b5c3a8e-2f4d-4a51-9c6e-7d8f9a0b1c2d";
 /** The key a form carries, made by its page. */
 const SEND = "7e6d5c4b-3a29-4180-9f8e-7d6c5b4a3928";
@@ -859,6 +876,34 @@ describe("parsePriceCapForm", () => {
   });
 });
 
+describe("parseQuotationLineForm", () => {
+  const fixed = (over: Record<string, string> = {}) => form({ itemId: KEY, quantity: "2", unitPrice: "850.50", description: " Half board ", ...over });
+  it("reads a corrected line, and a line taken off whatever else was typed", () => {
+    expect(parseQuotationLineForm(fixed())).toEqual({ ok: true, value: { itemId: KEY, quantity: 2, unitPrice: 850.5, description: "Half board" } });
+    expect(parseQuotationLineForm(fixed({ unitPrice: "0", description: "" }))).toMatchObject({ ok: true, value: { unitPrice: 0, description: null } });
+    expect(parseQuotationLineForm(fixed({ do: "remove", quantity: "", unitPrice: "x" }))).toEqual({ ok: true, value: { itemId: KEY, quantity: 0, unitPrice: 0, description: null } });
+  });
+  it("refuses a missing or zero quantity, a bad price, a forged line and a long description", () => {
+    for (const over of <Record<string, string>[]>[
+      { quantity: "" },
+      { quantity: "0" },
+      { quantity: "-1" },
+      { unitPrice: "" },
+      { unitPrice: "-5" },
+      { itemId: "x" },
+      { itemId: "x", do: "remove" },
+      { description: "a".repeat(501) },
+    ]) {
+      expect(parseQuotationLineForm(fixed(over))).toEqual({ ok: false });
+    }
+  });
+  it("tells a line that moved on from one the caller may not touch", () => {
+    expect(writeError({ code: "42501", message: "the quotation line is not in your tenant" })).toBe("stale");
+    expect(writeError({ code: "23514", message: "a line can only be corrected on a draft quotation (status: sent)" })).toBe("stale");
+    expect(writeError({ code: "42501", message: "permission denied: CREATE_QUOTATION" })).toBe("denied");
+  });
+});
+
 describe("parseQuotationItemForm", () => {
   const item = (over: Record<string, string> = {}) => form({ quotationId: KEY, serviceType: "hotel", unitPrice: "1500.50", ...over });
   it("reads a line with one unit by default, and a quantity and description", () => {
@@ -1307,11 +1352,152 @@ describe("finance forms", () => {
   });
   it("reads a payment, its time in Cairo and never in the future", () => {
     const pay = { invoiceId: KEY, amount: "500", method: "bank_transfer", paidAt: "2026-12-05T11:30", reference: " TRX-77 ", idempotencyKey: SEND };
-    expect(parsePaymentForm(form(pay), NOW_F)).toEqual({ ok: true, value: { invoiceId: KEY, amount: 500, methodCode: "bank_transfer", paidAt: "2026-12-05T09:30:00.000Z", reference: "TRX-77", key: SEND } });
+    expect(parsePaymentForm(form(pay), NOW_F)).toEqual({ ok: true, value: { invoiceId: KEY, amount: 500, methodCode: "bank_transfer", paidAt: "2026-12-05T09:30:00.000Z", reference: "TRX-77", key: SEND, accountId: null, rateId: null } });
     expect(parsePaymentForm(form({ invoiceId: KEY, amount: "1", method: "cash", idempotencyKey: SEND }), NOW_F)).toMatchObject({ ok: true, value: { paidAt: null, reference: null } });
     for (const over of <Record<string, string>[]>[{ amount: "0" }, { method: "" }, { method: "Cash!" }, { paidAt: "2026-12-06T12:00" }, { paidAt: "soon" }, { reference: "x".repeat(101) }, { idempotencyKey: "" }]) {
       expect(parsePaymentForm(form({ ...pay, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
     }
+  });
+  it("reads the account money goes through, and a rate only with an account", () => {
+    const pay = { invoiceId: KEY, amount: "500", method: "cash", idempotencyKey: SEND };
+    expect(parsePaymentForm(form({ ...pay, accountId: OTHER }), NOW_F)).toMatchObject({ ok: true, value: { accountId: OTHER, rateId: null } });
+    expect(parsePaymentForm(form({ ...pay, accountId: OTHER, rateId: KEY }), NOW_F)).toMatchObject({ ok: true, value: { accountId: OTHER, rateId: KEY } });
+    for (const over of <Record<string, string>[]>[{ rateId: KEY }, { accountId: "42" }, { accountId: OTHER, rateId: "x" }]) {
+      expect(parsePaymentForm(form({ ...pay, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+      expect(parseSupplierPaymentForm(form({ supplierId: KEY, amount: "5", method: "cash", idempotencyKey: SEND, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    // Only the move that pays a refund out may name an account.
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, held: "x", from: "processing", to: "completed", accountId: OTHER, rateId: KEY }))).toMatchObject({ ok: true, value: { accountId: OTHER, rateId: KEY } });
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, held: "x", from: "requested", to: "approved", accountId: OTHER }))).toMatchObject({ ok: true, value: { accountId: null, rateId: null } });
+    const loose = { kind: "supplier_payment", id: KEY, seen: SEEN, accountId: OTHER };
+    expect(parsePlaceMoneyForm(form(loose))).toEqual({
+      ok: true,
+      value: { kind: "supplier_payment", id: KEY, seen: SEEN, accountId: OTHER, rateId: null },
+    });
+    for (const over of <Record<string, string>[]>[{ accountId: "" }, { id: "" }, { kind: "opening" }, { accountId: "", rateId: KEY }, { seen: "" }, { kind: "customer_refund", seen: "" }]) {
+      expect(parsePlaceMoneyForm(form({ ...loose, ...over })), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    // An expense's money is never rewritten, so its form has no time to send back.
+    expect(parsePlaceMoneyForm(form({ ...loose, kind: "office_expense", seen: "" }))).toMatchObject({ ok: true, value: { kind: "office_expense", id: KEY } });
+  });
+  it("reads a money account, its one change and an exchange rate", () => {
+    const box = { name: " Main  box ", type: "cash", currency: "EGP", opening: "1000.50" };
+    expect(parseMoneyAccountForm(form(box))).toMatchObject({ ok: true, value: { type: "cash", currency: "EGP", opening: 1000.5 } });
+    expect(parseMoneyAccountForm(form({ ...box, opening: "" }))).toMatchObject({ ok: true, value: { opening: 0 } });
+    expect(parseMoneyAccountForm(form({ ...box, opening: "-250" }))).toMatchObject({ ok: true, value: { opening: -250 } });
+    // A Kuwaiti dinar has a thousand fils.
+    expect(parseMoneyAccountForm(form({ ...box, currency: "KWD", opening: "-1.234" }))).toMatchObject({ ok: true, value: { opening: -1.234 } });
+    for (const over of <Record<string, string>[]>[{ name: " " }, { type: "" }, { currency: "egp" }, { currency: "" }, { opening: "1.2345" }, { opening: "1.234" }, { opening: "ten" }]) {
+      expect(parseMoneyAccountForm(form({ ...box, ...over })), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    expect(parseMoneyAccountChange(form({ id: KEY, name: "Safe", do: "rename" }))).toEqual({ ok: true, value: { id: KEY, change: { name: "Safe" } } });
+    expect(parseMoneyAccountChange(form({ id: KEY, name: "Safe", do: "off" }))).toEqual({ ok: true, value: { id: KEY, change: { is_active: false } } });
+    expect(parseMoneyAccountChange(form({ id: KEY, name: "", do: "on" }))).toEqual({ ok: true, value: { id: KEY, change: { is_active: true } } });
+    for (const over of <Record<string, string>[]>[{ id: "" }, { name: " " }, { do: "" }, { do: "delete" }]) {
+      expect(parseMoneyAccountChange(form({ id: KEY, name: "Safe", do: "rename", ...over })), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    const rate = { from: "SAR", to: "EGP", rate: "14.6", source: "Bank sell rate", paidAt: "2026-12-05T11:30", idempotencyKey: SEND };
+    expect(parseRateForm(form(rate), NOW_F)).toEqual({ ok: true, value: { from: "SAR", to: "EGP", rate: 14.6, at: "2026-12-05T09:30:00.000Z", source: "Bank sell rate", key: SEND } });
+    for (const over of <Record<string, string>[]>[{ to: "SAR" }, { rate: "0" }, { rate: "-1" }, { rate: "1.123456789" }, { rate: "" }, { source: "" }, { from: "" }, { paidAt: "2026-12-06T12:00" }, { idempotencyKey: "" }, { idempotencyKey: "x" }]) {
+      expect(parseRateForm(form({ ...rate, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("reads an office expense and its cancel", () => {
+    const rent = { category: "office", amount: "1500.50", currency: "EGP", branchId: OTHER, paidAt: "2026-12-05T11:30", paidTo: "Landlord", note: "Rent", idempotencyKey: SEND };
+    expect(parseExpenseForm(form(rent), NOW_F)).toEqual({
+      ok: true,
+      value: {
+        category: "office",
+        amount: 1500.5,
+        currency: "EGP",
+        branchId: OTHER,
+        paidAt: "2026-12-05T09:30:00.000Z",
+        month: "2026-12",
+        paidTo: "Landlord",
+        reference: null,
+        note: "Rent",
+        key: SEND,
+        accountId: null,
+        rateId: null,
+      },
+    });
+    expect(parseExpenseForm(form({ ...rent, amount: "7.125", currency: "KWD" }), NOW_F)).toMatchObject({ ok: true, value: { amount: 7.125 } });
+    expect(parseExpenseForm(form({ category: "other", amount: "1", currency: "USD", idempotencyKey: SEND }), NOW_F)).toMatchObject({ ok: true, value: { branchId: null, paidAt: null, month: null } });
+    for (const over of <Record<string, string>[]>[{ category: "" }, { amount: "0" }, { amount: "1.2345" }, { amount: "0.001" }, { amount: "7.5", currency: "JPY" }, { amount: "7.1255", currency: "KWD" }, { amount: "" }, { currency: "" }, { branchId: "x" }, { paidAt: "2099-01-01T10:00" }, { paidTo: "x".repeat(201) }, { rateId: KEY }, { idempotencyKey: "" }]) {
+      expect(parseExpenseForm(form({ ...rent, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    expect(parseExpenseCancelForm(form({ id: KEY, reason: " Typed twice " }))).toEqual({ ok: true, value: { id: KEY, reason: "Typed twice" } });
+    for (const over of <Record<string, string>[]>[{ id: "" }, { reason: " " }, { reason: "x".repeat(501) }]) {
+      expect(parseExpenseCancelForm(form({ id: KEY, reason: "Typed twice", ...over })), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+  it("reads a commission payout for one employee and month", () => {
+    const pay = { userId: OTHER, month: "2026-11", amount: "332.15", currency: "EGP", paidAt: "2026-12-05T11:30", reference: "T-9", note: "" };
+    expect(parseCommissionForm(form(pay), NOW_F)).toEqual({
+      ok: true,
+      value: { userId: OTHER, month: "2026-11", amount: 332.15, currency: "EGP", paidAt: "2026-12-05T09:30:00.000Z", reference: "T-9", note: null, accountId: null, rateId: null },
+    });
+    expect(parseCommissionForm(form({ ...pay, amount: "3.005", currency: "KWD" }), NOW_F)).toMatchObject({ ok: true, value: { amount: 3.005 } });
+    for (const over of <Record<string, string>[]>[{ userId: "" }, { month: "" }, { month: "2026-13" }, { month: "2026-11-01" }, { amount: "0" }, { amount: "-5" }, { amount: "0.001" }, { amount: "3.0051", currency: "KWD" }, { currency: "" }, { paidAt: "2099-01-01T10:00" }, { note: "x".repeat(501) }, { rateId: KEY }]) {
+      expect(parseCommissionForm(form({ ...pay, ...over }), NOW_F), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    expect(writeError({ code: "23505", message: 'duplicate key value violates unique constraint "expenses_one_commission_per_month_key"' })).toBe("commissionPaid");
+    expect(writeError({ code: "42501", message: "nobody records or cancels their own commission" })).toBe("denied");
+  });
+  it("says what a refund pays with both of its parties, so no change of either is missed", () => {
+    const refund = { payment_direction_code: "supplier_refund", customer_id: KEY, supplier_id: OTHER, exact_amount: "50.0000", currency_code: "EGP" };
+    const changes = [{}, { supplier_id: KEY }, { supplier_id: null }, { customer_id: null }, { customer_id: null, supplier_id: KEY }, { exact_amount: "55.0000" }, { currency_code: "SAR" }, { payment_direction_code: "customer_refund" }];
+    expect(new Set(changes.map((change) => refundHeld({ ...refund, ...change }))).size).toBe(changes.length);
+  });
+  it("takes a refused refund move for done only when the refund stands as this press asked", () => {
+    const HELD = "customer_refund x 50.0000 EGP";
+    const paid = { to: "completed", held: HELD, accountId: KEY, rateId: null };
+    const now = (refund_status_code: string, posting: { financial_account_id: string | null; exchange_rate_id: string | null } | null) => ({ refund_status_code, held: HELD, posting });
+    expect(refundIsDone(now("completed", { financial_account_id: KEY, exchange_rate_id: null }), paid)).toBe(true);
+    expect(refundIsDone(now("completed", { financial_account_id: OTHER, exchange_rate_id: null }), paid)).toBe(false);
+    expect(refundIsDone(now("completed", { financial_account_id: KEY, exchange_rate_id: OTHER }), paid)).toBe(false);
+    expect(refundIsDone(now("approved", { financial_account_id: KEY, exchange_rate_id: null }), paid)).toBe(false);
+    // The same account paid out another amount: that is somebody else's payout.
+    expect(refundIsDone({ ...now("completed", { financial_account_id: KEY, exchange_rate_id: null }), held: "customer_refund x 55.0000 EGP" }, paid)).toBe(false);
+    // The account is hidden from this person: a paid refund may be someone else's payout, an approved one has no account.
+    expect(refundIsDone(now("completed", null), paid)).toBe(false);
+    expect(refundIsDone(now("completed", null), { to: "completed", held: HELD, accountId: null, rateId: null })).toBe(false);
+    expect(refundIsDone(now("approved", null), { to: "approved", held: HELD, accountId: null, rateId: null })).toBe(true);
+    expect(refundIsDone(now("approved", null), { to: "approved", held: "customer_refund x 55.0000 EGP", accountId: null, rateId: null })).toBe(false);
+  });
+  it("reads the lines ticked against a statement, and a mark taken off", () => {
+    const seen = [
+      { id: KEY, version: "0123456789abcdef0123456789abcdef" },
+      { id: OTHER, version: "fedcba9876543210fedcba9876543210" },
+    ];
+    const [first, second] = seen.map(statementLineValue);
+    const ticks = (over: Record<string, string>, lines: string[] = [first, second]) => {
+      const data = form({ accountId: KEY, date: "2026-12-20", ...over });
+      for (const id of lines) data.append("line", id);
+      return parseStatementForm(data);
+    };
+    expect(ticks({})).toEqual({ ok: true, value: { accountId: KEY, lines: seen, date: "2026-12-20" } });
+    // The same line twice is one line; taking a mark off sends no date.
+    expect(ticks({}, [first, first.toUpperCase()])).toMatchObject({ ok: true, value: { lines: [seen[0]] } });
+    expect(ticks({ off: "1", date: "" }, [first])).toEqual({ ok: true, value: { accountId: KEY, lines: [seen[0]], date: null } });
+    // Without a date nothing is taken off by accident: it must be asked for.
+    for (const over of <Record<string, string>[]>[{ date: "" }, { date: "2026-02-30" }, { accountId: "" }, { accountId: "x" }, { off: "1" }]) {
+      expect(ticks(over), JSON.stringify(over)).toEqual({ ok: false });
+    }
+    expect(ticks({}, [])).toEqual({ ok: false });
+    // A line without the version it was shown with is not a line.
+    for (const bad of ["x", KEY, `${KEY}|`, `${KEY}|0123`, `${KEY}|${"g".repeat(32)}`, `x|${seen[0].version}`, `${first}|1`]) expect(ticks({}, [first, bad]), bad).toEqual({ ok: false });
+    const many = Array.from({ length: STATEMENT_LINES_MAX + 1 }, (_, i) => statementLineValue({ ...seen[0], id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}` }));
+    expect(ticks({}, many)).toEqual({ ok: false });
+    expect(ticks({}, many.slice(1))).toMatchObject({ ok: true });
+  });
+  it("ticks a statement line by its kind and id, and never one that has no version", () => {
+    const refund = { id: KEY, kind: "refund", version: "a".repeat(32) };
+    const lines = [{ id: KEY, kind: "payment", version: "" }, refund, { ...refund, kind: "expense" }];
+    expect(tickedLines(lines, new Set([tickOf(refund)]))).toEqual({ known: lines.slice(1), chosen: [refund] });
+    expect(tickedLines(lines, new Set(lines.map(tickOf))).chosen).toEqual(lines.slice(1));
+    // A line saved since is no longer listed, and its tick counts no more.
+    expect(tickedLines([], new Set([tickOf(refund)])).chosen).toEqual([]);
   });
   it("reads a receipt, a refund, a refund move and a supplier payment", () => {
     expect(parseReceiptForm(form({ paymentId: KEY, invoiceId: OTHER }))).toEqual({ ok: true, value: { paymentId: KEY, invoiceId: OTHER } });
@@ -1323,14 +1509,16 @@ describe("finance forms", () => {
     });
     expect(parseRefundForm(form({ ...refund, refundReason: "" }))).toEqual({ ok: false });
     expect(parseRefundForm(form({ ...refund, idempotencyKey: "" }))).toEqual({ ok: false });
-    expect(parseRefundMoveForm(form({ id: KEY, from: "requested", to: "approved" }))).toMatchObject({ ok: true });
-    expect(parseRefundMoveForm(form({ id: KEY, from: "processing", to: "completed" }))).toMatchObject({ ok: true });
-    expect(parseRefundMoveForm(form({ id: KEY, from: "completed", to: "cancelled" }))).toEqual({ ok: false });
-    expect(parseRefundMoveForm(form({ id: KEY, from: "requested", to: "processing" }))).toEqual({ ok: false });
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, held: "x", from: "requested", to: "approved" }))).toMatchObject({ ok: true, value: { seen: SEEN } });
+    expect(parseRefundMoveForm(form({ id: KEY, held: "x", from: "requested", to: "approved" }))).toEqual({ ok: false });
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, from: "requested", to: "approved" }))).toEqual({ ok: false });
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, held: "x", from: "processing", to: "completed" }))).toMatchObject({ ok: true });
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, held: "x", from: "completed", to: "cancelled" }))).toEqual({ ok: false });
+    expect(parseRefundMoveForm(form({ id: KEY, seen: SEEN, held: "x", from: "requested", to: "processing" }))).toEqual({ ok: false });
     const paid = { supplierId: KEY, amount: "300.25", method: "cash", bookingId: OTHER, idempotencyKey: SEND };
     expect(parseSupplierPaymentForm(form(paid), NOW_F)).toEqual({
       ok: true,
-      value: { supplierId: KEY, amount: 300.25, methodCode: "cash", bookingId: OTHER, paidAt: null, reference: null, key: SEND },
+      value: { supplierId: KEY, amount: 300.25, methodCode: "cash", bookingId: OTHER, paidAt: null, reference: null, key: SEND, accountId: null, rateId: null },
     });
     expect(parseSupplierPaymentForm(form({ ...paid, amount: "0" }), NOW_F)).toEqual({ ok: false });
     expect(parseSupplierPaymentForm(form({ ...paid, idempotencyKey: "" }), NOW_F)).toEqual({ ok: false });
@@ -1622,6 +1810,10 @@ describe("parseAccountSecurityForm", () => {
 
 describe("the company edit forms", () => {
   it("read a member, a branch and a department, trimmed, a blank optional field as blank", () => {
+    const other = "3f0e8a52-1111-4222-8333-444455556666";
+    const work = { userId: KEY, toUserId: other, reason: " Leaves on Thursday " };
+    expect(parseHandoverForm(form(work))).toEqual({ ok: true, value: { userId: KEY, toUserId: other, reason: "Leaves on Thursday" } });
+    for (const over of [{ userId: "x" }, { toUserId: "" }, { toUserId: KEY }, { reason: " " }]) expect(parseHandoverForm(form({ ...work, ...over }))).toEqual({ ok: false });
     expect(parseMemberEditForm(form({ userId: KEY, fullName: " Mona Adel ", phone: "" }))).toEqual({ ok: true, value: { userId: KEY, fullName: "Mona Adel", phone: "" } });
     expect(parseBranchEditForm(form({ branchId: BRANCH, branchName: " Giza ", phone: "0100", address: " 1 Nile St " }))).toEqual({ ok: true, value: { branchId: BRANCH, name: "Giza", phone: "0100", address: "1 Nile St" } });
     expect(parseDepartmentEditForm(form({ departmentId: DEPARTMENT, departmentName: " Visas ", departmentType: "sales" }))).toEqual({ ok: true, value: { departmentId: DEPARTMENT, name: "Visas", typeCode: "sales" } });
@@ -1898,7 +2090,6 @@ describe("settings and segments", () => {
 });
 
 describe("parseTripPackageForm", () => {
-  const SEEN = "2026-12-26T10:00:00.123456+00:00";
   const pack = (over: Record<string, string> = {}) =>
     parseTripPackageForm(
       form({ packageName: "Umrah 10 nights", nights: "10", active: "on", l0service: "umrah", l0category: "economy", l0description: "Four to a room", l0price: "45000", ...over }),

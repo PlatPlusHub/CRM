@@ -400,9 +400,9 @@ select results_eq($$select p.proname::text collate "C", pg_get_function_identity
     ('confirm_document_file', 'p_version_id uuid'),
     ('create_invoice', 'p_customer_id uuid, p_currency_code text, p_total_amount numeric, p_booking_id uuid, p_booking_item_id uuid, p_invoice_date date, p_due_date date, p_idempotency_key uuid'),
     ('create_quotation', 'p_customer_id uuid, p_currency_code text, p_lead_id uuid, p_valid_until timestamp with time zone, p_quotation_number text, p_idempotency_key uuid'),
-    ('record_payment', 'p_invoice_id uuid, p_amount numeric, p_payment_method_code text, p_paid_at timestamp with time zone, p_reference_number text, p_idempotency_key uuid'),
+    ('record_payment', 'p_invoice_id uuid, p_amount numeric, p_payment_method_code text, p_paid_at timestamp with time zone, p_reference_number text, p_idempotency_key uuid, p_financial_account_id uuid, p_exchange_rate_id uuid'),
     ('record_refund', 'p_customer_id uuid, p_amount numeric, p_currency_code text, p_refund_reason_code text, p_booking_id uuid, p_original_payment_id uuid, p_idempotency_key uuid'),
-    ('record_supplier_payment', 'p_supplier_id uuid, p_amount numeric, p_currency_code text, p_payment_method_code text, p_booking_id uuid, p_paid_at timestamp with time zone, p_reference_number text, p_idempotency_key uuid'),
+    ('record_supplier_payment', 'p_supplier_id uuid, p_amount numeric, p_currency_code text, p_payment_method_code text, p_booking_id uuid, p_paid_at timestamp with time zone, p_reference_number text, p_idempotency_key uuid, p_financial_account_id uuid, p_exchange_rate_id uuid'),
     ('upload_document', 'p_document_type_code text, p_title text, p_file_name text, p_file_type_code text, p_link_target_type text, p_link_target_id uuid, p_file_size bigint, p_expires_at timestamp with time zone, p_is_confidential boolean, p_idempotency_key uuid')$$, 'DC-3: the public doors keep exactly these arguments');
 select ok((select prosecdef and prorettype = 'trigger'::regtype and not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute')
     and (select count(*) = 1 from pg_trigger where tgfoid = p.oid and tgrelid = 'public.document_versions'::regclass and tgenabled = 'O') from pg_proc p where oid = 'app.publish_document_version'::regproc),

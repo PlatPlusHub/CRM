@@ -5,7 +5,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { Suspense } from "react";
 import { Disclosure } from "@/components/app/disclosure";
 import { BackLink, Page, PageHeader, Surface } from "@/components/app/page";
-import { AccountSecurityForm, EndForm, MemberEditForm, PlacementForm, RoleAssignForm } from "@/components/crm/admin-forms";
+import { AccountSecurityForm, EndForm, HandoverForm, MemberEditForm, PlacementForm, RoleAssignForm } from "@/components/crm/admin-forms";
 import { Busy } from "@/components/crm/busy";
 import { PermissionsForm } from "@/components/crm/feature-forms";
 import { codeLabel, Empty, Facts, Ltr, Section, When } from "@/components/crm/display";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { getPathname, Link } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
-import { getStaffDetail, getUsableKeys, listStaff } from "@/lib/crm";
+import { getStaffDetail, getUsableKeys, listOpenWork, listStaff } from "@/lib/crm";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
 /**
@@ -33,6 +33,7 @@ export default function MemberPage({ params, searchParams }: PageProps<"/[locale
 }
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs";
+const WORK = { lead: "Nav.leads", quotation: "Nav.quotations", booking: "Nav.bookings", service: "Bookings.items", task: "Nav.tasks", conversation: "Nav.conversations" } as const;
 
 type MemberProps = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -40,7 +41,7 @@ async function Member({ params, searchParams }: MemberProps) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [query, data, keys, a, s, crm, format] = await Promise.all([
+  const [query, data, keys, a, s, crm, format, t] = await Promise.all([
     searchParams,
     getStaffDetail(id),
     getPermissionKeys(),
@@ -48,10 +49,14 @@ async function Member({ params, searchParams }: MemberProps) {
     getTranslations({ locale, namespace: "Settings" }),
     getLabels(locale),
     getFormatter({ locale }),
+    getTranslations({ locale }),
   ]);
   if (!data) notFound();
   const { user, grants, placements, options, permissions, featureGroups, isSelf, mayManageMember } = data;
-  const colleagues = permissions?.some((p) => p.mayChange) ? (await listStaff()).filter((m) => m.isActive && m.id !== user.id) : [];
+  const mayCopy = permissions?.some((p) => p.mayChange) ?? false;
+  const [openWork, staff] = await Promise.all([data.mayHandOver ? listOpenWork(user.id) : null, mayCopy || data.mayHandOver ? listStaff() : []]);
+  const others = staff.filter((m) => m.isActive && m.id !== user.id);
+  const colleagues = mayCopy ? others : [];
   const source = colleagues.find((m) => m.id === query.copyFrom);
   const copied = source ? { name: source.fullName, keys: await getUsableKeys(source.id) } : undefined;
   // After the dynamic reads, so each render (and each return after a success) is a new start for the replay check.
@@ -181,6 +186,28 @@ async function Member({ params, searchParams }: MemberProps) {
           </Disclosure>
         ) : null}
       </Section>
+
+      {openWork ? (
+        <Section id="handover" title={a("handover")}>
+          <p className="text-sm text-muted-foreground">{a("handoverIntro")}</p>
+          {openWork.length > 0 ? (
+            <>
+              <ul data-testid="open-work" className="flex flex-wrap gap-2">
+                {openWork.map((w) => (
+                  <li key={w.kind} className={CHIP}>
+                    {t(WORK[w.kind])}: {format.number(w.count)}
+                  </li>
+                ))}
+              </ul>
+              <HandoverForm userId={user.id} colleagues={others.map((m) => ({ id: m.id, name: m.fullName }))} />
+            </>
+          ) : (
+            <p data-testid="no-open-work" className="text-sm">
+              {a("noOpenWork")}
+            </p>
+          )}
+        </Section>
+      ) : null}
 
       {data.maySecure ? (
         <Section id="security" title={a("securitySection")}>

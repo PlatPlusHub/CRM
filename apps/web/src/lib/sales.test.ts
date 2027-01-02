@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conversionBySource, currencyTotals, paidCurrencies, salesTotals, targetProgress, teamTotals, toCsv } from "./sales";
+import { commissionRows, conversionBySource, currencyTotals, expenseTotals, paidCurrencies, salesTotals, targetProgress, teamTotals, toCsv } from "./sales";
 
 describe("salesTotals", () => {
   it("sums each currency apart, in cents, largest sales first", () => {
@@ -52,6 +52,22 @@ describe("toCsv", () => {
   });
 });
 
+describe("expenseTotals", () => {
+  const row = (currency_code: string, expense_category_code: string, amount: number | string) => ({ currency_code, expense_category_code, amount });
+  it("adds up each currency and its categories apart, in cents, largest first", () => {
+    expect(expenseTotals([row("EGP", "office", "0.1"), row("EGP", "bank_fees", 5), row("USD", "advertising", 90), row("EGP", "office", 0.2)])).toEqual([
+      { currency: "USD", total: 90, categories: [{ code: "advertising", amount: 90 }] },
+      { currency: "EGP", total: 5.3, categories: [{ code: "bank_fees", amount: 5 }, { code: "office", amount: 0.3 }] },
+    ]);
+  });
+  it("keeps the third decimal of a currency that has one", () => {
+    const row = (amount: number) => ({ currency_code: "KWD", expense_category_code: "office", amount });
+    expect(expenseTotals([row(0.005), row(0.005), row(1.125)])).toEqual([{ currency: "KWD", total: 1.135, categories: [{ code: "office", amount: 1.135 }] }]);
+    expect(commissionRows([{ sales_owner_user_id: "u", seller_name: "Lea", currency_code: "KWD", commission_total: 3.005 }], [{ id: "p", commission_user_id: "u", currency_code: "KWD", amount: 3, paid_at: "2026-12-05", paid_to: "Lea" }])).toMatchObject([{ earned: 3.005, difference: -0.005 }]);
+  });
+  it("has no card without expenses", () => expect(expenseTotals([])).toEqual([]));
+});
+
 describe("currencyTotals", () => {
   it("adds the named figures in cents, each currency apart", () => {
     expect(
@@ -77,6 +93,25 @@ describe("targetProgress", () => {
     // A refund can turn the month's sales negative.
     expect(targetProgress(-50, 200)).toEqual({ share: -0.25, bar: 0, left: 250 });
     expect(targetProgress(10, null)).toEqual({ share: 0, bar: 0, left: 0 });
+  });
+});
+
+describe("commissionRows", () => {
+  const sale = (sales_owner_user_id: string | null, seller_name: string | null, currency_code: string | null, commission_total: number | string) => ({ sales_owner_user_id, seller_name, currency_code, commission_total });
+  const payout = (commission_user_id: string, currency_code: string, amount: number, paid_to: string | null) => ({ id: "p", commission_user_id, currency_code, amount, paid_at: "2026-12-02T08:00:00Z", paid_to });
+  it("puts each payout beside its own employee and currency, with what is over or short", () => {
+    const rows = commissionRows([sale("b", "Omar", "EGP", "332.15"), sale("b", "Omar", "USD", 20), sale("a", "Aya", null, 0.3)], [payout("b", "EGP", 300, "Omar"), payout("a", "EGP", 0.1, "Aya")], "EGP");
+    expect(rows).toEqual([
+      { userId: "a", name: "Aya", currency: "EGP", earned: 0.3, paid: { amount: 0.1, at: "2026-12-02T08:00:00Z" }, difference: -0.2 },
+      { userId: "b", name: "Omar", currency: "EGP", earned: 332.15, paid: { amount: 300, at: "2026-12-02T08:00:00Z" }, difference: -32.15 },
+      { userId: "b", name: "Omar", currency: "USD", earned: 20, paid: null, difference: null },
+    ]);
+  });
+  it("keeps a payout whose sales are gone, and leaves out sales without a seller or a commission", () => {
+    expect(commissionRows([sale(null, null, "EGP", 50), sale("c", "Mona", "EGP", 0)], [payout("d", "EGP", 75, "Tarek")])).toEqual([
+      { userId: "d", name: "Tarek", currency: "EGP", earned: 0, paid: { amount: 75, at: "2026-12-02T08:00:00Z" }, difference: 75 },
+    ]);
+    expect(commissionRows([], [])).toEqual([]);
   });
 });
 

@@ -14,6 +14,7 @@ import {
   addPassenger,
   addPackageToQuotation,
   addQuotationItem,
+  correctQuotationItem,
   addQuotationLines,
   advanceBooking,
   advanceBookingItem,
@@ -938,7 +939,7 @@ export type TaskFormOptions = { types: string[]; priorities: string[]; mayAssign
  * without a second task. `back` is the page to return
  * to; the action accepts only the task list, a lead or a customer. The due time is read as Cairo wall-clock time.
  */
-export function TaskForm({ idempotencyKey, back, options, related }: { idempotencyKey: string; back: string; options: TaskFormOptions; related?: { type: "lead" | "customer"; id: string } }) {
+export function TaskForm({ idempotencyKey, back, options, related, taskType = "follow_up" }: { idempotencyKey: string; back: string; options: TaskFormOptions; related?: { type: "lead" | "customer"; id: string }; taskType?: string }) {
   const t = useLabels();
   const locale = useLocale();
   const [state, action, pending] = useActionState(createTask, undefined);
@@ -965,7 +966,7 @@ export function TaskForm({ idempotencyKey, back, options, related }: { idempoten
               <Input id="taskTitle" name="title" maxLength={200} required autoComplete="off" defaultValue={v?.title} />
             </Field>
           </div>
-          <CodeSelect id="taskType" label={t("tasks.type")} group="taskType" codes={options.types} required value={v?.taskType ?? (options.types.includes("follow_up") ? "follow_up" : "")} />
+          <CodeSelect id="taskType" label={t("tasks.type")} group="taskType" codes={options.types} required value={v?.taskType ?? (options.types.includes(taskType) ? taskType : "")} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
@@ -1440,6 +1441,59 @@ export function QuotationItemForm({
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("addItem")}
         </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/** One line of a draft quotation, corrected in place or taken off. Its service stays: another service is another line. */
+export function QuotationLineForm({
+  quotationId,
+  line,
+  name,
+}: {
+  quotationId: string;
+  line: { id: string; quantity: number; unit_price: number; description: string | null; currency_code: string };
+  name: string;
+}) {
+  const t = useTranslations("Quotations");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const hydrated = useHydrated();
+  const [state, action, pending] = useActionState(correctQuotationItem, undefined);
+  const v = state?.values;
+  return (
+    <form id="correct" action={action} aria-label={t("correctNamed", { name })} className="surface scroll-mt-20 p-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="itemId" value={line.id} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <p className="font-medium">{t("correctNamed", { name })}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="quantity">{t("quantity")}</FieldLabel>
+            <Input id="quantity" name="quantity" type="number" inputMode="decimal" min={0.01} max={10000} step="0.01" dir="ltr" required defaultValue={v?.quantity ?? line.quantity} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="unitPrice">{t("unitPrice", { currency: line.currency_code })}</FieldLabel>
+            <Input id="unitPrice" name="unitPrice" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required defaultValue={v?.unitPrice ?? line.unit_price} />
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="description">{t("description")}</FieldLabel>
+          <Textarea id="description" name="description" maxLength={500} rows={2} defaultValue={v?.description ?? line.description ?? ""} />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!hydrated || pending}>
+            {pending ? c("pending") : t("correctSave")}
+          </Button>
+          <Button type="submit" name="do" value="remove" variant="outline" formNoValidate disabled={!hydrated || pending}>
+            {t("correctRemove")}
+          </Button>
+          <Button asChild variant="ghost">
+            <Link href={`/app/quotations/${quotationId}`}>{t("correctLeave")}</Link>
+          </Button>
+        </div>
       </FieldGroup>
     </form>
   );

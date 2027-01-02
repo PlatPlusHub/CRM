@@ -10,6 +10,7 @@ import {
   createDepartment,
   createMember,
   endPlacement,
+  handOverWork,
   placeMember,
   removeHoliday,
   revokeRole,
@@ -157,6 +158,40 @@ export function EndForm({ of, userId, assignmentId, label }: { of: "role" | "pla
       <Button type="submit" variant="outline" size="sm" disabled={!hydrated || pending}>
         {pending ? c("pending") : t("revoke")}
       </Button>
+    </form>
+  );
+}
+
+/** A member's open work, all of it, to one colleague (hand_over_work). */
+export function HandoverForm({ userId, colleagues }: { userId: string; colleagues: { id: string; name: string }[] }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(handOverWork, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("handover")} className="w-full max-w-lg">
+      <Hidden userId={userId} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <Field>
+          <FieldLabel htmlFor="toUserId">{t("handoverTo")}</FieldLabel>
+          <NativeSelect id="toUserId" name="toUserId" required defaultValue={v?.toUserId ?? ""} className="w-full">
+            <NativeSelectOption value="" disabled>
+              {c("choose")}
+            </NativeSelectOption>
+            {colleagues.map((m) => (
+              <NativeSelectOption key={m.id} value={m.id}>
+                {m.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <ReasonField id="handover-reason" label={t("handoverReason")} required value={v?.reason} />
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+          {pending ? c("pending") : t("handoverSave")}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

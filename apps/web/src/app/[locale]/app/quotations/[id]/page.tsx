@@ -9,7 +9,7 @@ import { Busy } from "@/components/crm/busy";
 import { CreditWarning } from "@/components/crm/credit-warning";
 import { codeLabel, Facts, money, QuotationStatusBadge, Section, When } from "@/components/crm/display";
 import { Letterhead, TotalInWords } from "@/components/crm/letterhead";
-import { QuotationItemForm, QuotationMoves, QuotationRenewal, UsePackageForm } from "@/components/crm/write-forms";
+import { QuotationItemForm, QuotationLineForm, QuotationMoves, QuotationRenewal, UsePackageForm } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
@@ -19,18 +19,24 @@ import { zonedDay } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
 /** One quotation: who it is for, its items with the database's totals, and the moves this caller may make. */
-export default function QuotationPage({ params }: PageProps<"/[locale]/app/quotations/[id]">) {
+export default function QuotationPage({ params, searchParams }: PageProps<"/[locale]/app/quotations/[id]">) {
   return (
     <Page accent="quotations">
       <Suspense fallback={<Busy className="h-64 surface" />}>
-        <Quotation params={params} />
+        <Quotation params={params} searchParams={searchParams} />
       </Suspense>
     </Page>
   );
 }
 
-async function Quotation({ params }: { params: Promise<{ locale: string; id: string }> }) {
-  const { locale, id } = await params;
+async function Quotation({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ locale, id }, { line }] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   await requireStaff(locale);
   const [data, options, allCaps, allPackages, q, crm, format] = await Promise.all([
@@ -48,6 +54,10 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
   const { quotation, items } = data;
   const draft = quotation.quotation_status_code === "draft";
   const currency = quotation.currency_code ?? options.currency;
+  // A draft's line is corrected in place of the add form, from its own link (?line=).
+  const mayCorrect = draft && options.mayCreate;
+  const correcting = mayCorrect ? items.find((item) => item.id === line) : undefined;
+  const nameOf = (item: (typeof items)[number]) => [codeLabel(crm, "serviceType", item.service_type_code), item.description].filter(Boolean).join(" · ");
   const today = zonedDay(since);
   const offered = allPackages.filter((pack) => pack.is_active && pack.currency_code === currency);
   const caps = allCaps
@@ -121,6 +131,13 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
                         {item.program_category_code ? ` · ${codeLabel(crm, "pilgrimageCategory", item.program_category_code) ?? item.program_category_code}` : null}
                       </span>
                       {item.description ? <p className="text-xs text-muted-foreground">{item.description}</p> : null}
+                      {mayCorrect ? (
+                        <Button asChild variant="outline" size="sm" className="mt-2 flex w-fit" data-print="hide">
+                          <Link href={`/app/quotations/${quotation.id}?line=${item.id}#correct`} aria-label={q("correctNamed", { name: nameOf(item) })}>
+                            {q("correct")}
+                          </Link>
+                        </Button>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-end tabular-nums">{format.number(item.quantity)}</TableCell>
                     <TableCell className="hidden text-end tabular-nums sm:table-cell">{money(format, item.unit_price, item.currency_code)}</TableCell>
@@ -135,7 +152,9 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
         )}
         {!draft ? (
           <p className="text-sm text-muted-foreground" data-print="hide">{q("itemsDraftOnly")}</p>
-        ) : !options.mayCreate ? null : currency ? (
+        ) : !options.mayCreate ? null : correcting ? (
+          <QuotationLineForm key={correcting.id} quotationId={quotation.id} line={correcting} name={nameOf(correcting)} />
+        ) : currency ? (
           <>
             <QuotationItemForm key={since} quotationId={quotation.id} since={since} services={options.services} categories={options.categories} caps={caps} currency={currency} />
             {offered.length > 0 ? (

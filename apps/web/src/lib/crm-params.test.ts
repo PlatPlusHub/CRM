@@ -23,6 +23,7 @@ import {
   conversationStatus,
   currentConsents,
   dayStart,
+  debtTotals,
   DOCUMENT_TARGETS,
   documentTarget,
   documentView,
@@ -430,5 +431,29 @@ describe("isPastDue", () => {
   it("leaves out paid, draft and voided invoices, those without a due day, and those already recorded overdue", () => {
     for (const status_code of ["paid", "draft", "voided", "overdue"]) expect(isPastDue({ status_code, due_date: "2025-01-01" }, now), status_code).toBe(false);
     expect(isPastDue({ status_code: "issued", due_date: null }, now)).toBe(false);
+  });
+});
+
+describe("the totals under the age of debt", () => {
+  const none = { not_late: 0, late_1_30: 0, late_31_60: 0, late_61_90: 0, late_over_90: 0, other_amount: 0, outstanding_balance: 0 };
+  it("adds each currency apart, to the cent, and never mixes pounds with riyals", () => {
+    const cents = Array.from({ length: 10 }, () => ({ ...none, currency_code: "EGP", late_1_30: 0.1, outstanding_balance: 0.1 }));
+    expect(
+      debtTotals([
+        { ...none, currency_code: "SAR", late_over_90: 70, outstanding_balance: 70 },
+        ...cents,
+        { ...none, currency_code: "EGP", not_late: 20.55, other_amount: -5.5, outstanding_balance: 15.05 },
+      ]),
+    ).toEqual([
+      { ...none, currency_code: "EGP", not_late: 20.55, late_1_30: 1, other_amount: -5.5, outstanding_balance: 16.05 },
+      { ...none, currency_code: "SAR", late_over_90: 70, outstanding_balance: 70 },
+    ]);
+  });
+  it("keeps the third decimal of a currency that has one", () => {
+    const fils = { ...none, currency_code: "KWD", not_late: 0.005, outstanding_balance: 0.005 };
+    expect(debtTotals([fils, fils, fils])).toEqual([{ ...none, currency_code: "KWD", not_late: 0.015, outstanding_balance: 0.015 }]);
+  });
+  it("has no total when nobody owes anything", () => {
+    expect(debtTotals([])).toEqual([]);
   });
 });

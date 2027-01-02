@@ -742,6 +742,38 @@ Requires:
 
 Severity: info
 
+Created when a cash box or a bank account is opened, with its kind, name, currency and opening balance.
+
+## money_account_changed
+
+Severity: info
+
+Created by every change of an account's name or of whether it is switched on, and when the account of a recorded payment, of a completed refund or of an office expense is set, corrected or taken off. Only someone who may record that money can do it, and each entry keeps the previous and the current account. The entries of accounts and expenses, this one and `statement_mark_changed` are read with `VIEW_FINANCIAL_DOCUMENTS`.
+
+## expense_recorded
+
+Severity: info
+
+Created when an office expense is recorded, with its category, amount, currency, date, branch and account, and for a commission payout its employee and month.
+
+## expense_cancelled
+
+Severity: info
+
+Created when an office expense is cancelled, with the reason. An expense is never rewritten, so there is no event for a change.
+
+## statement_mark_changed
+
+Severity: info
+
+Created when a payment, refund or office expense is marked as seen on its money account's statement, or the mark is taken off, with the statement date before and after.
+
+## work_handed_over
+
+Severity: info
+
+Created on the employee whose open work a manager handed to one colleague, with the reason, the new owner and the ids of every record that moved, by kind. A lead, a booked service and a task also record their own move.
+
 ## company_asset_created
 
 Severity: info
@@ -1100,6 +1132,12 @@ Severity: warning
 ## quotation_revised
 
 Severity: info
+
+## quotation_line_corrected
+
+Severity: info
+
+Created on a draft quotation when one of its lines is changed or taken off, with the line, its service and currency, and its quantity, unit price and description before and after; `after` is empty for a line taken off.
 
 ## quotation_renewed
 

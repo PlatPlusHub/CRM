@@ -8,6 +8,7 @@ import { SupplierPaymentForm } from "@/components/crm/finance-forms";
 import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getSupplierChoices } from "@/lib/crm";
 import { requireStaff } from "@/lib/dal";
+import { getAccountChoices } from "@/lib/money-accounts";
 
 /** A payment to one of the active suppliers, in the company's currency; for RECORD_PAYMENT only. */
 export default function NewSupplierPaymentPage({ params }: PageProps<"/[locale]/app/supplier-payments/new">) {
@@ -38,7 +39,7 @@ async function NewSupplierPayment({ params }: { params: Promise<{ locale: string
       </>
     );
   }
-  const suppliers = await getSupplierChoices();
+  const [suppliers, money] = await Promise.all([getSupplierChoices(), getAccountChoices(options.currency)]);
   // After the dynamic reads, so each visit is a new start for the replay check.
   const idempotencyKey = crypto.randomUUID();
   return (
@@ -47,7 +48,7 @@ async function NewSupplierPayment({ params }: { params: Promise<{ locale: string
       {suppliers.length === 0 ? (
         <Empty icon={Truck}>{t("noSuppliers")}</Empty>
       ) : (
-        <SupplierPaymentForm key={idempotencyKey} idempotencyKey={idempotencyKey} suppliers={suppliers} methods={options.methods} currency={options.currency ?? ""} />
+        <SupplierPaymentForm key={idempotencyKey} idempotencyKey={idempotencyKey} suppliers={suppliers} methods={options.methods} currency={options.currency ?? ""} money={money} />
       )}
     </>
   );

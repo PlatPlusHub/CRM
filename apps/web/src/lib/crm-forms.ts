@@ -34,7 +34,7 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
  * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
  * currency is not set, or anything else.
  */
-export type WriteError = "unsure" | "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "seasonTaken" | "needsApproval" | "priceChanged" | "noFile" | "failed";
+export type WriteError = "unsure" | "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "seasonTaken" | "nameTaken" | "accountOff" | "onStatement" | "commissionPaid" | "rateLater" | "needsApproval" | "priceChanged" | "noFile" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
@@ -43,6 +43,15 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false };
 /** A catalog code, as the catalog_values CHECK allows it (digits too: net_7, net_30). */
 const CODE = /^[a-z0-9_]{1,40}$/;
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
+/** The decimals a currency has: two for a pound, three for a Kuwaiti dinar, none for a yen. The database holds the same. */
+export const currencyDecimals = (currency: string) =>
+  CURRENCY.test(currency) ? (new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2) : 2;
+/** The money of an account or an expense, in the currency's own steps, for a field's `pattern` and for the check here. */
+export const amountPattern = (currency: string) => {
+  const decimals = currencyDecimals(currency);
+  return decimals ? `\\d{1,12}(\\.\\d{1,${decimals}})?` : "\\d{1,12}";
+};
+const amountOf = (currency: string) => new RegExp(`^${amountPattern(currency)}$`);
 /** Control characters other than tab and line breaks; a single-line field refuses line breaks as well. */
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const LINE_BREAK = /[\r\n]/;
@@ -533,6 +542,17 @@ export function parseQuotationItemForm(fields: Fields, now = Date.now()): Parsed
   const category = code(fields, "category");
   if (!quotationId || !serviceTypeCode || category === undefined || description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
   return { ok: true, value: { quotationId, serviceTypeCode, quantity: Number(quantity), unitPrice: Number(price), description, category: isPilgrimage(serviceTypeCode) ? category : null, since: replaySince(fields, now) } };
+}
+
+/** A draft quotation's line corrected in place, or taken off, which the database reads as quantity zero (correct_quotation_item). */
+export function parseQuotationLineForm(fields: Fields): Parsed<{ itemId: string; quantity: number; unitPrice: number; description: string | null }> {
+  const itemId = uuid(fields, "itemId");
+  if (itemId && text(fields, "do") === "remove") return { ok: true, value: { itemId, quantity: 0, unitPrice: 0, description: null } };
+  const quantity = text(fields, "quantity");
+  const price = text(fields, "unitPrice");
+  const description = line(fields, "description", 500);
+  if (!itemId || description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
+  return { ok: true, value: { itemId, quantity: Number(quantity), unitPrice: Number(price), description } };
 }
 
 /**
@@ -1057,9 +1077,9 @@ export const parseConversationMoveForm = (fields: Fields) => parseDeskMove(field
  * A money amount the finance functions take: above zero, two decimals at most. The currency is never the browser's: the
  * action reads the company's (as quotations do), and a payment on an invoice is in the invoice's currency.
  */
-function money(fields: Fields, name: string) {
+function money(fields: Fields, name: string, shape = AMOUNT) {
   const value = text(fields, name);
-  return AMOUNT.test(value) && Number(value) > 0 ? Number(value) : undefined;
+  return shape.test(value) && Number(value) > 0 ? Number(value) : undefined;
 }
 
 /** A payment time from a datetime-local input, read as Cairo wall-clock time; never in the future. */
@@ -1102,7 +1122,7 @@ export function parseInvoiceMoveForm(fields: Fields): Parsed<InvoiceMoveInput> {
 }
 
 /** A customer payment on an invoice (record_payment); the database checks it against what is still owed. */
-export type PaymentInput = { invoiceId: string; amount: number; methodCode: string; paidAt: string | null; reference: string | null; key: string };
+export type PaymentInput = AccountUse & { invoiceId: string; amount: number; methodCode: string; paidAt: string | null; reference: string | null; key: string };
 
 export function parsePaymentForm(fields: Fields, now = Date.now()): Parsed<PaymentInput> {
   const idempotencyKey = key(fields);
@@ -1111,8 +1131,9 @@ export function parsePaymentForm(fields: Fields, now = Date.now()): Parsed<Payme
   const methodCode = code(fields, "method");
   const at = paidAt(fields, now);
   const reference = line(fields, "reference", 100);
-  if (!idempotencyKey || !invoiceId || amount === undefined || !methodCode || at === undefined || reference === undefined) return { ok: false };
-  return { ok: true, value: { invoiceId, amount, methodCode, paidAt: at, reference, key: idempotencyKey } };
+  const use = accountUse(fields);
+  if (!idempotencyKey || !invoiceId || amount === undefined || !methodCode || at === undefined || reference === undefined || !use) return { ok: false };
+  return { ok: true, value: { invoiceId, amount, methodCode, paidAt: at, reference, key: idempotencyKey, ...use } };
 }
 
 /** A receipt for a payment (issue_receipt): one per payment, numbered by the database. */
@@ -1137,10 +1158,18 @@ export function parseRefundForm(fields: Fields): Parsed<RefundInput> {
   return { ok: true, value: { customerId, amount, reasonCode, bookingId, originalPaymentId, key: idempotencyKey } };
 }
 
-export const parseRefundMoveForm = (fields: Fields) => parseDeskMove(fields, REFUND_MOVES);
+/** A refund's move, on the refund as it was last saved when the page showed it. Only the one that pays it out names the account the money left. */
+export function parseRefundMoveForm(fields: Fields): Parsed<DeskMoveInput & AccountUse & { seen: string; held: string }> {
+  const move = parseDeskMove(fields, REFUND_MOVES);
+  const use = accountUse(fields);
+  const seen = text(fields, "seen");
+  const held = text(fields, "held");
+  if (!move.ok || !use || !seen || !held) return { ok: false };
+  return { ok: true, value: { ...move.value, seen, held, ...(move.value.to === "completed" ? use : { accountId: null, rateId: null }) } };
+}
 
 /** A payment to a supplier (record_supplier_payment), optionally for one booking. */
-export type SupplierPaymentInput = { supplierId: string; amount: number; methodCode: string; bookingId: string | null; paidAt: string | null; reference: string | null; key: string };
+export type SupplierPaymentInput = AccountUse & { supplierId: string; amount: number; methodCode: string; bookingId: string | null; paidAt: string | null; reference: string | null; key: string };
 
 export function parseSupplierPaymentForm(fields: Fields, now = Date.now()): Parsed<SupplierPaymentInput> {
   const idempotencyKey = key(fields);
@@ -1150,8 +1179,9 @@ export function parseSupplierPaymentForm(fields: Fields, now = Date.now()): Pars
   const bookingId = uuid(fields, "bookingId");
   const at = paidAt(fields, now);
   const reference = line(fields, "reference", 100);
-  if (!idempotencyKey || !supplierId || amount === undefined || !methodCode || bookingId === undefined || at === undefined || reference === undefined) return { ok: false };
-  return { ok: true, value: { supplierId, amount, methodCode, bookingId, paidAt: at, reference, key: idempotencyKey } };
+  const use = accountUse(fields);
+  if (!idempotencyKey || !supplierId || amount === undefined || !methodCode || bookingId === undefined || at === undefined || reference === undefined || !use) return { ok: false };
+  return { ok: true, value: { supplierId, amount, methodCode, bookingId, paidAt: at, reference, key: idempotencyKey, ...use } };
 }
 
 /**
@@ -1344,6 +1374,17 @@ export function parseMemberEditForm(fields: Fields): Parsed<MemberEditInput> {
   const phone = line(fields, "phone", 40);
   if (!userId || !fullName || phone === undefined) return { ok: false };
   return { ok: true, value: { userId, fullName, phone: phone ?? "" } };
+}
+
+/** A member's open work handed to one colleague (hand_over_work); the database asks for the reason too. */
+export type HandoverInput = { userId: string; toUserId: string; reason: string };
+
+export function parseHandoverForm(fields: Fields): Parsed<HandoverInput> {
+  const userId = uuid(fields, "userId");
+  const toUserId = uuid(fields, "toUserId");
+  const why = reason(fields);
+  if (!userId || !toUserId || toUserId === userId || !why.ok || !why.value) return { ok: false };
+  return { ok: true, value: { userId, toUserId, reason: why.value } };
 }
 
 /** One account-control request (userSecurity), with the note a suspension may carry; the database stores it on the event. */
@@ -1606,6 +1647,8 @@ export function writeError(error: { code?: string | null; message?: string | nul
   const code = error?.code ?? "";
   const message = error?.message ?? "";
   if (code === "22023" && message.includes("idempotency key reused")) return "conflict";
+  // Someone else took the line off since the page loaded; whoever sees the line can open its quotation.
+  if (message.includes("quotation line is not in your tenant")) return "stale";
   if (code === "42501" || message.includes("row-level security") || message.includes("not in your tenant") || message.includes("not found in your tenant") || message.includes("no active tenant") || message.includes("no primary branch assignment")) {
     return "denied";
   }
@@ -1637,9 +1680,13 @@ export function writeError(error: { code?: string | null; message?: string | nul
       "the quotation belongs to another customer",
       "only an accepted quotation can fill a booking",
       "the package was changed since you opened it",
+      "the refund was changed since you opened it",
       "the quotation was changed since you opened it",
+      "a line can only be corrected on a draft quotation",
       "the package is retired",
       "already has services typed by hand",
+      "this expense is cancelled",
+      "some of these lines changed since you opened the page",
     ].some((m) => message.includes(m))
   ) {
     return "stale";
@@ -1648,6 +1695,11 @@ export function writeError(error: { code?: string | null; message?: string | nul
   if (message.includes("no eligible employee")) return "noHandler";
   // A second number in use for one service, category and season.
   if (message.includes("pilgrimage_season_places_in_use_key")) return "seasonTaken";
+  if (message.includes("financial_accounts_tenant_name_key")) return "nameTaken";
+  if (message.includes("money account is switched off")) return "accountOff";
+  if (message.includes("take the mark off first")) return "onStatement";
+  if (message.includes("expenses_one_commission_per_month_key")) return "commissionPaid";
+  if (message.includes("exchange rate starts after the money moved")) return "rateLater";
   if (code === "23505") return "duplicate";
   // guard_quotation_item_price_cap: a Hajj or Umrah line above its cap, without a category, or in a category with no cap.
   if (/needs a pilgrimage category|price cap for category|^price above the/.test(message)) return "priceCap";
@@ -1865,6 +1917,187 @@ export function parseSeasonPlacesForm(fields: Fields): Parsed<SeasonPlacesInput>
 }
 
 export const parseSeasonPlacesId = (fields: Fields) => uuid(fields, "placesId") ?? null;
+
+const RATE = /^\d{1,9}(\.\d{1,8})?$/;
+const currencyCode = (fields: Fields, name: string) => (CURRENCY.test(text(fields, name)) ? text(fields, name) : null);
+
+export type MoneyAccountInput = { name: string; type: string; currency: string; opening: number };
+
+/** A cash box or bank account; what was in it may be nothing or below zero (an overdraft). */
+export function parseMoneyAccountForm(fields: Fields): Parsed<MoneyAccountInput> {
+  const name = line(fields, "name", 100);
+  const type = code(fields, "type");
+  const currency = currencyCode(fields, "currency");
+  const opening = text(fields, "opening") || "0";
+  if (!name || !type || !currency || !amountOf(currency).test(opening.replace(/^-/, ""))) return { ok: false };
+  return { ok: true, value: { name, type, currency, opening: Number(opening) } };
+}
+
+/** One change of an account: its name, or on or off. */
+export function parseMoneyAccountChange(fields: Fields): Parsed<{ id: string; change: { name: string } | { is_active: boolean } }> {
+  const id = uuid(fields, "id");
+  const name = line(fields, "name", 100);
+  const act = text(fields, "do");
+  if (!id) return { ok: false };
+  if (act === "on" || act === "off") return { ok: true, value: { id, change: { is_active: act === "on" } } };
+  return act === "rename" && name ? { ok: true, value: { id, change: { name } } } : { ok: false };
+}
+
+export type RateInput = { from: string; to: string; rate: number; at: string | null; source: string; key: string };
+
+/** An exchange rate between two currencies with its source, from now or an earlier time on. */
+export function parseRateForm(fields: Fields, now = Date.now()): Parsed<RateInput> {
+  const from = currencyCode(fields, "from");
+  const to = currencyCode(fields, "to");
+  const rate = text(fields, "rate");
+  const at = paidAt(fields, now);
+  const source = line(fields, "source", 200);
+  const key = uuid(fields, "idempotencyKey");
+  if (!key || !from || !to || from === to || !RATE.test(rate) || !(Number(rate) > 0) || at === undefined || !source) return { ok: false };
+  return { ok: true, value: { from, to, rate: Number(rate), at, source, key } };
+}
+
+type AccountUse = { accountId: string | null; rateId: string | null };
+
+/** The account money goes through (optional) and, when its currency differs, the recorded rate. A rate needs an account. */
+function accountUse(fields: Fields): AccountUse | null {
+  const accountId = uuid(fields, "accountId");
+  const rateId = uuid(fields, "rateId");
+  if (accountId === undefined || rateId === undefined || (rateId && !accountId)) return null;
+  return { accountId, rateId };
+}
+
+const PLACED_KINDS = ["customer_payment", "supplier_payment", "customer_refund", "supplier_refund", "office_expense"];
+
+/** The table that holds a payment or a refund by the kind of its line. */
+export const placedTable = (kind: string) => (kind.endsWith("payment") ? "payments" : "refunds");
+
+type PlaceMoneyInput = { kind: string; id: string; seen: string; accountId: string; rateId: string | null };
+
+/** Money recorded without an account, when the page saw a payment or a refund last saved, and the account it went through. */
+export function parsePlaceMoneyForm(fields: Fields): Parsed<PlaceMoneyInput> {
+  const kind = text(fields, "kind");
+  const id = uuid(fields, "id");
+  const seen = text(fields, "seen");
+  const use = accountUse(fields);
+  if (!PLACED_KINDS.includes(kind) || !id || (!seen && kind !== "office_expense") || !use?.accountId) return { ok: false };
+  return { ok: true, value: { kind, id, seen, accountId: use.accountId, rateId: use.rateId } };
+}
+
+export type ExpenseInput = AccountUse & {
+  category: string;
+  amount: number;
+  currency: string;
+  branchId: string | null;
+  paidAt: string | null;
+  /** The Cairo month the typed time falls in, so the list opens where the expense is. */
+  month: string | null;
+  paidTo: string | null;
+  reference: string | null;
+  note: string | null;
+  key: string;
+};
+
+/** An office expense by the limits of public.expenses; an empty branch means the whole company, an empty time now. */
+export function parseExpenseForm(fields: Fields, now = Date.now()): Parsed<ExpenseInput> {
+  const key = uuid(fields, "idempotencyKey");
+  const category = code(fields, "category");
+  const currency = currencyCode(fields, "currency");
+  const amount = money(fields, "amount", amountOf(currency ?? ""));
+  const branchId = uuid(fields, "branchId");
+  const at = paidAt(fields, now);
+  const paidTo = line(fields, "paidTo", 200);
+  const reference = line(fields, "reference", 100);
+  const note = line(fields, "note", 500);
+  const use = accountUse(fields);
+  if (!key || !category || amount === undefined || !currency || !use) return { ok: false };
+  if (branchId === undefined || at === undefined || paidTo === undefined || reference === undefined || note === undefined) return { ok: false };
+  const month = at ? text(fields, "paidAt").slice(0, 7) : null;
+  return { ok: true, value: { category, amount, currency, branchId, paidAt: at, month, paidTo, reference, note, key, ...use } };
+}
+
+export type CommissionInput = AccountUse & {
+  userId: string;
+  /** The month the commission was earned in, "YYYY-MM". */
+  month: string;
+  amount: number;
+  currency: string;
+  paidAt: string | null;
+  reference: string | null;
+  note: string | null;
+};
+
+/** One employee's commission for one month and currency, by the limits of public.expenses; an empty time means now. */
+export function parseCommissionForm(fields: Fields, now = Date.now()): Parsed<CommissionInput> {
+  const userId = uuid(fields, "userId");
+  const month = text(fields, "month");
+  const currency = currencyCode(fields, "currency");
+  const amount = money(fields, "amount", amountOf(currency ?? ""));
+  const at = paidAt(fields, now);
+  const reference = line(fields, "reference", 100);
+  const note = line(fields, "note", 500);
+  const use = accountUse(fields);
+  if (!userId || !/^20\d{2}-(0[1-9]|1[0-2])$/.test(month) || amount === undefined || !currency || !use) return { ok: false };
+  if (at === undefined || reference === undefined || note === undefined) return { ok: false };
+  return { ok: true, value: { userId, month, amount, currency, paidAt: at, reference, note, ...use } };
+}
+
+/** What a refund pays, to whom and which way, exactly: its amount is the database's own text, never a rounded number. */
+export const refundHeld = (r: { payment_direction_code: string; customer_id: string | null; supplier_id: string | null; exact_amount: string; currency_code: string }) =>
+  [r.payment_direction_code, r.customer_id ?? "-", r.supplier_id ?? "-", r.exact_amount, r.currency_code].join(" ");
+
+/**
+ * Whether a refund already stands where this press wanted it, holding what the page showed. Paid out by someone else through
+ * another account, or at another rate, is not that. When the account is not shown to this person, a paid refund cannot be told to be theirs.
+ */
+export const refundIsDone = (
+  { refund_status_code, held, posting }: { refund_status_code: string; held: string; posting: { financial_account_id: string | null; exchange_rate_id: string | null } | null },
+  { to, held: shown, accountId, rateId }: { to: string; held: string } & AccountUse,
+) => refund_status_code === to && held === shown && (posting ? posting.financial_account_id === accountId && posting.exchange_rate_id === rateId : to !== "completed");
+
+/** The cancel of an expense, with its reason. */
+export function parseExpenseCancelForm(fields: Fields): Parsed<{ id: string; reason: string }> {
+  const id = uuid(fields, "id");
+  const reason = line(fields, "reason", 500);
+  return id && reason ? { ok: true, value: { id, reason } } : { ok: false };
+}
+
+/** The lines one save marks, and the unseen lines one page shows. */
+export const STATEMENT_LINES_MAX = 500;
+
+/** A line and the version the database gave with it, sent back untouched, so a line changed since is refused. */
+export type StatementLine = { id: string; version: string };
+
+/** One line in one form value: a tick sends all of it or nothing. */
+export const statementLineValue = ({ id, version }: StatementLine) => `${id}|${version}`;
+
+/** A payment, a refund and an expense may hold the same id, so a tick remembers the kind too. */
+export const tickOf = ({ kind, id }: { kind: string; id: string }) => `${kind} ${id}`;
+
+/**
+ * The lines that can be ticked and those that are. An older line whose amount in this account is not known has no version
+ * and is marked by nobody; a saved line leaves the list, so its tick does not count again.
+ */
+export function tickedLines<T extends StatementLine & { kind: string }>(lines: readonly T[], ticked: ReadonlySet<string>) {
+  const known = lines.filter((line) => line.version);
+  return { known, chosen: known.filter((line) => ticked.has(tickOf(line))) };
+}
+
+function statementLine(value: string): StatementLine | null {
+  const [id, version, more] = value.split("|");
+  return more === undefined && isUuid(id) && /^[0-9a-f]{32}$/.test(version ?? "") ? { id, version } : null;
+}
+
+/** The ticked lines of an account and the statement they were seen on; `date` is null when the mark is taken off. */
+export function parseStatementForm(fields: Fields & ListFields): Parsed<{ accountId: string; lines: StatementLine[]; date: string | null }> {
+  const accountId = uuid(fields, "accountId");
+  const lines = [...new Set(fields.getAll("line").map((v) => String(v).toLowerCase()))].map(statementLine).filter((l) => l !== undefined);
+  const off = text(fields, "off") === "1";
+  const date = day(fields, "date");
+  if (!accountId || !lines.length || lines.length > STATEMENT_LINES_MAX || (off ? date !== null : !date)) return { ok: false };
+  const read = lines.filter((l) => l !== null);
+  return read.length === lines.length ? { ok: true, value: { accountId, lines: read, date: date ?? null } } : { ok: false };
+}
 
 export const PACKAGE_LINES_MAX = 30;
 const PACKAGE_LINE_FIELDS = ["service", "category", "description", "price"] as const;

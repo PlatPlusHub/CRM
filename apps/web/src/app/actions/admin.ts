@@ -19,6 +19,7 @@ import {
   parseFeatureChanges,
   parseFeatureGroupForm,
   parseGroupCode,
+  parseHandoverForm,
   parseHolidayForm,
   parseHolidayRemoveForm,
   parseListValueForm,
@@ -65,6 +66,19 @@ export async function updateMember(_prev: WriteState, formData: FormData): Promi
   if (!supabase) return { error: "denied", values };
   const { userId, fullName, phone } = parsed.value;
   const { error } = await supabase.rpc("update_tenant_user", { p_user_id: userId, p_full_name: fullName, p_phone: phone });
+  if (error) return { error: writeError(error), values };
+  return page(`/app/admin/users/${userId}`, formData);
+}
+
+/** Everything a member has open, handed to one colleague in one step (hand_over_work); a second send finds nothing left. */
+export async function handOverWork(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["toUserId", "reason"]);
+  const parsed = parseHandoverForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { userId, toUserId, reason } = parsed.value;
+  const { error } = await supabase.rpc("hand_over_work", { p_from_user_id: userId, p_to_user_id: toUserId, p_reason: reason });
   if (error) return { error: writeError(error), values };
   return page(`/app/admin/users/${userId}`, formData);
 }

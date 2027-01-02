@@ -85,16 +85,17 @@ export function TaskList({ t, format, rows, names, back, options }: { t: Labels;
 
 /**
  * A record's tasks (a lead's or a customer's) with the form for a new one linked to it. Read after the page's own
- * dynamic reads, so each render, and each return after a write, gives the form a new idempotency key.
+ * dynamic reads, so each render, and each return after a write, gives the form a new idempotency key. `taskType` is the
+ * kind the new task starts with when a page asks for one.
  */
-export async function RecordTasks({ t, format, type, id }: { t: Labels; format: Formatter; type: TaskRelated; id: string }) {
+export async function RecordTasks({ t, format, type, id, taskType }: { t: Labels; format: Formatter; type: TaskRelated; id: string; taskType?: string }) {
   const [rows, options] = await Promise.all([getTasksFor(type, id), getTaskOptions()]);
   const idempotencyKey = crypto.randomUUID();
   const back = type === "lead" ? `/app/leads/${id}` : `/app/customers/${id}`;
   return (
     <Section id="tasks" title={t("tasks.title")}>
       {rows.length ? <TaskList t={t} format={format} rows={rows} back={back} options={options} /> : <Empty>{t("tasks.none")}</Empty>}
-      {options.mayCreate ? <TaskForm key={idempotencyKey} idempotencyKey={idempotencyKey} back={back} options={options} related={{ type, id }} /> : null}
+      {options.mayCreate ? <TaskForm key={idempotencyKey} idempotencyKey={idempotencyKey} back={back} options={options} related={{ type, id }} taskType={taskType} /> : null}
     </Section>
   );
 }

@@ -3,7 +3,28 @@
  * reduced here to a known value before it reaches a query. No database access; unit-tested in crm-params.test.ts.
  */
 
+import { fromUnits, toUnits } from "@/lib/sales";
+
 export const PAGE_SIZE = 20;
+
+/** The ages of what a customer still owes, as the database splits them: whole days past the due day. */
+export const DEBT_AGES = ["not_late", "late_1_30", "late_31_60", "late_61_90", "late_over_90"] as const;
+
+type DebtAmounts = Record<(typeof DEBT_AGES)[number] | "other_amount" | "outstanding_balance", number>;
+
+/** The company's debt by age, one line for each currency: two currencies are never added together. */
+export function debtTotals<Row extends DebtAmounts & { currency_code: string }>(rows: readonly Row[]) {
+  const totals = new Map<string, DebtAmounts & { currency_code: string }>();
+  for (const row of rows) {
+    const total = totals.get(row.currency_code) ?? {
+      currency_code: row.currency_code, not_late: 0, late_1_30: 0, late_31_60: 0, late_61_90: 0, late_over_90: 0, other_amount: 0, outstanding_balance: 0,
+    };
+    // Whole units, so that a long list adds up exactly.
+    for (const key of [...DEBT_AGES, "other_amount", "outstanding_balance"] as const) total[key] = fromUnits(toUnits(total[key]) + toUnits(row[key]));
+    totals.set(row.currency_code, total);
+  }
+  return [...totals.values()].sort((a, b) => a.currency_code.localeCompare(b.currency_code));
+}
 
 /** The lead state groups of the canon: work in progress, then the closing states. */
 export const OPEN_STATUSES = ["new", "assigned", "contacted", "qualified", "quotation_sent", "negotiation"] as const;
@@ -499,6 +520,9 @@ export const BOOKING_ITEM_MOVES: Readonly<Record<string, readonly string[]>> = {
 export const CONVERSION_TYPES = ["qualified_phone_call", "qualified_lead"] as const;
 
 export const OPEN_TASK_STATUSES = ["open", "in_progress", "overdue"] as const;
+
+/** The task type of someone asked to collect a customer's debt. */
+export const COLLECT_TASK = "collect_payment";
 /** The records a task may point at from this interface. */
 export const TASK_RELATED = ["customer", "lead"] as const;
 export type TaskRelated = (typeof TASK_RELATED)[number];

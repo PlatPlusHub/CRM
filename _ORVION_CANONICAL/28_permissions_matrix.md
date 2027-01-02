@@ -546,6 +546,28 @@ tenant. The key already admits its holder to every booking item in the tenant, s
 RLS would not. A seller still reads only their own results (`reporting.my_sales_performance`); a department
 manager without the key is refused. `public.workspace_dashboard` is SECURITY INVOKER: RLS decides each figure.
 
+Commission payouts (V1 step 4) are office expenses: `RECORD_PAYMENT` records and cancels them, never the employee's own,
+and `VIEW_FINANCIAL_DOCUMENTS` reads them all. `public.my_commission_payouts(p_from, p_to)` needs no key and returns only
+the caller's own month, currency, amount and payment time.
+
+Money accounts (V1 step 4): the account, rate and converted amount of a refund, and the statement date of a payment or a
+refund, are not in the general read grant; `public.money_posting(kind, id)` returns them for one payment or refund to a holder of
+`VIEW_FINANCIAL_DOCUMENTS` who passed the second step, and nothing to anyone else. The expenses, their events and those of money accounts, `money_account_changed`
+and `statement_mark_changed` are read with the same key and the same second step. `public.mark_statement_lines(account, lines, date)` asks
+`RECORD_PAYMENT`, for refunds too, and refuses all of it when one line is no longer what the page showed: each line is its id and
+the version the list gave with it. No signed-in person may write a statement date directly, so a mark is set by that function only.
+
+Correcting a draft quotation's line (V1 step 4): `public.correct_quotation_item` asks `CREATE_QUOTATION`, as adding one does,
+and runs as its caller on a quotation the caller can open. It changes the quantity, unit price and description, or takes the
+line off at quantity zero. A sent, accepted, rejected, expired or cancelled quotation keeps its lines.
+
+Handing over open work (V1 step 4): `public.hand_over_work(from, to, reason)` asks `MANAGE_USERS` and reach over the
+employee, and runs as its caller. It moves every open lead, quotation, booking, booked service, task and conversation the
+caller can read to one active colleague, all of it or none, each through the key its own move already needs, and refuses when
+that work changed meanwhile.
+`sales_owner_user_id` never moves, so commission stays with the seller. A complaint and a service request keep the person
+who filed them; `public.open_work_counts(user)` counts only what would move.
+
 ---
 
 # Account Control and Branch Customers
@@ -583,6 +605,10 @@ each branch is independent.
 | Door | Key |
 | --- | --- |
 | `public.request_user_security_action` | MANAGE_USERS, and reach over the target |
+| `public.correct_quotation_item` | CREATE_QUOTATION, on a draft the caller can open |
+| `public.mark_statement_lines` | RECORD_PAYMENT |
+| `public.money_posting` | VIEW_FINANCIAL_DOCUMENTS, else nothing |
+| `public.hand_over_work` | MANAGE_USERS, reach over the employee, and the key of each move |
 | `public.reassign_customer_branch` | VIEW_ALL_BRANCHES |
 
 ---

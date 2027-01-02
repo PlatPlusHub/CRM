@@ -21,9 +21,11 @@ import {
   type InvoiceStatus,
   isUuid,
   PAYABLE_INVOICE_STATUSES,
+  debtTotals,
   monthStart,
   OPEN_STATUSES,
   type MarginGroup,
+  COLLECT_TASK,
   OPEN_TASK_STATUSES,
   type TaskRelated,
   type TaskView,
@@ -48,8 +50,9 @@ import {
   priceMoved,
   priceSeen,
   REMINDER_KINDS,
+  refundHeld,
 } from "@/lib/crm-forms";
-import { everyRow, MOST_ROWS, PAGE_ROWS } from "@/lib/rows";
+import { everyRow, MOST_ROWS, PAGE_ROWS, rowWith } from "@/lib/rows";
 import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
 import { coversKey, managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
 import { customerPhones } from "@/lib/whatsapp";
@@ -1921,7 +1924,10 @@ export async function getInvoiceState(id: string) {
 }
 
 const REFUND_ROW =
-  "id, amount, currency_code, refund_status_code, refund_reason_code, requested_at, created_at, updated_at, customer:customers!refunds_customer_id_fkey(id, full_name)";
+  "id, amount, currency_code, refund_status_code, refund_reason_code, requested_at, created_at, customer:customers!refunds_customer_id_fkey(id, full_name)";
+
+/** What a refund pays, for `refundHeld`. */
+const REFUND_HELD = "payment_direction_code, customer_id, supplier_id, exact_amount:amount::text, currency_code";
 
 /** Refunds as the caller may see them, newest (or last changed) first: all, one status or one customer's; `q` matches the customer. */
 export async function listRefunds({ status, page, customerId, q = "", sort = "newest" }: DeskList<RefundStatus> & { sort?: SortOf<"refunds"> }) {
@@ -1945,20 +1951,30 @@ export const getRefund = cache(async (id: string) => {
   const { data: refund, error } = await (await database())
     .from("refunds")
     .select(
-      `${REFUND_ROW}, completed_at, booking:bookings!refunds_booking_id_fkey(id, title, booking_reference), payment:payments!refunds_original_payment_id_fkey(id, amount, currency_code, paid_at, reference_number), author:users!refunds_created_by_fkey(full_name)`,
+      `${REFUND_ROW}, ${REFUND_HELD}, updated_at, completed_at, booking:bookings!refunds_booking_id_fkey(id, title, booking_reference), payment:payments!refunds_original_payment_id_fkey(id, amount, currency_code, paid_at, reference_number), author:users!refunds_created_by_fkey(full_name)`,
     )
     .eq("id", id)
     .maybeSingle();
   if (error) fail("the refund", error);
   if (!refund) return null;
-  return { refund, ...(await eventsFor(`and(entity_type.eq.refund,entity_id.eq.${id})`)) };
+  const [posting, history] = await Promise.all([getMoneyPosting("refund", id), eventsFor(`and(entity_type.eq.refund,entity_id.eq.${id})`)]);
+  return { refund, posting, ...history };
 });
 
-/** What a refund holds now, for the same check on a refund move. */
-export async function getRefundState(id: string) {
-  const { data, error } = await (await database()).from("refunds").select("refund_status_code").eq("id", id).maybeSingle();
-  if (error) return null;
+/** The account a payment or a refund moved through, its rate and its mark; null for a reader without VIEW_FINANCIAL_DOCUMENTS. */
+export async function getMoneyPosting(kind: "payment" | "refund", id: string) {
+  const { data, error } = await (await database()).rpc("money_posting", { p_kind: kind, p_id: id }).maybeSingle();
+  if (error) fail("the account of this money", error);
   return data;
+}
+
+/** Where a refund stands and what it pays now, for the same check on a refund move; its posting is null when this reader does not get to see it, or when the refund was saved while it was read. */
+export async function getRefundState(id: string) {
+  const now = await rowWith(
+    async () => (await (await database()).from("refunds").select(`refund_status_code, updated_at, ${REFUND_HELD}`).eq("id", id).maybeSingle()).data,
+    () => getMoneyPosting("refund", id).catch(() => null),
+  );
+  return now && { refund_status_code: now.row.refund_status_code, held: refundHeld(now.row), posting: now.beside };
 }
 
 const SUPPLIER_PAYMENT_ROW =
@@ -1990,6 +2006,51 @@ export async function listCustomerOutstanding({ page, q = "" }: { page: number; 
   return listed("customer balances", page, (from, to) => ordered.range(from, to));
 }
 
+const DEBT_AGE_ROW = "customer_id, full_name, currency_code, not_late, late_1_30, late_31_60, late_61_90, late_over_90, other_amount, outstanding_balance, oldest_due_date";
+// A view's columns are nullable to the generated types; customer_debt_age fills every one but the oldest due day.
+export type DebtAgeRow = { customer_id: string; full_name: string; currency_code: string; oldest_due_date: string | null } & Omit<DebtAgeTotal, "currency_code">;
+export type DebtAgeTotal = ReturnType<typeof debtTotals>[number];
+
+/** What customers still owe by how late it is, the longest overdue first, and the company's totals whatever is searched. */
+export async function listDebtAge({ page, q = "" }: { page: number; q?: string }) {
+  const db = await database();
+  let query = db.from("customer_debt_age").select(DEBT_AGE_ROW, { count: "exact" });
+  if (q) query = query.or(ilikeAny(["full_name"], q));
+  const ordered = query.order("oldest_due_date", { nullsFirst: false }).order("outstanding_balance", { ascending: false }).order("customer_id").order("currency_code");
+  const [{ rows, total }, all] = await Promise.all([
+    listed("debt ages", page, (from, to) => ordered.range(from, to)),
+    everyRow("the debt totals", (from, to) =>
+      db.from("customer_debt_age").select(DEBT_AGE_ROW, { count: "exact" }).order("customer_id").order("currency_code").range(from, to),
+    ),
+  ]);
+  const collectors = await collectorsOf([...new Set((rows as DebtAgeRow[]).map((row) => row.customer_id))]);
+  return { rows: rows as DebtAgeRow[], total, totals: debtTotals(all as DebtAgeRow[]), collectors };
+}
+
+export type Collectors = Awaited<ReturnType<typeof collectorsOf>>;
+
+/** Who collects these customers' debts: the open "collect payment" task due first that names someone, as RLS shows it. */
+async function collectorsOf(customers: string[]) {
+  const found = new Map<string, { name: string; due: string | null }>();
+  if (!customers.length) return found;
+  const { data, error } = await (await database())
+    .from("tasks")
+    .select("related_entity_id, due_at, owner:users!tasks_owner_user_id_fkey(full_name), department:departments!tasks_owner_department_id_fkey(name)")
+    .eq("related_entity_type", "customer")
+    .eq("task_type_code", COLLECT_TASK)
+    .eq("is_archived", false)
+    .in("task_status_code", [...OPEN_TASK_STATUSES])
+    .in("related_entity_id", customers)
+    .order("due_at", { ascending: true, nullsFirst: false })
+    .order("id");
+  if (error) fail("collection tasks", error);
+  for (const task of data) {
+    const name = task.owner?.full_name ?? task.department?.name;
+    if (name && task.related_entity_id && !found.has(task.related_entity_id)) found.set(task.related_entity_id, { name, due: task.due_at });
+  }
+  return found;
+}
+
 /** What the company owes suppliers, largest first; only for VIEW_FINANCIAL_DOCUMENTS, as supplier_balance refuses anyone else. */
 export async function listSupplierOutstanding({ page, q = "" }: { page: number; q?: string }) {
   let query = (await database())
@@ -2003,12 +2064,13 @@ export async function listSupplierOutstanding({ page, q = "" }: { page: number; 
 
 /** What the finance screens offer: the codes, the company currency, the active suppliers and the caller's finance permissions. */
 export async function getFinanceOptions() {
-  const [keys, codes, currency] = await Promise.all([getPermissionKeys(), catalogCodes(["payment_method", "refund_reason_code"]), getTenantCurrency()]);
+  const [keys, codes, currency] = await Promise.all([getPermissionKeys(), catalogCodes(["payment_method", "refund_reason_code", "expense_category"]), getTenantCurrency()]);
   return {
     keys,
     currency,
     methods: codes.get("payment_method") ?? [],
     refundReasons: codes.get("refund_reason_code") ?? [],
+    expenseCategories: codes.get("expense_category") ?? [],
     mayInvoice: keys.has("CREATE_INVOICE"),
     mayVoid: keys.has("VOID_INVOICE"),
     mayPay: keys.has("RECORD_PAYMENT"),
@@ -2574,6 +2636,19 @@ async function roleGrants(userId: string) {
   return data.filter((g) => live(g, now)).map(roleGrant);
 }
 
+/** What a member has open, by kind, as far as the viewer may open it (open_work_counts): what a handover would move. */
+const OPEN_WORK = ["lead", "quotation", "booking", "service", "task", "conversation"] as const;
+
+export async function listOpenWork(userId: string) {
+  const supabase = await database();
+  const { data, error } = await supabase.rpc("open_work_counts", { p_user_id: userId });
+  if (error) throw new Error(`open work: ${error.message}`);
+  return OPEN_WORK.flatMap((kind) => {
+    const row = data.find((r) => r.kind === kind);
+    return row ? [{ kind, count: row.open_count }] : [];
+  });
+}
+
 /**
  * One member as the admin pages show them: every role grant and placement (ended ones kept, newest first), the choices
  * the assign forms offer, what the viewer may change about this member (reach.ts: people below them, in the parts of
@@ -2636,6 +2711,8 @@ export const getStaffDetail = cache(async (id: string) => {
     options,
     isSelf: viewer.id === id,
     mayManageMember,
+    // Handing over what they have open asks the key and the reach over them (hand_over_work), signed in or not.
+    mayHandOver: options.mayManageUsers && reaches(manager, id, position),
     // The account itself: suspend or restore it, reset its password or authenticator (request_user_security_action).
     maySecure: options.mayManageUsers && u.auth_user_id !== null && reaches(manager, id, position),
     // A member with no sign-in yet has nothing to reset; they can be sent the invitation instead (the same function).

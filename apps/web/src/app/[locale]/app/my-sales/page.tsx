@@ -12,6 +12,7 @@ import { getLabels } from "@/lib/company-names";
 import { listMySales } from "@/lib/crm";
 import { salesPeriod } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
+import { listMyCommission } from "@/lib/money-accounts";
 import { salesTotals } from "@/lib/sales";
 
 /**
@@ -36,8 +37,9 @@ export default function MySalesPage({ params, searchParams }: PageProps<"/[local
 async function Sales({ locale, searchParams }: { locale: string; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaff(locale);
   const period = salesPeriod(await searchParams);
-  const [{ rows, currency }, t, crm, format] = await Promise.all([
+  const [{ rows, currency }, payouts, t, crm, format] = await Promise.all([
     listMySales(period),
+    listMyCommission(period),
     getTranslations({ locale, namespace: "MySales" }),
     getLabels(locale),
     getFormatter({ locale }),
@@ -47,6 +49,24 @@ async function Sales({ locale, searchParams }: { locale: string; searchParams: P
   return (
     <>
       <SalesPeriod locale={locale} path="/app/my-sales" period={period} />
+      {payouts.length ? (
+        <Surface className="flex flex-col gap-2 p-4 md:px-5">
+          <h3 className="font-semibold">{t("paidToYou")}</h3>
+          <ul className="flex flex-col gap-1 text-sm" data-testid="my-commission">
+            {payouts.map((payout) => (
+              <li key={`${payout.commission_month}-${payout.currency_code}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span>
+                  {t("paidFor", {
+                    month: format.dateTime(new Date(`${payout.commission_month}T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" }),
+                    day: format.dateTime(new Date(payout.paid_at), { dateStyle: "medium" }),
+                  })}
+                </span>
+                <span className="font-semibold tabular-nums">{money(format, payout.amount, payout.currency_code)}</span>
+              </li>
+            ))}
+          </ul>
+        </Surface>
+      ) : null}
       {rows.length === 0 ? (
         <Empty icon={HandCoins}>{t("empty")}</Empty>
       ) : (

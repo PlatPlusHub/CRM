@@ -2,8 +2,8 @@ import { expect, test } from "./fixtures";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { accountEmail } from "../scripts/local-fixture.mjs";
-import { as, capture, count, loseAnswer, SINAI, sql, tokenOf, unique } from "./staff";
-import { api, expectAccessible, freshCode, signIn } from "./support";
+import { as, capture, count, loseAnswer, SINAI, sql, tokenOf, unique, userId } from "./staff";
+import { api, expectAccessible, expectInSight, freshCode, signIn } from "./support";
 
 // FE-6 S5: the finance desk. The cashier is a Sinai finance manager (high risk, so TOTP is enrolled inline; the seed
 // resets the factor every run, so the cashier signs in once, in one test). A seller makes the customer and the booking
@@ -31,6 +31,11 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
     await db.rpc("create_booking", { p_customer_id: customerId, p_title: unique("Dahab dive week"), p_branch_id: SINAI.branch, p_department_id: SINAI.sales }),
   );
   const reference = sql(`select booking_reference from public.bookings where id = '${bookingId}'`);
+  // A seller has no financial documents, so neither the age of debt nor its rows are offered, even at its own address.
+  await seller.goto("/en/app/statements?view=age");
+  await expect(seller.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(seller.getByRole("link", { name: S.age, exact: true })).toHaveCount(0);
+  await expect(seller.getByTestId("debt-age-row")).toHaveCount(0);
   await sellerContext.close();
   // The supplier this test pays, made by a Sinai department manager (ASSIGN_SUPPLIER), so the test owns its data and
   // never depends on another test having added one first.
@@ -128,6 +133,48 @@ test("a cashier invoices, takes a payment with a receipt, voids, refunds, pays a
   await expect(balance).toHaveCount(1);
   await expect(balance.getByTestId("balance")).toContainText("600.00");
   await expectAccessible(page);
+
+  // How old that debt is: not late without a due day, then 31 to 60 days once the invoice was due 45 days ago.
+  await page.getByRole("link", { name: S.age, exact: true }).click();
+  await expect(page).toHaveURL(/view=age/);
+  const aged = page.getByTestId("debt-age-row").filter({ hasText: name });
+  const cells = async () => (await aged.getByRole("cell").allInnerTexts()).slice(1).map((cell) => cell.replace(/[^\d.,–]/g, ""));
+  await expect(aged).toHaveCount(1);
+  // The whole debt comes first, in sight on a phone; its age follows.
+  await expectInSight(aged.getByRole("cell").nth(1));
+  expect(await cells()).toEqual(["600.00", "600.00", "–", "–", "–", "–", "–"]);
+  sql(`update public.invoices set due_date = current_date - 45 where id = '${invoiceId}' returning 1`);
+  await page.goto(`/en/app/statements?view=age&q=${encodeURIComponent(name)}`);
+  expect(await cells()).toEqual(["600.00", "–", "–", "600.00", "–", "–", "–"]);
+  await expectAccessible(page);
+
+  // Who collects it: a finance manager may not create tasks, so is offered nothing; once the company grants this one
+  // person the right, the link opens the customer's task form on "collect payment", and the debt then names the person.
+  const ask = aged.getByRole("link", { name: `${S.askCollect}: ${name}`, exact: true });
+  const granted = `tenant_id = (select tenant_id from public.users where id = '${userId("cashier")}') and user_id = '${userId("cashier")}'`;
+  const ungrant = () => sql(`delete from public.user_permission_grants where ${granted}`);
+  ungrant();
+  await page.reload();
+  await expect(aged).toHaveCount(1);
+  await expect(ask).toHaveCount(0);
+  sql(
+    `insert into public.user_permission_grants (tenant_id, user_id, permission_id, effect, reason) select u.tenant_id, u.id, p.id, 'grant', 'Collects debts' from public.users u, public.permissions p where u.id = '${userId("cashier")}' and p.key in ('CREATE_TASK', 'VIEW_ASSIGNED_TASKS')`,
+  );
+  await page.reload();
+  await expectInSight(ask);
+  await ask.click();
+  await expect(page).toHaveURL(new RegExp(`/en/app/customers/${customerId}\\?task=collect_payment#tasks$`));
+  const collect = page.getByRole("form", { name: C.tasks.new });
+  await expect(collect.getByLabel(C.tasks.type)).toHaveValue("collect_payment");
+  await collect.getByLabel(C.tasks.name).fill("Call about the unpaid invoice");
+  await collect.getByLabel(C.tasks.due).fill("2099-01-15T10:00");
+  await collect.getByRole("button", { name: C.tasks.add, exact: true }).click();
+  await expect(page.getByText("Call about the unpaid invoice", { exact: true })).toBeVisible();
+  await page.goto(`/en/app/statements?view=age&q=${encodeURIComponent(name)}`);
+  await expect(aged).toContainText(S.collectingBy.replace("{name}", sql(`select full_name from public.users where id = '${userId("cashier")}'`)).replace("{date}", "Jan 15, 2099"));
+  await expect(ask).toHaveCount(0);
+  await expectAccessible(page);
+  ungrant();
 
   // 600 owed against a limit of 500 is said where more would be sold, to people who read the figures, and never on paper.
   const limit = (amount: number) =>

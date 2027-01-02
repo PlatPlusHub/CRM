@@ -3,8 +3,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -198,7 +198,7 @@ Founder Secondary, `supabase config push`, hosting, Edge Function secrets, spend
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -12041,6 +12041,101 @@ Post-Implementation Proof Obligation: All of the following must hold:
 ## Execution Log
 
 None.
+
+
+### 2027-01-02 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 4da599db012e5485571dcfc973d259eeb1214545 and every source anchor matched there; Draft allocated as bebe23b and approved as c4f73db with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `supabase/migrations/20261228100000_money_accounts.sql` edited exactly as the step states; blob febc5fe945a6fcc899383c05963d7938b23a0de6 (868 insertions, 0 deletions (created)).
+- Step 3 Applied: `supabase/migrations/20261228110000_customer_debt_age.sql` edited exactly as the step states; blob d75536eef67a8c53b65c426e65f32413bf7103a8 (53 insertions, 0 deletions (created)).
+- Step 4 Applied: `supabase/migrations/20261228120000_office_expenses.sql` edited exactly as the step states; blob 05b7b9cf8d4f52492f35c41dc170d3ff3ec229a8 (458 insertions, 0 deletions (created)).
+- Step 5 Applied: `supabase/migrations/20261228130000_statement_marks.sql` edited exactly as the step states; blob ed8127c5c192dfc1f230d4e5f589250f9ebaf8ad (502 insertions, 0 deletions (created)).
+- Step 6 Applied: `supabase/migrations/20261228140000_commission_payouts.sql` edited exactly as the step states; blob f3b88a780d7a8e5bb3d65ad5b0703cd34d754639 (113 insertions, 0 deletions (created)).
+- Step 7 Applied: `supabase/migrations/20261228150000_hand_over_work.sql` edited exactly as the step states; blob 9e2829a21eca6c7c15957c3f3002d1125cfbafae (157 insertions, 0 deletions (created)).
+- Step 8 Applied: `supabase/migrations/20261228160000_correct_a_draft_quotation_line.sql` edited exactly as the step states; blob fc6723858cd890d511f279c50296aa821bf04a92 (115 insertions, 0 deletions (created)).
+- Step 9 Applied: `supabase/tests/244_money_accounts_test.sql` edited exactly as the step states; blob 8f7e6906386c324360be876e2422b61fd109ab4d (365 insertions, 0 deletions (created)).
+- Step 10 Applied: `supabase/tests/245_customer_debt_age_test.sql` edited exactly as the step states; blob 1b395968f038250076c18df6e2f6b345d8ae8a6d (132 insertions, 0 deletions (created)).
+- Step 11 Applied: `supabase/tests/246_office_expenses_test.sql` edited exactly as the step states; blob ca58f833e8e316c4aecc1b1beebb398a06e7c49d (197 insertions, 0 deletions (created)).
+- Step 12 Applied: `supabase/tests/247_statement_marks_test.sql` edited exactly as the step states; blob b02190b5302fc4f91f0ba7b98de6e7f011fd92d8 (328 insertions, 0 deletions (created)).
+- Step 13 Applied: `supabase/tests/248_commission_payouts_test.sql` edited exactly as the step states; blob 55ec420fa459dfb36132328100c488adbc9eb8e5 (149 insertions, 0 deletions (created)).
+- Step 14 Applied: `supabase/tests/249_hand_over_work_test.sql` edited exactly as the step states; blob 9097abc78971114a7e788c221fe0d9847e05b015 (181 insertions, 0 deletions (created)).
+- Step 15 Applied: `supabase/tests/250_correct_a_draft_quotation_line_test.sql` edited exactly as the step states; blob 788b18e2615db3301573b68e8407adc97fb3a71c (157 insertions, 0 deletions (created)).
+- Step 16 Applied: `apps/web/e2e/commission.spec.ts` edited exactly as the step states; blob ff2dbde888554e3117e8ca5ef0e85c9942790967 (108 insertions, 0 deletions (created)).
+- Step 17 Applied: `apps/web/e2e/expenses.spec.ts` edited exactly as the step states; blob 45b28fa647a6ddc48897968a917c08b7d174f1cf (166 insertions, 0 deletions (created)).
+- Step 18 Applied: `apps/web/e2e/handover.spec.ts` edited exactly as the step states; blob 424ca23c5ff4403b0b7f2dffbc9cdec0146b447c (76 insertions, 0 deletions (created)).
+- Step 19 Applied: `apps/web/e2e/money-accounts.spec.ts` edited exactly as the step states; blob a4f9a3726061a04ccdfb4a63237c5b34a6280241 (346 insertions, 0 deletions (created)).
+- Step 20 Applied: `apps/web/e2e/quotation-correction.spec.ts` edited exactly as the step states; blob b76c220056146d6956817e987503727853f8cc4e (151 insertions, 0 deletions (created)).
+- Step 21 Applied: `apps/web/src/app/[locale]/app/cash/accounts/[id]/export/route.ts` edited exactly as the step states; blob 4ef852b065d837e14b470fd6ee635371c895e5a2 (33 insertions, 0 deletions (created)).
+- Step 22 Applied: `apps/web/src/app/[locale]/app/cash/accounts/[id]/page.tsx` edited exactly as the step states; blob 79060dd9e00abb4b4c04a496d141c78a78277e7a (238 insertions, 0 deletions (created)).
+- Step 23 Applied: `apps/web/src/app/[locale]/app/cash/accounts/page.tsx` edited exactly as the step states; blob 0b59da80610ff22a568dd6bf38c0f99edd8adfff (129 insertions, 0 deletions (created)).
+- Step 24 Applied: `apps/web/src/app/[locale]/app/cash/expenses/export/route.ts` edited exactly as the step states; blob 2c851dddec9b4216cdb7247fe9072739cf0fae63 (34 insertions, 0 deletions (created)).
+- Step 25 Applied: `apps/web/src/app/[locale]/app/cash/expenses/new/page.tsx` edited exactly as the step states; blob 82461377c0a298fbe9d6870eb2f68d42c18ccb9b (61 insertions, 0 deletions (created)).
+- Step 26 Applied: `apps/web/src/app/[locale]/app/cash/expenses/page.tsx` edited exactly as the step states; blob b893bc4d4f25f72a4d94c5a0a8e3a1890ea05490 (194 insertions, 0 deletions (created)).
+- Step 27 Applied: `apps/web/src/app/[locale]/app/team-sales/commission/page.tsx` edited exactly as the step states; blob 206a7405c69fda7a5cdbcee3e57ccd1053cb5431 (162 insertions, 0 deletions (created)).
+- Step 28 Applied: `apps/web/src/app/actions/money-accounts.ts` edited exactly as the step states; blob 910361e4e4dd286e70c40f51fdb3ad92a6df69c0 (196 insertions, 0 deletions (created)).
+- Step 29 Applied: `apps/web/src/components/crm/debt-age.tsx` edited exactly as the step states; blob 7ab64842131187c84c7063e9b384f203d4dc2147 (94 insertions, 0 deletions (created)).
+- Step 30 Applied: `apps/web/src/components/crm/expense-forms.tsx` edited exactly as the step states; blob 1eaf3880f5c40ec6f2d8fd8ca92d6807b3e3f0d3 (162 insertions, 0 deletions (created)).
+- Step 31 Applied: `apps/web/src/components/crm/money-account-forms.tsx` edited exactly as the step states; blob f5f4c73f06fd73b707584a7bb7b50dd499a347be (385 insertions, 0 deletions (created)).
+- Step 32 Applied: `apps/web/src/lib/money-accounts.ts` edited exactly as the step states; blob 12146e354a95b307b8f7d2e6ffd8583b2a4372e4 (156 insertions, 0 deletions (created)).
+- Step 33 Applied: `scripts/verify_database.sql` edited exactly as the step states; blob a9df64633b5219eed9b224a06e790aa21fe147bd (10 insertions, 5 deletions).
+- Step 34 Applied: `supabase/tests/10_grant_model_test.sql` edited exactly as the step states; blob de6ea497272523b511f5155519b4fd4a36f74804 (11 insertions, 4 deletions).
+- Step 35 Applied: `supabase/tests/53_api_surface_test.sql` edited exactly as the step states; blob 65b85abf39ef0297ae65dc54bbcf27f660715ffe (10 insertions, 2 deletions).
+- Step 36 Applied: `supabase/tests/83_actor_attribution_test.sql` edited exactly as the step states; blob 329d210aaaa2c8204bb60d1c641f6a3eaae9a1e7 (3 insertions, 1 deletions).
+- Step 37 Applied: `supabase/tests/102_financial_account_identity_and_definer_surface_test.sql` edited exactly as the step states; blob 023968ee49d6b25b19fa498fe9821fecaf953c2e (5 insertions, 5 deletions).
+- Step 38 Applied: `supabase/tests/126_payment_write_capability_parity_test.sql` edited exactly as the step states; blob 686ac9d4a83f41cc66b984e1a39df094a21688db (1 insertions, 1 deletions).
+- Step 39 Applied: `supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql` edited exactly as the step states; blob 04cdf03a08ad30c60b949d3113b1dd1ace27e961 (6 insertions, 6 deletions).
+- Step 40 Applied: `supabase/tests/257_money_and_documents_are_written_once_test.sql` edited exactly as the step states; blob be8adba9c5365aff22c63cf63fbf9ec0007eff27 (2 insertions, 2 deletions).
+- Step 41 Applied: `_ORVION_CANONICAL/25_catalog_registry.md` edited exactly as the step states; blob 88dd49c76fda2f220ec8a15de07a44d0be449f8f (8 insertions, 1 deletions).
+- Step 42 Applied: `_ORVION_CANONICAL/27_event_catalog.md` edited exactly as the step states; blob 29f0d80674c59830648ddde9389565d14698a5fc (38 insertions, 0 deletions).
+- Step 43 Applied: `_ORVION_CANONICAL/28_permissions_matrix.md` edited exactly as the step states; blob df8900406e8bf5161dfd1fffcd95068a479bdc33 (26 insertions, 0 deletions).
+- Step 44 Applied: `_ORVION_CANONICAL/31_schema_draft.md` edited exactly as the step states; blob a9c4076903257c166fa3f995052044d6d38afde0 (54 insertions, 3 deletions).
+- Step 45 Applied: `apps/web/scripts/local-fixture.mjs` edited exactly as the step states; blob f3789712035b66a6cc0c565155c66662a22e1c1f (15 insertions, 5 deletions).
+- Step 46 Applied: `apps/web/src/lib/database.types.ts` edited exactly as the step states; blob 1138c5009aebca462c89b36138c868e69b458a6b (139 insertions, 13 deletions).
+- Step 47 Applied: `apps/web/src/lib/rows.ts` edited exactly as the step states; blob 54402d45a64834824fa2b5d016c1232cfd294c8b (32 insertions, 2 deletions).
+- Step 48 Applied: `apps/web/src/lib/rows.test.ts` edited exactly as the step states; blob 5092eab9e31aae7aa1eb5b4a91266d6d945fcab9 (59 insertions, 5 deletions).
+- Step 49 Applied: `apps/web/src/hooks/use-action-state.ts` edited exactly as the step states; blob 05317c4c3e0c928153f4dd3fdbd0b03544cbf423 (7 insertions, 1 deletions).
+- Step 50 Applied: `apps/web/src/lib/crm.ts` edited exactly as the step states; blob fb2da56a0c3b58b54cc4bada1e8e750363538449 (86 insertions, 9 deletions).
+- Step 51 Applied: `apps/web/src/lib/crm-forms.ts` edited exactly as the step states; blob e978e4d5732f5278ba1047aed17bf228ce7f2439 (243 insertions, 10 deletions).
+- Step 52 Applied: `apps/web/src/lib/crm-forms.test.ts` edited exactly as the step states; blob c369003a7e3114c928d80091ab037a33cfc9031d (198 insertions, 7 deletions).
+- Step 53 Applied: `apps/web/src/lib/crm-params.ts` edited exactly as the step states; blob 6b4d3b69ac6a79925ba4c8e274d81cd0b448a32f (24 insertions, 0 deletions).
+- Step 54 Applied: `apps/web/src/lib/crm-params.test.ts` edited exactly as the step states; blob 42b5dafa891da596ee66ee241700479f3d484963 (25 insertions, 0 deletions).
+- Step 55 Applied: `apps/web/src/lib/sales.ts` edited exactly as the step states; blob e6a320aadd06ff77eeba4fa04e7a62fd5b816a6f (60 insertions, 12 deletions).
+- Step 56 Applied: `apps/web/src/lib/sales.test.ts` edited exactly as the step states; blob 8ba3ac59e9c6591d33761296c806713dfd880f5a (36 insertions, 1 deletions).
+- Step 57 Applied: `apps/web/src/help/en.ts` edited exactly as the step states; blob 7d7adb225338555651e77df07f83fcdf41338d3f (9 insertions, 5 deletions).
+- Step 58 Applied: `apps/web/src/help/ar.ts` edited exactly as the step states; blob e826f3b2a3db1d3a9d6a7fa623ef1fe2860b3f9d (9 insertions, 5 deletions).
+- Step 59 Applied: `apps/web/src/app/actions/admin.ts` edited exactly as the step states; blob 5871eaf4df46b8a2eef6fca99678807338dcd5a0 (14 insertions, 0 deletions).
+- Step 60 Applied: `apps/web/src/app/actions/crm.ts` edited exactly as the step states; blob 7fefcd0a6bea532fc58f9679cdf2222ef7b07e35 (22 insertions, 0 deletions).
+- Step 61 Applied: `apps/web/src/app/actions/finance.ts` edited exactly as the step states; blob 8d166a028ecee3a3f206cf438ad68ea7b2ae5a2f (21 insertions, 5 deletions).
+- Step 62 Applied: `apps/web/src/components/crm/admin-forms.tsx` edited exactly as the step states; blob fe8d3e1e98d1a4e8016a7870b8b44b7c4514b872 (35 insertions, 0 deletions).
+- Step 63 Applied: `apps/web/src/components/crm/finance-forms.tsx` edited exactly as the step states; blob 3268b9335bcbdd0f0a5806ae2451b1f27dcfc835 (35 insertions, 9 deletions).
+- Step 64 Applied: `apps/web/src/components/crm/task-list.tsx` edited exactly as the step states; blob a7776113da4db483880090b5c85abf2b4ecd47f5 (4 insertions, 3 deletions).
+- Step 65 Applied: `apps/web/src/components/crm/write-forms.tsx` edited exactly as the step states; blob 8834203db6945d74fe2a158fb9c82bbda6524867 (56 insertions, 2 deletions).
+- Step 66 Applied: `apps/web/src/app/[locale]/app/admin/users/[id]/page.tsx` edited exactly as the step states; blob ae3881d3d488f5a8df281a8fa21185006f2c70e6 (31 insertions, 4 deletions).
+- Step 67 Applied: `apps/web/src/app/[locale]/app/cash/export/route.ts` edited exactly as the step states; blob dc813e4cceac56c50bb01017a7603979ad9e4913 (2 insertions, 1 deletions).
+- Step 68 Applied: `apps/web/src/app/[locale]/app/cash/page.tsx` edited exactly as the step states; blob fb96f8733529061af9fe7e9d7a7d39b220f8e5fc (23 insertions, 4 deletions).
+- Step 69 Applied: `apps/web/src/app/[locale]/app/customers/[id]/page.tsx` edited exactly as the step states; blob ad526b283d27ad920fa420f28fe4a7aa2337988a (12 insertions, 5 deletions).
+- Step 70 Applied: `apps/web/src/app/[locale]/app/invoices/[id]/page.tsx` edited exactly as the step states; blob a914e97b89f82743911397ccbee2b6d401fb9e4b (2 insertions, 1 deletions).
+- Step 71 Applied: `apps/web/src/app/[locale]/app/my-sales/page.tsx` edited exactly as the step states; blob 8bd6fee520f0c8e7f0fbf7795d45918777e0d70d (21 insertions, 1 deletions).
+- Step 72 Applied: `apps/web/src/app/[locale]/app/quotations/[id]/page.tsx` edited exactly as the step states; blob c5a0ad41ce6e7470710125592f5a29688853b483 (25 insertions, 6 deletions).
+- Step 73 Applied: `apps/web/src/app/[locale]/app/refunds/[id]/page.tsx` edited exactly as the step states; blob df78fd78af3938415b9de8177ae10e951c9fb004 (16 insertions, 3 deletions).
+- Step 74 Applied: `apps/web/src/app/[locale]/app/statements/page.tsx` edited exactly as the step states; blob e57cdb9d76fb82a7cfcee6cb24d254be8e18ac34 (23 insertions, 7 deletions).
+- Step 75 Applied: `apps/web/src/app/[locale]/app/supplier-payments/new/page.tsx` edited exactly as the step states; blob caf80423792872b04295cfa8691f157043ea1a46 (3 insertions, 2 deletions).
+- Step 76 Applied: `apps/web/src/app/[locale]/app/team-sales/page.tsx` edited exactly as the step states; blob eab37653082b161634aac2dff5cd5744f22d3489 (5 insertions, 0 deletions).
+- Step 77 Applied: `apps/web/messages/en.json` edited exactly as the step states; blob 86fad5be6b523e03bcfc8089ddd6589f5b4d4ce3 (184 insertions, 2 deletions).
+- Step 78 Applied: `apps/web/messages/ar.json` edited exactly as the step states; blob 84bc5927a0e3e04f0d4018960f12e7f983a3a5d7 (184 insertions, 2 deletions).
+- Step 79 Applied: `apps/web/e2e/finance.spec.ts` edited exactly as the step states; blob 122c623557b656cbad034c3d1417617faa33ad19 (49 insertions, 2 deletions).
+- Step 80 Applied: `apps/web/e2e/notifications.spec.ts` edited exactly as the step states; blob 9699046efffa7165b40f2835dbab6234d8dcef7d (11 insertions, 3 deletions).
+- Step 81 Applied: `apps/web/e2e/support.ts` edited exactly as the step states; blob 87c63b190f2abedce1023ac14212bd1f64cd33b0 (12 insertions, 1 deletions).
+- Step 82 Applied: `reports/master/MASTER_API_CONTRACT.md` edited exactly as the step states; blob e23a850354ba76a2d4be927ff9660efac40f22c6 (16 insertions, 6 deletions).
+- Step 83 Applied: `reports/master/MASTER_GAP_REGISTER.md` edited exactly as the step states; blob 1dbc116e2d7e4ae690297207bb4571458aabdfad (6 insertions, 1 deletions).
+- Step 84 Applied: `reports/master/MASTER_SURFACE_DISPOSITION.md` edited exactly as the step states; blob e16a80e030f50a50d6ba5fbc305aafd94591df1e (9 insertions, 6 deletions).
+- Step 85 Applied: `reports/master/MASTER_EXECUTION_PLAN.md` edited exactly as the step states; blob 9505f636af49cda59b602edabc78d81208af7889 (3 insertions, 1 deletions).
+- Step 86 Applied: `_ORVION_CANONICAL/manifest.md` edited exactly as the step states (Draft Step 85, pre-deploy Live state, blob 63f2d9d7a4e9e118e43aacfbca075896e0672f94); Draft Step 88 then replaced that Live state with the verified 330 state, committed blob 06f177dd03e23fa51849793433f098c8ec5ddff0 (1 insertions, 1 deletions against the Approve commit).
+- Draft Step 86 Applied: native DATABASE readiness passed on files blob-identical to this implementation (pgTAP 250 files / 6561 assertions twice, Result PASS; native HTTP 86 passed, 0 failed; smoke ALL CHECKS PASSED at 100 tables and 83/715 catalog; DATABASE RUNTIME VERIFICATION PASSED) (Workbench spec383/runtime/original-readiness.log, SHA-256 960f24c4d7338f6b4b3c4b18ab7ba7b16d45c46b11b49c91b761c90ac90c78cc); local ledger 330 / 20261228160000 / 46ac687360766b0e40b4d513e5d5d06c, migration blobs and the generated API contract PASS (original-step86-local-full.log, SHA-256 8988c95608e1b0ca7f55bf43f682af5fa96be69de30972274aba9cb68689c141; consistency reported only RECOVER-1); local parity 330 recorded (original-local-parity-330.log, local-target-facts-330.json); Primary read-only preflight 323 / 20261227200000 / c63c40edce1cc30f1b2e1aa7127252b5, the seven targets absent, MATCH (primary-preflight-step86.log, SHA-256 33f4d12fbd0c7d1e88da26d716e91bb0852923975de955ddbadf4ba4e094d37d).
+- Draft Step 87 Applied: under the recorded delegated Gate 2 (GATE2-SPEC-383-DELEGATED.md, SHA-256 7b1a2e05e6ef282872a6209e436b73b696cbaa67c9cda8fa385c5cba6fb8e88b; not repeated), the seven migrations 20261228100000, 20261228110000, 20261228120000, 20261228130000, 20261228140000, 20261228150000, 20261228160000 applied once each, in order, to Platinum Primary vrvtsxexkiiiivlkdxzp; after each, the stored statements MD5 and bytes equalled the file (7/7 MATCH, gate2-transcription-md5.log, SHA-256 fab39fea1c4c9ba763d214fa179ae5c6cf7bd9a5aa162863eccdef81e380f73d); temporary connector versions renamed by the guarded block original-primary-rename.sql (SHA-256 f44bbe227889f1ba19a2b82bf2a61766ebc0010dfb873166210c1fc97559b089), guards passed; post-deploy ledger 330 / 20261228160000 / 46ac687360766b0e40b4d513e5d5d06c, the target facts equal local-target-facts-330.json in every field but read time, rows and the named hosted default right, and all ten ACL parity surfaces plus combined 724dcdac2e95b27e7d7b0a2bcf5dc4d5 (4325) and functions 75ae1102006617856b0f01cab546cdde (590) equal the local 330 state (original-primary-postdeploy-read.log, SHA-256 a692f1c221c5650a6e1590e1710ccf80da4407b12ccb0b592755e715018b4c42). Founder Secondary untouched.
+- Draft Step 88 Applied: `reports/evidence/primary-ledger-evidence.json` records the ordered 330-entry ledger read from Primary at 2027-01-02T10:15:11.471482Z at the Approve commit (fingerprint 46ac687360766b0e40b4d513e5d5d06c), function surface 75ae1102006617856b0f01cab546cdde (590) and structural surface 724dcdac2e95b27e7d7b0a2bcf5dc4d5 (4325) with all ten section hashes, blob 1ba5e546ddb1c96928fad3f3c10a83a0d99466ba (17 insertions, 10 deletions); the manifest Live state carries the native fields and the suite count 250 / 6561; check_primary_ledger RECOVER-1 CLEAN, parity evidence CLEAN, `generate-ai-map.ps1 -Check` exit 0, repository consistency CLEAN, API contract blob unchanged (original-step88.log, SHA-256 1c303ede3a504e7e60e5083de625d562cf97b89f881372d2735e64df2496d2bb); the change names only Write Scope paths. Fresh timed and watched Finish, Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

@@ -15,6 +15,7 @@ import { getLabels } from "@/lib/company-names";
 import { getFinanceOptions, getInvoice } from "@/lib/crm";
 import { PAYABLE_INVOICE_STATUSES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
+import { getAccountChoices } from "@/lib/money-accounts";
 
 /** One invoice: who owes what, what was paid and receipted, the moves this caller may make, and its history. */
 export default function InvoicePage({ params }: PageProps<"/[locale]/app/invoices/[id]">) {
@@ -137,7 +138,7 @@ async function Invoice({ params }: { params: Promise<{ locale: string; id: strin
           </ul>
         )}
         {payable ? (
-          <PaymentForm key={idempotencyKey} invoiceId={invoice.id} idempotencyKey={idempotencyKey} currency={currency} methods={options.methods} />
+          <PaymentForm key={idempotencyKey} invoiceId={invoice.id} idempotencyKey={idempotencyKey} currency={currency} methods={options.methods} money={await getAccountChoices(currency)} />
         ) : options.mayPay ? (
           <p className="text-sm text-muted-foreground" data-print="hide">
             {status === "draft" ? t("draftNote") : t("closedNote")}

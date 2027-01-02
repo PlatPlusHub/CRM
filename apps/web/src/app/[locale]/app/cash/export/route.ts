@@ -23,13 +23,14 @@ export async function GET(request: Request, { params }: RouteContext<"/[locale]/
       t("supplierPaid"),
       t("customerRefunded"),
       t("supplierRefunded"),
+      t("expensesPaid"),
       t("net"),
     ],
     rows.map((r) => [
       date,
       r.branch_name ?? t("noBranch"),
       r.currency_code,
-      ...[r.entry_count, r.customer_received, r.supplier_paid, r.customer_refunded, r.supplier_refunded, r.net].map((n) => Number(n ?? 0)),
+      ...[r.entry_count, r.customer_received, r.supplier_paid, r.customer_refunded, r.supplier_refunded, r.expenses_paid, r.net].map((n) => Number(n ?? 0)),
     ]),
   );
 }

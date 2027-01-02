@@ -147,14 +147,18 @@ select is(
 --      RAISED 61 -> 62 by `20261227200000` (V1 step 3, 2026-12-26), which added `pilgrimage_season_places`, the
 --      company's Hajj and Umrah places per season, in the price caps' own shape: the same guard charges
 --      `app.authorize('MANAGE_TENANT_SETTINGS')`, so the SECOND number stays. 62, no slack: Test 187 names every member.
+--
+--      RAISED 62 -> 63 by `20261228120000` (V1 step 4, 2026-12-27), which added `expenses`, the office expenses. Its guard
+--      `app.guard_expense_change` charges `app.authorize('RECORD_PAYMENT')` on every INSERT and UPDATE of a signed-in
+--      caller, so the SECOND number stays. 63, no slack: Test 187 names every member.
 -- =============================================================================================
 select cmp_ok(
   (select count(*)::int
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'
       and has_table_privilege('authenticated', c.oid, 'INSERT')),
-  '<=', 62,
-  'SEC-1 ceiling: at most 62 tables accept a direct INSERT from authenticated -- 55 + document_retention_policies (RET-1, 2026-09-04): a tenant configures its own retention, so the row must be insertable, and its authority is MANAGE_TENANT_SETTINGS in the RLS policy; + the six booking item service detail tables (SPEC-357, 2026-12-12), each guarded by app.guard_service_detail_change; + pilgrimage_price_caps (F1, 2026-12-20), guarded by app.guard_pilgrimage_price_cap_change');
+  '<=', 63,
+  'SEC-1 ceiling: at most 63 tables accept a direct INSERT from authenticated -- 55 + document_retention_policies (RET-1, 2026-09-04): a tenant configures its own retention, so the row must be insertable, and its authority is MANAGE_TENANT_SETTINGS in the RLS policy; + the six booking item service detail tables (SPEC-357, 2026-12-12), each guarded by app.guard_service_detail_change; + pilgrimage_price_caps (F1, 2026-12-20), guarded by app.guard_pilgrimage_price_cap_change');
 
 select cmp_ok(
   (select count(*)::int
@@ -342,6 +346,9 @@ select cmp_ok(
 --
 -- TWENTY-SEVEN SINCE 2026-12-26 (V1 step 3, `20261227200000`): `pilgrimage_season_places` joined through that same
 -- guard; its refusals are pinned by `243_...`.
+--
+-- TWENTY-EIGHT SINCE 2026-12-27 (V1 step 4, `20261228120000`): `expenses` joined through `app.guard_expense_change`, which
+-- charges `app.authorize('RECORD_PAYMENT')` before anything else; its refusals are pinned by `246_...`.
 -- =============================================================================================
 select set_eq(
   $$select c.relname::text
@@ -358,9 +365,9 @@ select set_eq(
           where t2.tgrelid = c.oid and not t2.tgisinternal and (t2.tgtype & 4) <> 0
             and p2.proname = 'guard_write_capability')$$,
   array['booking_item_flight_segments','booking_item_hotel_stays','booking_item_insurance_policies','booking_item_pilgrimages','booking_item_transfer_legs','booking_item_visa_applications',
-        'catalog_values','chart_of_accounts','customer_tags','departments','document_retention_policies','document_versions','exchange_rates','invoices','lead_interactions','lead_tags','payment_allocations',
+        'catalog_values','chart_of_accounts','customer_tags','departments','document_retention_policies','document_versions','exchange_rates','expenses','invoices','lead_interactions','lead_tags','payment_allocations',
         'payments','pilgrimage_price_caps','pilgrimage_season_places','quotation_items','receipts','refunds','user_branch_assignments','user_permission_grants','user_role_assignments','users'],
-  'MEAS-2: exactly these TWENTY-SEVEN tables are credited by a BESPOKE capability trigger rather than by guard_write_capability, so for each of them "credited" means "a human read its short-circuits". Nine until 2026-09-20, when SPEC-203 gave users app.guard_membership_authority -- admissible only because that guard charges app.authorize unconditionally on every path and every column, and its only two exemptions, the session-less platform write and the activate_membership self-claim, are each pinned by a named assertion in 118_membership_authority_and_audit_test.sql. Eleven since 2026-10-13, when SPEC-278 gave chart_of_accounts app.guard_chart_account -- the same unconditional charge, its one session-less exemption pinned by 157_a_used_ledger_account_keeps_its_meaning_test.sql. Twelve since 2026-11-11, when SPEC-300 gave user_branch_assignments app.guard_placement_authority -- the same unconditional charge, its one session-less exemption pinned by 160_a_placement_changes_only_with_authority_and_a_record_test.sql. Thirteen since 2026-11-11, when Batch 6 slice 4 gave departments app.guard_department_write -- the same unconditional charge, its one session-less exemption pinned by 161_a_department_stays_in_its_branch_and_changes_only_with_authority_and_a_record_test.sql. Fourteen since 2026-11-11, when Batch 6 slice 7 gave document_retention_policies app.guard_document_retention_policy_write -- the same unconditional charge, its one session-less exemption pinned by 164_a_retention_period_changes_only_with_step_up_and_a_record_test.sql. Seventeen since 2026-11-14, when Batch 6 slice 51 gave exchange_rates, user_permission_grants and catalog_values their own step-up guards -- the same unconditional charge, each session-less exemption pinned by tests 166, 167 and 168. Nineteen since 2026-12-07, when SPEC-353 gave customer_tags and lead_tags app.guard_record_tag_change -- the same unconditional charge, each session-less exemption pinned by 206_tags_department_types_and_sub_status_families_hold_at_the_door_test.sql. Twenty-five since 2026-12-12, when SPEC-357 gave the six booking item service detail tables app.guard_service_detail_change -- the same unconditional charge (CREATE_BOOKING_ITEM), its session-less exemption pinned by 211_typed_service_details_hold_at_the_door_test.sql.');
+  'MEAS-2: exactly these TWENTY-EIGHT tables are credited by a BESPOKE capability trigger rather than by guard_write_capability, so for each of them "credited" means "a human read its short-circuits". Nine until 2026-09-20, when SPEC-203 gave users app.guard_membership_authority -- admissible only because that guard charges app.authorize unconditionally on every path and every column, and its only two exemptions, the session-less platform write and the activate_membership self-claim, are each pinned by a named assertion in 118_membership_authority_and_audit_test.sql. Eleven since 2026-10-13, when SPEC-278 gave chart_of_accounts app.guard_chart_account -- the same unconditional charge, its one session-less exemption pinned by 157_a_used_ledger_account_keeps_its_meaning_test.sql. Twelve since 2026-11-11, when SPEC-300 gave user_branch_assignments app.guard_placement_authority -- the same unconditional charge, its one session-less exemption pinned by 160_a_placement_changes_only_with_authority_and_a_record_test.sql. Thirteen since 2026-11-11, when Batch 6 slice 4 gave departments app.guard_department_write -- the same unconditional charge, its one session-less exemption pinned by 161_a_department_stays_in_its_branch_and_changes_only_with_authority_and_a_record_test.sql. Fourteen since 2026-11-11, when Batch 6 slice 7 gave document_retention_policies app.guard_document_retention_policy_write -- the same unconditional charge, its one session-less exemption pinned by 164_a_retention_period_changes_only_with_step_up_and_a_record_test.sql. Seventeen since 2026-11-14, when Batch 6 slice 51 gave exchange_rates, user_permission_grants and catalog_values their own step-up guards -- the same unconditional charge, each session-less exemption pinned by tests 166, 167 and 168. Nineteen since 2026-12-07, when SPEC-353 gave customer_tags and lead_tags app.guard_record_tag_change -- the same unconditional charge, each session-less exemption pinned by 206_tags_department_types_and_sub_status_families_hold_at_the_door_test.sql. Twenty-five since 2026-12-12, when SPEC-357 gave the six booking item service detail tables app.guard_service_detail_change -- the same unconditional charge (CREATE_BOOKING_ITEM), its session-less exemption pinned by 211_typed_service_details_hold_at_the_door_test.sql.');
 
 select * from finish();
 rollback;

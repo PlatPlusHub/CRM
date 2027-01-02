@@ -5,22 +5,24 @@ import { Page, PageHeader, Surface } from "@/components/app/page";
 import { PrintButton } from "@/components/app/print-button";
 import { Busy } from "@/components/crm/busy";
 import { Empty, type Formatter, money } from "@/components/crm/display";
+import { DebtAge } from "@/components/crm/debt-age";
 import { FilterLinks } from "@/components/crm/filter-links";
 import { Pagination } from "@/components/crm/pagination";
 import { SearchForm } from "@/components/crm/search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
-import { getFinanceOptions, listCustomerOutstanding, listSupplierOutstanding } from "@/lib/crm";
+import { getFinanceOptions, listCustomerOutstanding, listDebtAge, listSupplierOutstanding } from "@/lib/crm";
 import { pageNumber, searchTerm } from "@/lib/crm-params";
-import { requireStaff } from "@/lib/dal";
+import { getPermissionKeys, requireStaff } from "@/lib/dal";
 import { cn } from "cn";
 
 // S5: the balances, per party and currency, largest first: what customers still owe (customer_outstanding, under the
 // caller's RLS) and, for VIEW_FINANCIAL_DOCUMENTS only, what the company still owes suppliers (supplier_outstanding).
 // The supplier side is the only place booked cost reaches the screen, and only behind that key.
 
-type View = "customers" | "suppliers";
+const VIEWS = ["customers", "age", "suppliers"] as const;
+type View = (typeof VIEWS)[number];
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export default function StatementsPage({ params, searchParams }: PageProps<"/[locale]/app/statements">) {
@@ -39,8 +41,8 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
   await requireStaff(locale);
   const query = await searchParams;
   const options = await getFinanceOptions();
-  // Suppliers only for those who may see them; anyone else asking for them gets the customer side.
-  const view: View = one(query.view) === "suppliers" && options.mayView ? "suppliers" : "customers";
+  // Ages and suppliers only for those who may see the money; anyone else asking for them gets the customer side.
+  const view: View = (options.mayView && VIEWS.find((v) => v === one(query.view))) || "customers";
   const page = pageNumber(query.page);
   const term = searchTerm(query.q);
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: "Statements" }), getFormatter({ locale })]);
@@ -55,7 +57,7 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
       q={term}
       keep={{ view: viewQuery }}
       label={t("search")}
-      placeholder={view === "customers" ? t("searchCustomers") : t("searchSuppliers")}
+      placeholder={view === "suppliers" ? t("searchSuppliers") : t("searchCustomers")}
       submit={crm("searchSubmit")}
       clear={crm("clear")}
     />
@@ -65,7 +67,7 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
       look="segmented"
       label={t("view")}
       pathname={pathname}
-      options={(["customers", "suppliers"] as const).map((v) => ({
+      options={VIEWS.map((v) => ({
         key: v,
         label: t(v),
         query: { view: v === "customers" ? undefined : v },
@@ -73,6 +75,20 @@ async function Statements({ locale, searchParams }: { locale: string; searchPara
       }))}
     />
   ) : null;
+
+  if (view === "age") {
+    const [{ rows, total, totals, collectors }, keys] = await Promise.all([listDebtAge({ page, q: term }), getPermissionKeys()]);
+    return (
+      <>
+        {header}
+        {toggle}
+        {search}
+        <p className="text-sm text-muted-foreground">{t("ageIntro")}</p>
+        {rows.length === 0 ? <Empty icon={Building2}>{term ? crm("noMatch", { q: term }) : t("emptyCustomers")}</Empty> : <DebtAge locale={locale} rows={rows} totals={totals} collectors={collectors} mayAsk={keys.has("CREATE_TASK")} />}
+        <Pagination t={crm} pathname={pathname} query={{ view: viewQuery, q: term || undefined }} page={page} total={total} />
+      </>
+    );
+  }
 
   if (view === "suppliers") {
     const { rows, total } = await listSupplierOutstanding({ page, q: term });
