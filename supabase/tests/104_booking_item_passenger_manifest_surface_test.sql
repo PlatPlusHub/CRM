@@ -34,7 +34,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(41);
+select plan(42);
 
 -- =============================================================================================
 -- FIXTURE. Two tenants, because a cross-tenant assertion whose foreign row does not exist is the
@@ -370,16 +370,21 @@ select set_config('request.jwt.claims', '', true);
 -- PAX-5 (2026-09-09) added a SECOND executable function, app.correct_passenger_manifest, so this
 -- assertion is now stated as the SET rather than the count -- which is what it was always really
 -- guarding. Its teeth are in the second half: what must never appear is another SECURITY DEFINER
--- door, and all of these are INVOKER (F2, 2026-12-21, added the read-only departure checklist). A definer function naming this table and executable by
--- `authenticated` would be a privilege path around RLS, and it still fails here.
+-- door that hands out or changes a row (F2, 2026-12-21, added the read-only departure checklist). V1 step 3 added the
+-- one definer here: app.pilgrimage_season_board counts the persons of the whole company's Hajj and Umrah bookings and
+-- returns numbers only, which the second assertion pins by its result. Any other definer still fails here.
 select is(
   (select string_agg(p.proname || case when p.prosecdef then ' (DEFINER)' else ' (invoker)' end, ', ' order by p.proname)
      from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname in ('app','public','reporting')
       and p.prosrc like '%booking_item_passengers%'
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  'bookings_departure_lines (invoker), correct_passenger_manifest (invoker), link_passenger_to_booking_item (invoker)',
-  'PRIVILEGE: exactly THREE functions naming this table are executable by authenticated -- the manifest writer, PAX-5''s correction path and the read-only departure checklist -- and NONE is SECURITY DEFINER. A definer door here would be a path around RLS and cannot appear without failing this assertion');
+  'bookings_departure_lines (invoker), correct_passenger_manifest (invoker), link_passenger_to_booking_item (invoker), pilgrimage_season_board (DEFINER)',
+  'PRIVILEGE: exactly FOUR functions naming this table are executable by authenticated -- the manifest writer, PAX-5''s correction path, the read-only departure checklist and the season board -- and only the board, which counts, is SECURITY DEFINER. Another definer door here would be a path around RLS and cannot appear without failing this assertion');
+select is(
+  pg_get_function_result('app.pilgrimage_season_board()'::regprocedure),
+  'TABLE(id uuid, service_type_code text, program_category_code text, season_label text, departs_from date, departs_to date, places integer, source_reference text, confirmed integer, arranging integer, unnamed integer, undated integer)',
+  'PRIVILEGE: the season board answers with the season''s own numbers and counts, and no column of a person');
 
 select ok(not has_function_privilege('public','app.guard_write_capability()','EXECUTE'),
   'PRIVILEGE: the guard itself is not executable by public -- 202607061400 revokes it, per Supabase''s own SECURITY DEFINER guidance');

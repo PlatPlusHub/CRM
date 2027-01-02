@@ -205,6 +205,38 @@ insert into _expected_endpoints (name) values
     ('remove_holiday'),
     ('set_branch_hours');
 
+-- V1 step 3 (2026-12-26): the services of an accepted quotation become items of the booking made from it. SECURITY
+-- INVOKER; needs CREATE_BOOKING_ITEM and writes only through create_booking_item's own rules and guards.
+insert into _expected_endpoints (name) values
+    ('add_quotation_lines_to_booking');
+
+-- V1 step 3, trip packages (2026-12-26): save_trip_package writes a package with its lines, SECURITY DEFINER behind
+-- MANAGE_TENANT_SETTINGS (staff have no direct write); add_package_to_quotation copies its lines into a draft
+-- quotation, SECURITY INVOKER, needs CREATE_QUOTATION and writes only through add_quotation_item's own rules.
+insert into _expected_endpoints (name) values
+    ('add_package_to_quotation'),
+    ('save_trip_package');
+
+-- V1 step 3, customer trip link (2026-12-26): create_trip_link and stop_trip_links are SECURITY INVOKER wrappers behind
+-- SHARE_TRIP_LINK; trip_by_link is the one door a signed-out visitor has, SECURITY DEFINER, read only, opened by a secret.
+-- booking_message_number gives the one number a message about a booking may go to, only to a caller who can open the booking
+-- and its customer, and null when another customer has the same number.
+insert into _expected_endpoints (name) values
+    ('booking_message_number'),
+    ('create_trip_link'),
+    ('stop_trip_links'),
+    ('trip_by_link');
+
+-- V1 step 3, copy a quotation (2026-12-26): chosen lines of an earlier quotation become one new draft. SECURITY INVOKER,
+-- needs CREATE_QUOTATION and writes only through create_quotation's and add_quotation_item's own rules.
+insert into _expected_endpoints (name) values
+    ('copy_quotation');
+
+-- V1 step 3, Hajj and Umrah season places (2026-12-26): the company's numbers beside what its bookings use. The wrapper is
+-- SECURITY INVOKER over an app function that needs CREATE_QUOTATION, counts the whole company and returns numbers only.
+insert into _expected_endpoints (name) values
+    ('pilgrimage_season_board');
+
 -- F2 (2026-12-21): a sent quotation gets a later validity in one action; SECURITY INVOKER wrapper, SEND_QUOTATION.
 insert into _expected_endpoints (name) values
     ('renew_quotation');
@@ -259,11 +291,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  139,
+  148,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 139 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 148 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.
@@ -300,12 +332,12 @@ select is(
 -- 7-9. THE GRANT MODEL ON THE SURFACE ITSELF.
 -- =============================================================================================
 select is(
-  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  (select string_agg(p.oid::regprocedure::text, ', ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f'
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
       and has_function_privilege('anon', p.oid, 'EXECUTE')),
-  0,
-  'anon can execute NO endpoint -- ORVION has no anonymous flow');
+  'trip_by_link(text)',
+  'anon can execute ONE endpoint, the customer trip link -- ORVION has no other anonymous flow');
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

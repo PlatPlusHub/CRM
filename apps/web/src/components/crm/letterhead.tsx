@@ -8,11 +8,11 @@ import { getMemberships, getStaff } from "@/lib/dal";
 const LANGUAGES = ["en", "ar"] as const;
 
 /**
- * The head of a printed quotation, invoice, receipt or statement (feature 22): the company's logo and name, its licence
+ * The head of a printed quotation, invoice, receipt, statement or itinerary (feature 22): the company's logo and name, its licence
  * number, the branch and what the paper is, in English and in Arabic. On paper only: the browser prints it or saves it
  * as a PDF. Without a readable logo the name stands alone.
  */
-export async function Letterhead({ kind, branchId }: { kind: "quotation" | "invoice" | "receipt" | "statement"; branchId?: string | null }) {
+export async function Letterhead({ kind, branchId }: { kind: "quotation" | "invoice" | "receipt" | "statement" | "itinerary"; branchId?: string | null }) {
   const [staff, memberships, settings, logo, branches, ...languages] = await Promise.all([
     getStaff(),
     getMemberships(),

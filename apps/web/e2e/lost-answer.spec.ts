@@ -71,6 +71,29 @@ test("a long message whose answer is lost keeps every letter, and sent again is 
   expect(sql(`select count(*) || ':' || max(length(message_text)) from public.conversation_messages where conversation_id = '${talk}'`)).toBe("1:4000");
 });
 
+test("a copied quotation whose answer is lost keeps its prices and the line left out", async ({ page, request }) => {
+  const { db, customer } = await start(page, request);
+  const source = await ok(db.rpc("create_quotation", { p_customer_id: customer, p_currency_code: "EGP" }));
+  for (const [service, price] of [["hotel", 1000], ["transport", 200]] as const) {
+    await ok(db.rpc("add_quotation_item", { p_quotation_id: source, p_service_type_code: service, p_quantity: 1, p_unit_price: price, p_description: service }));
+  }
+  const drafts = `select count(*) from public.quotations where customer_id = '${customer}' and id <> '${source}'`;
+  await page.goto(`/ar/app/quotations/new?customer=${customer}&from=${source}`);
+  const form = page.getByRole("form", { name: ar.Quotations.new });
+  const send = () => form.getByRole("button", { name: ar.Quotations.create }).click();
+  const [hotel, car] = [form.getByTestId("copied-line").nth(0), form.getByTestId("copied-line").nth(1)];
+  await hotel.locator('input[name^="unitPrice"]').fill("1250.5");
+  await car.getByRole("checkbox").uncheck();
+  await loseAnswer(page, send);
+  await expect(form.getByText(UNSURE)).toBeVisible();
+  await expect(hotel.locator('input[name^="unitPrice"]')).toHaveValue("1250.5");
+  await expect(car.getByRole("checkbox")).not.toBeChecked();
+  await send();
+  await expect(page).toHaveURL(/\/ar\/app\/quotations\/[0-9a-f-]{36}$/);
+  expect(count(drafts)).toBe(1);
+  expect(sql(`select string_agg(i.service_type_code || ' ' || i.unit_price::float8, ',') from public.quotation_items i join public.quotations q on q.id = i.quotation_id where q.customer_id = '${customer}' and q.id <> '${source}'`)).toBe("hotel 1250.5");
+});
+
 test("on a slow phone the Arabic menu, a form and a double press still give one booking", async ({ page, request }) => {
   test.setTimeout(180_000);
   const { customer } = await start(page, request);

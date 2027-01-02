@@ -16,12 +16,16 @@ export { type BrowserContext, expect, type Page } from "@playwright/test";
  * __reactProps$ key.
  */
 export async function streamed(page: Page) {
+  if (scriptless.has(page)) return;
   await page.waitForFunction(
     () =>
       !document.querySelector('body > div[hidden][id^="S:"]') &&
       [...document.querySelectorAll("button, form")].every((el) => Object.keys(el).some((k) => k.startsWith("__reactProps$"))),
   );
 }
+
+/** Pages a test opened with JavaScript off: nothing hydrates there, so the load is the end and what shows is all there is. */
+export const scriptless = new WeakSet<Page>();
 
 const patched = new WeakSet<object>();
 

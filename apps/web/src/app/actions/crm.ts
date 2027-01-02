@@ -45,6 +45,7 @@ import {
   parseConsentForm,
   parseContactForm,
   parseConvertForm,
+  parseCopiedLines,
   parseCustomerBranchForm,
   parseCustomerForm,
   parseDocumentForm,
@@ -55,6 +56,7 @@ import {
   parseHoldForm,
   parseInteractionForm,
   parseInternalLinkForm,
+  parseItemCostForm,
   parseLeadForm,
   parseManifestForm,
   parseMergeForm,
@@ -63,10 +65,13 @@ import {
   parseNotificationReadForm,
   parsePassengerForm,
   parseQuotationForm,
+  parsePackageUseForm,
   parseQuotationItemForm,
+  parseQuotationLinesForm,
   parseQuotationMoveForm,
   parseQuotationRenewalForm,
   parseReassignForm,
+  parseTripLinkForm,
   parseSupplierForm,
   parseTagForm,
   parseTaskAssignForm,
@@ -99,6 +104,8 @@ export type WriteState = { error: WriteError; values: Record<string, string>; du
 
 /** What a form that stays on its page shows after a save: "Saved.", or a refusal with what was typed. */
 export type SavedState = { saved: true; error?: undefined; values?: undefined } | (NonNullable<WriteState> & { saved?: undefined }) | undefined;
+/** A new trip link's secret, shown this once: only its hash is kept. */
+export type TripLinkState = { code: string; error?: undefined; values?: undefined } | (NonNullable<WriteState> & { code?: undefined }) | undefined;
 export type ClaimState = { error: "unsure" | "none" | "failed" } | undefined;
 /** What a bulk action came to: how many records went through, and which were refused, each with its own reason. */
 export type BulkResult = { error?: WriteError; done: number; refused: { id: string; error: WriteError }[] };
@@ -620,29 +627,48 @@ export async function recordConversion(_prev: WriteState, formData: FormData): P
 const QUOTATION_FIELDS = ["validUntil"] as const;
 const ITEM_FIELDS = ["serviceType", "quantity", "unitPrice", "description", "category"] as const;
 
+/** The copied lines' own fields, one set per line of the source quotation. */
+const COPIED_FIELD = /^(quantity|unitPrice|description)-/;
+
 const quotationPage = (quotationId: string, formData: FormData) => redirect({ href: `/app/quotations/${quotationId}`, locale: localeOf(formData) });
 
 /**
  * A new draft quotation for a customer, optionally from one of their leads (create_quotation, CREATE_QUOTATION). The
  * currency is the company's, read here as the caller; the number is the database's. The form's key makes one quotation: a
  * repeat opens the first one, also after lines were added to it, and other details under the same key are refused.
+ *
+ * With `from`, the ticked lines of that quotation come with it (copy_quotation): one write, all of them or no draft.
  */
 export async function createQuotation(_prev: WriteState, formData: FormData): Promise<WriteState> {
-  const values = echo(formData, QUOTATION_FIELDS);
+  const values = echo(formData, [...QUOTATION_FIELDS, ...[...formData.keys()].filter((name) => COPIED_FIELD.test(name))]);
   const parsed = parseQuotationForm(formData);
   if (!parsed.ok) return { error: "invalid", values };
   const supabase = await writer();
   if (!supabase) return { error: "denied", values };
   const input = parsed.value;
+  const lines = input.from ? parseCopiedLines(formData) : null;
+  if (lines && !lines.ok) return { error: "invalid", values };
   const currency = await getTenantCurrency();
   if (!currency) return { error: "noCurrency", values };
-  const { data, error } = await supabase.rpc("create_quotation", {
-    p_customer_id: input.customerId,
-    p_lead_id: input.leadId ?? undefined,
-    p_currency_code: currency,
-    p_valid_until: input.validUntil ?? undefined,
-    p_idempotency_key: input.key,
-  });
+  // The copied prices were typed in the currency the page showed; under another one the same digits are another price.
+  if (input.from && input.currency !== currency) return { error: "stale", values };
+  const { data, error } =
+    input.from && lines
+      ? await supabase.rpc("copy_quotation", {
+          p_quotation_id: input.from,
+          p_customer_id: input.customerId,
+          p_currency_code: currency,
+          p_lines: lines.value,
+          p_valid_until: input.validUntil ?? undefined,
+          p_idempotency_key: input.key,
+        })
+      : await supabase.rpc("create_quotation", {
+          p_customer_id: input.customerId,
+          p_lead_id: input.leadId ?? undefined,
+          p_currency_code: currency,
+          p_valid_until: input.validUntil ?? undefined,
+          p_idempotency_key: input.key,
+        });
   if (error || !data) return { error: error ? writeError(error) : "failed", values };
   return quotationPage(data, formData);
 }
@@ -670,6 +696,54 @@ export async function addQuotationItem(_prev: WriteState, formData: FormData): P
   });
   if (error) return { error: writeError(error), values };
   return quotationPage(input.quotationId, formData);
+}
+
+/**
+ * Add every line of a trip package to a draft quotation (add_package_to_quotation). linesSeen stops a second press, and
+ * packageSeen a package whose lines or prices are no longer the ones the page showed.
+ */
+export async function addPackageToQuotation(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["packageId", "travellers"]);
+  const parsed = parsePackageUseForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { quotationId, packageId, travellers, linesSeen, packageSeen } = parsed.value;
+  const { error } = await supabase.rpc("add_package_to_quotation", {
+    p_quotation_id: quotationId,
+    p_package_id: packageId,
+    p_travellers: travellers,
+    p_lines_seen: linesSeen,
+    p_package_seen: packageSeen,
+  });
+  if (error) return { error: writeError(error), values };
+  return quotationPage(quotationId, formData);
+}
+
+/** Make a private link to a booking's trip for its customer (create_trip_link, SHARE_TRIP_LINK). A second press makes a second link; both work. */
+export async function createTripLink(_prev: TripLinkState, formData: FormData): Promise<TripLinkState> {
+  const values = echo(formData, ["endsOn"]);
+  const parsed = parseTripLinkForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { bookingId, endsOn } = parsed.value;
+  const { data, error } = await supabase.rpc("create_trip_link", { p_booking_id: bookingId, p_ends_on: endsOn ?? undefined });
+  if (error) return { error: writeError(error), values };
+  refresh();
+  return { code: data };
+}
+
+/** Stop every working link of a booking at once (stop_trip_links, SHARE_TRIP_LINK); none left to stop is not an error. */
+export async function stopTripLinks(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseTripLinkForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { error } = await supabase.rpc("stop_trip_links", { p_booking_id: parsed.value.bookingId });
+  if (error) return { error: writeError(error), values: {} };
+  refresh();
+  return undefined;
 }
 
 /** Send, accept, reject, expire, cancel or reopen a quotation (advance_quotation); the database's table and permissions decide. */
@@ -797,6 +871,35 @@ export async function addBookingItem(_prev: WriteState, formData: FormData): Pro
   });
   if (error) return { error: writeError(error), values };
   return bookingPage(input.bookingId, formData);
+}
+
+/** Fill a booking with its accepted quotation's lines, all or the ticked ones; the database adds each line once, so a second press adds nothing. */
+export async function addQuotationLines(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseQuotationLinesForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { error } = await supabase.rpc("add_quotation_lines_to_booking", { p_booking_id: parsed.value.bookingId, p_lines: parsed.value.lines ?? undefined });
+  if (error) return { error: writeError(error), values: {} };
+  return bookingPage(parsed.value.bookingId, formData);
+}
+
+const ITEM_COST_FIELDS = ["costAmount", "supplier"] as const;
+
+/** Save a booked service's cost and supplier; the database decides who may, and records who changed what. */
+export async function saveItemCost(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ITEM_COST_FIELDS);
+  const parsed = parseItemCostForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { bookingId, itemId, change } = parsed.value;
+  if (Object.keys(change).length) {
+    const { data, error } = await supabase.from("booking_items").update(change).eq("id", itemId).eq("booking_id", bookingId).select("id");
+    if (error) return { error: writeError(error), values };
+    if (!data.length) return { error: "denied", values };
+  }
+  return bookingPage(bookingId, formData);
 }
 
 /** Move a booking item (advance_booking_item, UPDATE_BOOKING_ITEM_STATUS); a cancel carries its reason code. */

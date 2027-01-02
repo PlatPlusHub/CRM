@@ -6,7 +6,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(110);
+select plan(117);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('c3380000-0000-0000-0000-0000000000a1','former@spec338.test', now());
@@ -135,5 +135,12 @@ select throws_ok($q$select * from app.booking_readiness(null::uuid)$q$,'P0001','
 select throws_ok($q$select * from app.bookings_readiness(null::uuid[])$q$,'P0001','no active tenant for caller','app.bookings_readiness refuses a caller with no active tenant');
 select throws_ok($q$select * from app.set_branch_hours(null::uuid, null::jsonb)$q$,'P0001','no active tenant for caller','app.set_branch_hours refuses a caller with no active tenant');
 select throws_ok($q$select * from app.remove_holiday(null::uuid)$q$,'P0001','no active tenant for caller','app.remove_holiday refuses a caller with no active tenant');
+select throws_ok($q$select app.add_quotation_lines_to_booking(null::uuid, null::uuid[])$q$,'P0001','no active tenant for caller','app.add_quotation_lines_to_booking refuses a caller with no active tenant');
+select throws_ok($q$select app.add_package_to_quotation(null::uuid, null::uuid, null::integer, null::integer, null::timestamptz)$q$,'P0001','no active tenant for caller','app.add_package_to_quotation refuses a caller with no active tenant');
+select throws_ok($q$select app.copy_quotation(null::uuid, null::uuid, null::text, null::jsonb, null::timestamptz)$q$,'P0001','no active tenant for caller','app.copy_quotation refuses a caller with no active tenant');
+select throws_ok($q$select app.save_trip_package(null::uuid, null::text, null::integer, null::text, null::boolean, null::jsonb)$q$,'P0001','no active tenant for caller','app.save_trip_package refuses a caller with no active tenant');
+select throws_ok($q$select app.store_trip_link(null::uuid, null::date)$q$,'P0001','no active tenant for caller','app.store_trip_link refuses a caller with no active tenant');
+select throws_ok($q$select * from app.pilgrimage_season_board()$q$,'P0001','no active tenant for caller','app.pilgrimage_season_board refuses a caller with no active tenant');
+select throws_ok($q$select app.end_trip_links(null::uuid)$q$,'P0001','no active tenant for caller','app.end_trip_links refuses a caller with no active tenant');
 select * from finish();
 rollback;

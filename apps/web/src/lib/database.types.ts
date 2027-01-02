@@ -433,14 +433,14 @@ isOneToOne: false
                   ]
                 },"booking_items": {
                   Row: {
-                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"base_status_code": string,"booking_id": string,"cancellation_reason_code": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"commission_rate": number | null,"completed_at": string | null,"cost_amount": number,"cost_locked_at": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"exchange_rate_id": string | null,"finance_approval_required": boolean,"finance_approval_status_code": string | null,"finance_approval_withdrawal_reason": string | null,"finance_approval_withdrawn_at": string | null,"finance_approval_withdrawn_by": string | null,"id": string,"is_archived": boolean,"issued_at": string | null,"no_show_at": string | null,"no_show_recorded_by": string | null,"operational_owner_user_id": string | null,"owner_branch_id": string | null,"owner_department_id": string | null,"owner_user_id": string | null,"reassigned_at": string | null,"reassigned_by": string | null,"reassignment_reason": string | null,"sales_owner_branch_id": string | null,"sales_owner_department_id": string | null,"sales_owner_user_id": string | null,"selling_amount": number,"service_type_code": string,"sub_status_code": string | null,"supplier_id": string | null,"tenant_id": string,"updated_at": string
+                    "archive_reason": string | null,"archived_at": string | null,"archived_by": string | null,"base_status_code": string,"booking_id": string,"cancellation_reason_code": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"commission_rate": number | null,"completed_at": string | null,"cost_amount": number,"cost_locked_at": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"exchange_rate_id": string | null,"finance_approval_required": boolean,"finance_approval_status_code": string | null,"finance_approval_withdrawal_reason": string | null,"finance_approval_withdrawn_at": string | null,"finance_approval_withdrawn_by": string | null,"id": string,"is_archived": boolean,"issued_at": string | null,"no_show_at": string | null,"no_show_recorded_by": string | null,"operational_owner_user_id": string | null,"owner_branch_id": string | null,"owner_department_id": string | null,"owner_user_id": string | null,"quotation_item_id": string | null,"reassigned_at": string | null,"reassigned_by": string | null,"reassignment_reason": string | null,"sales_owner_branch_id": string | null,"sales_owner_department_id": string | null,"sales_owner_user_id": string | null,"selling_amount": number,"service_type_code": string,"sub_status_code": string | null,"supplier_id": string | null,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"base_status_code": string,"booking_id": string,"cancellation_reason_code"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"commission_rate"?: number | null,"completed_at"?: string | null,"cost_amount"?: number,"cost_locked_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"exchange_rate_id"?: string | null,"finance_approval_required"?: boolean,"finance_approval_status_code"?: string | null,"finance_approval_withdrawal_reason"?: string | null,"finance_approval_withdrawn_at"?: string | null,"finance_approval_withdrawn_by"?: string | null,"id"?: string,"is_archived"?: boolean,"issued_at"?: string | null,"no_show_at"?: string | null,"no_show_recorded_by"?: string | null,"operational_owner_user_id"?: string | null,"owner_branch_id"?: string | null,"owner_department_id"?: string | null,"owner_user_id"?: string | null,"reassigned_at"?: string | null,"reassigned_by"?: string | null,"reassignment_reason"?: string | null,"sales_owner_branch_id"?: string | null,"sales_owner_department_id"?: string | null,"sales_owner_user_id"?: string | null,"selling_amount"?: number,"service_type_code": string,"sub_status_code"?: string | null,"supplier_id"?: string | null,"tenant_id": string,"updated_at"?: string
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"base_status_code": string,"booking_id": string,"cancellation_reason_code"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"commission_rate"?: number | null,"completed_at"?: string | null,"cost_amount"?: number,"cost_locked_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"exchange_rate_id"?: string | null,"finance_approval_required"?: boolean,"finance_approval_status_code"?: string | null,"finance_approval_withdrawal_reason"?: string | null,"finance_approval_withdrawn_at"?: string | null,"finance_approval_withdrawn_by"?: string | null,"id"?: string,"is_archived"?: boolean,"issued_at"?: string | null,"no_show_at"?: string | null,"no_show_recorded_by"?: string | null,"operational_owner_user_id"?: string | null,"owner_branch_id"?: string | null,"owner_department_id"?: string | null,"owner_user_id"?: string | null,"quotation_item_id"?: string | null,"reassigned_at"?: string | null,"reassigned_by"?: string | null,"reassignment_reason"?: string | null,"sales_owner_branch_id"?: string | null,"sales_owner_department_id"?: string | null,"sales_owner_user_id"?: string | null,"selling_amount"?: number,"service_type_code": string,"sub_status_code"?: string | null,"supplier_id"?: string | null,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"base_status_code"?: string,"booking_id"?: string,"cancellation_reason_code"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"commission_rate"?: number | null,"completed_at"?: string | null,"cost_amount"?: number,"cost_locked_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"exchange_rate_id"?: string | null,"finance_approval_required"?: boolean,"finance_approval_status_code"?: string | null,"finance_approval_withdrawal_reason"?: string | null,"finance_approval_withdrawn_at"?: string | null,"finance_approval_withdrawn_by"?: string | null,"id"?: string,"is_archived"?: boolean,"issued_at"?: string | null,"no_show_at"?: string | null,"no_show_recorded_by"?: string | null,"operational_owner_user_id"?: string | null,"owner_branch_id"?: string | null,"owner_department_id"?: string | null,"owner_user_id"?: string | null,"reassigned_at"?: string | null,"reassigned_by"?: string | null,"reassignment_reason"?: string | null,"sales_owner_branch_id"?: string | null,"sales_owner_department_id"?: string | null,"sales_owner_user_id"?: string | null,"selling_amount"?: number,"service_type_code"?: string,"sub_status_code"?: string | null,"supplier_id"?: string | null,"tenant_id"?: string,"updated_at"?: string
+                    "archive_reason"?: string | null,"archived_at"?: string | null,"archived_by"?: string | null,"base_status_code"?: string,"booking_id"?: string,"cancellation_reason_code"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"commission_rate"?: number | null,"completed_at"?: string | null,"cost_amount"?: number,"cost_locked_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"exchange_rate_id"?: string | null,"finance_approval_required"?: boolean,"finance_approval_status_code"?: string | null,"finance_approval_withdrawal_reason"?: string | null,"finance_approval_withdrawn_at"?: string | null,"finance_approval_withdrawn_by"?: string | null,"id"?: string,"is_archived"?: boolean,"issued_at"?: string | null,"no_show_at"?: string | null,"no_show_recorded_by"?: string | null,"operational_owner_user_id"?: string | null,"owner_branch_id"?: string | null,"owner_department_id"?: string | null,"owner_user_id"?: string | null,"quotation_item_id"?: string | null,"reassigned_at"?: string | null,"reassigned_by"?: string | null,"reassignment_reason"?: string | null,"sales_owner_branch_id"?: string | null,"sales_owner_department_id"?: string | null,"sales_owner_user_id"?: string | null,"selling_amount"?: number,"service_type_code"?: string,"sub_status_code"?: string | null,"supplier_id"?: string | null,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -514,6 +514,12 @@ isOneToOne: false
       columns: ["tenant_id","owner_user_id"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "booking_items_quotation_item_id_fkey"
+      columns: ["tenant_id","quotation_item_id"]
+isOneToOne: false
+      referencedRelation: "quotation_items"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "booking_items_reassigned_by_fkey"
@@ -2665,6 +2671,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pilgrimage_season_places": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"departs_from": string,"departs_to": string,"id": string,"is_active": boolean,"places": number,"program_category_code": string | null,"season_label": string,"service_type_code": string,"source_reference": string,"tenant_id": string,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"departs_from": string,"departs_to": string,"id"?: string,"is_active"?: boolean,"places": number,"program_category_code"?: string | null,"season_label": string,"service_type_code": string,"source_reference": string,"tenant_id": string,"updated_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"departs_from"?: string,"departs_to"?: string,"id"?: string,"is_active"?: boolean,"places"?: number,"program_category_code"?: string | null,"season_label"?: string,"service_type_code"?: string,"source_reference"?: string,"tenant_id"?: string,"updated_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pilgrimage_season_places_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "pilgrimage_season_places_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"quotation_items": {
                   Row: {
                     "created_at": string,"currency_code": string,"description": string | null,"id": string,"program_category_code": string | null,"quantity": number,"quotation_id": string,"service_type_code": string,"tenant_id": string,"total_amount": number,"unit_price": number
@@ -3373,6 +3405,96 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"trip_links": {
+                  Row: {
+                    "booking_id": string,"code_hash": string,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"stopped_at": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id": string,"code_hash": string,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"stopped_at"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "booking_id"?: string,"code_hash"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"stopped_at"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_links_booking_fkey"
+      columns: ["tenant_id","booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_links_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_links_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trip_package_lines": {
+                  Row: {
+                    "description": string | null,"id": string,"package_id": string,"price_per_person": number,"program_category_code": string | null,"service_type_code": string,"sort_order": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description"?: string | null,"id"?: string,"package_id": string,"price_per_person": number,"program_category_code"?: string | null,"service_type_code": string,"sort_order": number,"tenant_id": string
+                  }
+                  Update: {
+                    "description"?: string | null,"id"?: string,"package_id"?: string,"price_per_person"?: number,"program_category_code"?: string | null,"service_type_code"?: string,"sort_order"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_package_lines_package_fkey"
+      columns: ["tenant_id","package_id"]
+isOneToOne: false
+      referencedRelation: "trip_packages"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_package_lines_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trip_packages": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"currency_code": string,"id": string,"is_active": boolean,"name": string,"nights": number,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"currency_code": string,"id"?: string,"is_active"?: boolean,"name": string,"nights": number,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"nights"?: number,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_packages_created_by_fkey"
+      columns: ["tenant_id","created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_packages_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "trip_packages_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trusted_devices": {
                   Row: {
                     "auth_user_id": string,"created_at": string,"device_identifier": string,"first_seen_at": string,"id": string,"last_seen_at": string,"revoked_at": string | null,"status_code": string,"verified_at": string | null
@@ -3767,8 +3889,14 @@ isOneToOne: false
 "add_lead_tag":
 { Args: { "p_lead_id": string,"p_tag_code": string }; Returns: string
                            },
+"add_package_to_quotation":
+{ Args: { "p_lines_seen": number,"p_package_id": string,"p_package_seen": string,"p_quotation_id": string,"p_travellers": number }; Returns: number
+                           },
 "add_quotation_item":
 { Args: { "p_description"?: string,"p_program_category_code"?: string,"p_quantity"?: number,"p_quotation_id": string,"p_service_type_code": string,"p_unit_price": number }; Returns: string
+                           },
+"add_quotation_lines_to_booking":
+{ Args: { "p_booking_id": string,"p_lines"?: (string)[] }; Returns: number
                            },
 "advance_booking":
 { Args: { "p_booking_id": string,"p_reason"?: string,"p_to_status": string }; Returns: string
@@ -3826,6 +3954,9 @@ isOneToOne: false
               "amount": number,"booking_item_id": string,"check_code": string,"currency_code": string,"is_ok": boolean,"passenger_id": string,"passenger_name": string,"reason_code": string,"reference": string,"relevant_on": string
             }[]
                            },
+"booking_message_number":
+{ Args: { "p_booking_id": string,"p_customer_id": string }; Returns: string
+                           },
 "booking_payment_schedule":
 { Args: { "p_booking_id": string }; Returns: {
               "currency_code": string,"due_date": string,"invoice_id": string,"invoice_number": string,"is_overdue": boolean,"outstanding_amount": number,"paid_amount": number,"status_code": string,"total_amount": number
@@ -3862,6 +3993,9 @@ isOneToOne: false
                            },
 "convert_lead":
 { Args: { "p_customer_id"?: string,"p_lead_id": string,"p_reason"?: string }; Returns: string
+                           },
+"copy_quotation":
+{ Args: { "p_currency_code": string,"p_customer_id": string,"p_idempotency_key"?: string,"p_lines": Json,"p_quotation_id": string,"p_valid_until"?: string }; Returns: string
                            },
 "correct_passenger_manifest":
 { Args: { "p_booking_item_passenger_id": string,"p_new_passenger_id": string,"p_reason": string }; Returns: undefined
@@ -3916,6 +4050,9 @@ isOneToOne: false
                            },
 "create_tenant_user":
 { Args: { "p_auth_user_id"?: string,"p_email": string,"p_full_name": string,"p_phone"?: string }; Returns: string
+                           },
+"create_trip_link":
+{ Args: { "p_booking_id": string,"p_ends_on"?: string }; Returns: string
                            },
 "current_placement":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -4031,6 +4168,11 @@ isOneToOne: false
               "device_identifier": string,"first_seen_at": string,"id": string,"last_seen_at": string,"revoked_at": string,"status_code": string,"verified_at": string
             }[]
                            },
+"pilgrimage_season_board":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "arranging": number,"confirmed": number,"departs_from": string,"departs_to": string,"id": string,"places": number,"program_category_code": string,"season_label": string,"service_type_code": string,"source_reference": string,"undated": number,"unnamed": number
+            }[]
+                           },
 "reassign_booking_item":
 { Args: { "p_booking_item_id": string,"p_operational_owner_user_id"?: string,"p_owner_user_id"?: string,"p_reason": string,"p_sales_owner_user_id"?: string }; Returns: undefined
                            },
@@ -4114,6 +4256,9 @@ isOneToOne: false
 "save_list_value":
 { Args: { "p_code": string,"p_is_active": boolean,"p_label": string,"p_list_code": string,"p_sort_order": number }; Returns: string
                            },
+"save_trip_package":
+{ Args: { "p_currency_code": string,"p_is_active": boolean,"p_lines": Json,"p_name": string,"p_nights": number,"p_package_id": string,"p_seen_updated_at"?: string }; Returns: string
+                           },
 "scheduled_job_health":
 { Args: Record<PropertyKey, never>; Returns: {
               "finding_type_code": string,"job_name": string,"last_seen_at": string,"max_attempts": number,"oldest_open_age": string,"open_items": number,"tenants_affected": number
@@ -4171,6 +4316,9 @@ isOneToOne: false
 "start_conversation":
 { Args: { "p_booking_id"?: string,"p_booking_item_id"?: string,"p_channel_code": string,"p_customer_id"?: string,"p_lead_id"?: string }; Returns: string
                            },
+"stop_trip_links":
+{ Args: { "p_booking_id": string }; Returns: number
+                           },
 "storage_action_backlog":
 { Args: Record<PropertyKey, never>; Returns: {
               "attempted_and_failed": number,"last_attempt_at": string,"oldest_pending_age": string,"pending_actions": number,"unresolved_findings": number
@@ -4193,6 +4341,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "feature_code": string,"is_enabled": boolean,"limit_value": number
             }[]
+                           },
+"trip_by_link":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "update_branch":
 { Args: { "p_address": string,"p_branch_id": string,"p_branch_type": string,"p_name": string,"p_primary_phone": string }; Returns: undefined

@@ -457,16 +457,18 @@ select is(
 -- 39-40. REPLAY and CONCURRENCY, stated rather than performed, because both reduce to registered
 --        design items and claiming otherwise would be claiming an attack that was not run.
 -- =============================================================================================
--- The two constraints that DO exist are identity only: PRIMARY KEY (id) and UNIQUE (tenant_id, id),
--- the second being TENANT-1's composite-FK support key rather than a business rule. So the assertion
--- is about columns, not counts: nothing about WHAT was booked is unique.
+-- Two of the constraints that exist are identity only: PRIMARY KEY (id) and UNIQUE (tenant_id, id),
+-- the second being TENANT-1's composite-FK support key rather than a business rule. The third (V1
+-- step 3, 2026-12-26) lets one accepted quotation line become at most one item of a booking; it says
+-- nothing about an item typed by hand, whose quotation line is null. So the assertion names the one
+-- business constraint that is allowed, and any other still fails it.
 select is(
-  (select count(*)::int from pg_constraint c, unnest(c.conkey) k
+  (select string_agg(distinct c.conname::text, ', ') from pg_constraint c, unnest(c.conkey) k
     where c.conrelid = 'public.booking_items'::regclass and c.contype in ('u','p')
       and (select attname from pg_attribute
             where attrelid = c.conrelid and attnum = k) not in ('id','tenant_id')),
-  0,
-  'REPLAY: no uniqueness on booking_items covers any BUSINESS column -- only id and TENANT-1''s (tenant_id, id) support key -- so a replayed create makes a second distinct service. That is DC-2 (write-idempotency keys, DESIGN-READY), not a slice-5 defect, and it is pinned here so a future constraint cannot arrive unnoticed');
+  'booking_items_one_item_per_quotation_line',
+  'REPLAY: the only uniqueness on booking_items that covers a BUSINESS column is one item per quotation line, which a hand-typed item does not carry -- so a replayed create makes a second distinct service. That is DC-2 (write-idempotency keys, DESIGN-READY), not a slice-5 defect, and it is pinned here so a future constraint cannot arrive unnoticed');
 
 select ok(
   (select pg_get_functiondef(p.oid) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

@@ -332,6 +332,12 @@ Severity: info
 
 A company changed its name, legal name, phone, email or default currency, through `public.update_company_details` or directly (`20261223100000`). The payload holds the previous and the current values.
 
+## trip_package_saved
+
+Severity: info
+
+A trip package was saved, new or changed (`20261227160000`). It holds the number of lines and whether the package was and is active or retired, and no price.
+
 ## branch_hours_changed
 
 Severity: info
@@ -396,6 +402,18 @@ Requires:
 
 - Cancellation reason
 
+## trip_link_created
+
+Severity: info
+
+A member made a private link for the customer of a booking (`20261227170000`). It holds the link's id and its last day, never the code.
+
+## trip_links_stopped
+
+Severity: info
+
+The open links of a booking were stopped, by a member or because the booking passed to another customer (`customer_changed`) or the company switched the feature off (`feature_switched`). It holds how many were stopped and, when no member asked for it, why. Stopping when none is open leaves no entry.
+
 ---
 
 # Booking Item Events
@@ -433,9 +451,13 @@ Requires:
 
 Severity: info
 
+Created when the supplier of a booked service is set, changed or taken off (`20261227150000`), with the supplier before and after.
+
 ## booking_item_cost_entered
 
 Severity: info
+
+Created when an unlocked cost changes, or its currency does while it has a cost. It holds no amount: who may read the booked service may read its events, and the cost needs `VIEW_FINANCIAL_DOCUMENTS`.
 
 ## booking_item_cost_locked
 
@@ -450,6 +472,8 @@ Requires:
 - Previous cost
 - New cost
 - Reason
+
+The entry records who and when. The three required values are not recorded yet: they need a store that ordinary staff cannot read, and come with the form that edits a locked cost.
 - Authorized actor
 
 ## booking_item_risk_flag_created

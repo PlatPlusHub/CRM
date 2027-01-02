@@ -52,6 +52,7 @@ import {
 import { everyRow, MOST_ROWS, PAGE_ROWS } from "@/lib/rows";
 import { getHeldKeys, getPermissionKeys, getSession, getStaff } from "@/lib/dal";
 import { coversKey, managesMember, managesRole, managesUnit, reaches } from "@/lib/reach";
+import { customerPhones } from "@/lib/whatsapp";
 
 /**
  * CRM reads for FE-2. Like dal.ts, every read runs as the signed-in user: RLS, customer_credit's may_view and the
@@ -104,6 +105,9 @@ export const getCompanyDetails = cache(async () => {
   if (error) fail("the company", error);
   return { name: data?.name ?? "", legalName: data?.legal_name ?? "", phone: data?.primary_phone ?? "", email: data?.primary_email ?? "" };
 });
+
+/** What customerPhones() reads, for a customer inside another row. */
+const PHONES = "primary_phone, contacts:customer_contact_methods(contact_method_type_code, value, is_primary)" as const;
 
 const CUSTOMER_MATCH = ["full_name", "primary_phone", "primary_email"] as const;
 
@@ -241,7 +245,7 @@ export const getLead = cache(async (id: string) => {
   const { data: lead, error } = await supabase
     .from("leads_with_follow_up")
     .select(
-      "id, title, lead_status_code, priority_code, requested_service_type_code, lead_source_code, closure_reason_code, assigned_user_id, expected_value, follow_up_due_at, last_contact_at, closed_at, created_at, customer_name_snapshot, customer_phone_snapshot, attribution_click_id, customer:customers!leads_customer_id_fkey(id, full_name, primary_phone), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name), branch:branches!leads_branch_id_fkey(name)",
+      `id, title, lead_status_code, priority_code, requested_service_type_code, lead_source_code, closure_reason_code, assigned_user_id, expected_value, follow_up_due_at, last_contact_at, closed_at, created_at, customer_name_snapshot, customer_phone_snapshot, attribution_click_id, customer:customers!leads_customer_id_fkey(id, full_name, ${PHONES}), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name), branch:branches!leads_branch_id_fkey(name)`,
     )
     .eq("id", id)
     .eq("is_archived", false)
@@ -1223,7 +1227,7 @@ export const getBooking = cache(async (id: string) => {
   const { data: booking, error } = await supabase
     .from("bookings")
     .select(
-      `${BOOKING_ROW}, updated_at, contact:customers!bookings_customer_id_fkey(primary_phone), cancelled_at, completed_at, quotation:quotations!bookings_quotation_id_fkey(id, quotation_number), lead:leads!bookings_lead_id_fkey(id, title), branch:branches!bookings_branch_id_fkey(name), department:departments!bookings_department_id_fkey(name)`,
+      `${BOOKING_ROW}, updated_at, cancelled_at, completed_at, quotation:quotations!bookings_quotation_id_fkey(id, quotation_number), lead:leads!bookings_lead_id_fkey(id, title), branch:branches!bookings_branch_id_fkey(id, name), department:departments!bookings_department_id_fkey(name)`,
     )
     .eq("id", id)
     .eq("is_archived", false)
@@ -1233,7 +1237,7 @@ export const getBooking = cache(async (id: string) => {
   const items = await supabase
     .from("booking_items")
     .select(
-      "id, service_type_code, base_status_code, sub_status_code, selling_amount, currency_code, cancellation_reason_code, finance_approval_required, finance_approval_status_code, cost_locked_at, supplier:suppliers!booking_items_supplier_id_fkey(name), travellers:booking_item_passengers!booking_item_passengers_booking_item_id_fkey(id, passenger:passengers!booking_item_passengers_passenger_id_fkey(id, full_name, passenger_type_code)), owner:users!booking_items_owner_user_id_fkey(id, full_name), sales_owner:users!booking_items_sales_owner_user_id_fkey(id, full_name), operational_owner:users!booking_items_operational_owner_user_id_fkey(id, full_name), links:internal_supplier_links!internal_supplier_links_booking_item_id_fkey(id, created_at, branch:branches!internal_supplier_links_provider_branch_id_fkey(name), department:departments!internal_supplier_links_provider_department_id_fkey(name)), approvals:approval_requests!approval_requests_booking_item_id_fkey(id, approval_type_code, approval_status_code, requested_at, reviewed_at, reason, rejection_reason, requested_selling_amount, requested_currency_code)",
+      "id, service_type_code, base_status_code, sub_status_code, selling_amount, currency_code, cancellation_reason_code, finance_approval_required, finance_approval_status_code, cost_locked_at, supplier:suppliers!booking_items_supplier_id_fkey(id, name), quotation_item:quotation_items!booking_items_quotation_item_id_fkey(description, service_type_code), travellers:booking_item_passengers!booking_item_passengers_booking_item_id_fkey(id, passenger:passengers!booking_item_passengers_passenger_id_fkey(id, full_name, passenger_type_code)), owner:users!booking_items_owner_user_id_fkey(id, full_name), sales_owner:users!booking_items_sales_owner_user_id_fkey(id, full_name), operational_owner:users!booking_items_operational_owner_user_id_fkey(id, full_name), links:internal_supplier_links!internal_supplier_links_booking_item_id_fkey(id, created_at, branch:branches!internal_supplier_links_provider_branch_id_fkey(name), department:departments!internal_supplier_links_provider_department_id_fkey(name)), approvals:approval_requests!approval_requests_booking_item_id_fkey(id, approval_type_code, approval_status_code, requested_at, reviewed_at, reason, rejection_reason, requested_selling_amount, requested_currency_code)",
     )
     .eq("booking_id", id)
     .eq("is_archived", false)
@@ -1247,6 +1251,28 @@ export const getBooking = cache(async (id: string) => {
     booking,
     items: items.data.map((item) => ({ ...item, cost_amount: costs.get(item.id)?.cost_amount ?? null, profit: costs.get(item.id)?.profit ?? null })),
   };
+});
+
+/**
+ * The lines of a booking's accepted quotation that have no service on the booking yet. A cancelled or archived
+ * service still holds its line, exactly as add_quotation_lines_to_booking counts them.
+ */
+export const getMissingQuotationLines = cache(async (bookingId: string, quotationId: string) => {
+  if (!isUuid(bookingId) || !isUuid(quotationId)) return [];
+  const supabase = await database();
+  const [lines, used] = await Promise.all([
+    supabase
+      .from("quotation_items")
+      .select("id, service_type_code, description, quantity, total_amount, currency_code, quotation:quotations!inner(quotation_status_code)")
+      .eq("quotation_id", quotationId)
+      .order("created_at")
+      .order("id"),
+    supabase.from("booking_items").select("quotation_item_id").eq("booking_id", bookingId).not("quotation_item_id", "is", null),
+  ]);
+  if (lines.error) fail("the quotation's lines", lines.error);
+  if (used.error) fail("the booking's quotation lines", used.error);
+  const taken = new Set(used.data.map((item) => item.quotation_item_id));
+  return lines.data.filter((line) => line.quotation.quotation_status_code === "accepted" && !taken.has(line.id));
 });
 
 /**
@@ -1426,10 +1452,12 @@ export async function getBookingOptions(locale: string) {
     suppliers: suppliers.data,
     mayCreate: keys.has("CREATE_BOOKING"),
     mayAddItem: keys.has("CREATE_BOOKING_ITEM"),
+    mayEnterCost: keys.has("ENTER_COST"),
     mayMoveItem: keys.has("UPDATE_BOOKING_ITEM_STATUS"),
     staff: staff.data,
     mayReassign: keys.has("REASSIGN_BOOKING_ITEM"),
     mayCorrectManifest: keys.has("CORRECT_PASSENGER_MANIFEST"),
+    mayAssignSupplier: keys.has("ASSIGN_SUPPLIER"),
     mayLinkInternal: keys.has("ASSIGN_SUPPLIER"),
     mayRequestFinance: keys.has("CREATE_BOOKING_ITEM"),
     mayApproveFinance: keys.has("APPROVE_FINANCE"),
@@ -1443,6 +1471,19 @@ export async function getBookingOptions(locale: string) {
 export async function getPaymentSchedule(bookingId: string) {
   const { data, error } = await (await database()).rpc("booking_payment_schedule", { p_booking_id: bookingId });
   if (error) fail("the payment schedule", error);
+  return data;
+}
+
+/** The booking's trip links a customer can still open, the longest first; the secret itself is never readable. */
+export async function getWorkingTripLinks(bookingId: string) {
+  const { data, error } = await (await database())
+    .from("trip_links")
+    .select("id, ends_at")
+    .eq("booking_id", bookingId)
+    .is("stopped_at", null)
+    .gt("ends_at", new Date().toISOString())
+    .order("ends_at", { ascending: false });
+  if (error) fail("the trip links", error);
   return data;
 }
 
@@ -2714,12 +2755,23 @@ export async function getPassengerCustomers(ids: string[]) {
   const chunks = Array.from({ length: Math.ceil(unique.length / 100) }, (_, i) => unique.slice(i * 100, i * 100 + 100));
   const parts = await Promise.all(
     chunks.map(async (chunk) => {
-      const { data, error } = await supabase.from("passengers").select("id, customer:customers(id, full_name, primary_phone)").in("id", chunk);
+      const { data, error } = await supabase.from("passengers").select(`id, customer:customers(id, full_name, ${PHONES})`).in("id", chunk);
       if (error) fail("the travellers' customers", error);
       return data;
     }),
   );
   return new Map(parts.flat().flatMap((p) => (p.customer ? [[p.id, p.customer] as const] : [])));
+}
+
+/**
+ * The one number a message about this booking may go to, for the customer the message names; null when there is none, when it
+ * is another customer's too, or when the booking has passed to another customer since it was read.
+ */
+export async function getBookingMessageNumber(bookingId: string, customerId: string) {
+  // The generated type says text and not null; the database answers null as described.
+  const { data, error } = await (await database()).rpc("booking_message_number", { p_booking_id: bookingId, p_customer_id: customerId });
+  if (error) fail("the number for messages", error);
+  return data as string | null;
 }
 
 /** One line of what still stands between a booking and its departure: passports, visas, tickets, suppliers and the balance. */
@@ -2832,10 +2884,38 @@ export const listPriceCaps = cache(async () => {
   return data;
 });
 
+/** Each season number in use with what the company's bookings take of it (pilgrimage_season_board, CREATE_QUOTATION). */
+export const listSeasonPlaces = cache(async () => {
+  const { data, error } = await (await database()).rpc("pilgrimage_season_board");
+  if (error) fail("the season places", error);
+  return data;
+});
+
 /** What the price cap form offers: the pilgrimage categories and the company's currency, the one its quotations use. */
 export async function getPriceCapOptions() {
   const [codes, currency] = await Promise.all([catalogCodes(["pilgrimage_category"]), getTenantCurrency()]);
   return { categories: codes.get("pilgrimage_category") ?? [], currency };
+}
+
+/** The company's trip packages with their lines and price per person, offered ones first (save_trip_package writes them). */
+export const listTripPackages = cache(async () => {
+  const { data, error } = await (await database())
+    .from("trip_packages")
+    .select("id, name, nights, currency_code, is_active, updated_at, trip_package_lines(sort_order, service_type_code, program_category_code, description, price_per_person)")
+    .order("is_active", { ascending: false })
+    .order("name")
+    .order("sort_order", { referencedTable: "trip_package_lines" })
+    .limit(200);
+  if (error) fail("the trip packages", error);
+  return data.map((pack) => ({
+    ...pack,
+    price: pack.trip_package_lines.reduce((sum, row) => sum + Math.round(row.price_per_person * 100), 0) / 100,
+  }));
+});
+
+export async function getPackageOptions() {
+  const [codes, currency] = await Promise.all([catalogCodes(["service_type", "pilgrimage_category"]), getTenantCurrency()]);
+  return { services: codes.get("service_type") ?? [], categories: codes.get("pilgrimage_category") ?? [], currency };
 }
 
 /** Each reminder kind and whether the caller receives it: a kind they never chose is on. */
@@ -2937,4 +3017,17 @@ export async function getSetupCounts() {
     counted(supabase.from("quotations").select("id", HEAD)),
   ]);
   return { branches, staff, suppliers, caps, customers, quotations };
+}
+
+/** The number a chat with each of these customers opens. */
+export async function getChatPhones(ids: string[]) {
+  const db = await database();
+  const unique = [...new Set(ids)];
+  const phones = new Map<string, string | null>();
+  for (let start = 0; start < unique.length; start += 100) {
+    const { data, error } = await db.from("customers").select(`id, ${PHONES}`).in("id", unique.slice(start, start + 100));
+    if (error) fail("the customers' phones", error);
+    for (const customer of data) phones.set(customer.id, customerPhones(customer).chat);
+  }
+  return phones;
 }

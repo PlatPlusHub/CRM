@@ -6,13 +6,16 @@ create extension if not exists pgtap with schema extensions;
 begin;
 select plan(3);
 
--- How many EXISTS of a rule do not themselves end with `offset 0`: brackets are matched four levels deep, and what is
--- deeper, or stands in another subquery, does not count as fenced.
+-- How many EXISTS of a rule do not themselves end with `offset 0`. Quoted text and quoted names are taken out first; each
+-- EXISTS is looked at from its own place, so one inside another is counted too. Brackets are matched four levels deep, and
+-- what is deeper, or stands in another subquery, does not count as fenced.
 create function pg_temp.unfenced(p_rule text) returns integer language plpgsql immutable as $$
-declare v_in text := '[^()]';
+declare
+  v_in text := '[^()]';
+  v_rule text := regexp_replace(p_rule, $q$'(?:[^']|'')*'|"(?:[^"]|"")*"$q$, 'q', 'g');
 begin
   for i in 1..4 loop v_in := '(?:[^()]|\(' || v_in || '*\))'; end loop;
-  return regexp_count(p_rule, 'EXISTS \(') - regexp_count(p_rule, 'EXISTS \(' || v_in || '*\sOFFSET 0\)');
+  return regexp_count(v_rule, 'EXISTS \(') - regexp_count(v_rule, 'EXISTS (?=\(' || v_in || '*\sOFFSET 0\))');
 end $$;
 
 select is(
@@ -34,9 +37,13 @@ select is(
   array[pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE ((x.id = y.id) AND (x.k = ( SELECT f() AS f))) OFFSET 0))'),
         pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE (x.id = y.id)))'),
         pg_temp.unfenced('((EXISTS ( SELECT 1 FROM public.a x WHERE (x.id = y.id))) AND (k = ( SELECT b.k FROM public.b LIMIT 1 OFFSET 0)))'),
-        pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE (x.k = ( SELECT b.k FROM public.b OFFSET 0))))')],
-  array[0, 1, 1, 1],
-  'and an offset 0 that belongs to another subquery is not taken for its own');
+        pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE (x.k = ( SELECT b.k FROM public.b OFFSET 0))))'),
+        pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE (x.k = '') OFFSET 0)''::text)))'),
+        pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE ((x."it''s" = y.id) AND (x.k = '') OFFSET 0)''::text))))'),
+        pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE (EXISTS ( SELECT 1 FROM public.b z WHERE (z.id = x.id) OFFSET 0)) OFFSET 0))'),
+        pg_temp.unfenced('(EXISTS ( SELECT 1 FROM public.a x WHERE (EXISTS ( SELECT 1 FROM public.b z WHERE (z.id = x.id))) OFFSET 0))')],
+  array[0, 1, 1, 1, 1, 1, 0, 1],
+  'and an offset 0 in another subquery or in quoted text is not taken for its own');
 
 select * from finish();
 rollback;

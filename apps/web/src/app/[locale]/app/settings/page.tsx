@@ -1,4 +1,4 @@
-import { Bell, Building2, Contact, Gauge, KeyRound, Languages, ListChecks, LogOut, Palette, Percent, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, Building2, Contact, Gauge, KeyRound, Languages, ListChecks, LogOut, Package, Palette, Percent, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { type ReactNode, Suspense, use } from "react";
@@ -12,11 +12,11 @@ import { Day } from "@/components/crm/finance-list";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CompanyDetailsForm, CompanyForm, MinimumMarkupForm, OwnPhoneForm, PriceCapForm, PriceCapList, RemindersForm } from "@/components/crm/settings-forms";
+import { CompanyDetailsForm, CompanyForm, MinimumMarkupForm, OwnPhoneForm, PriceCapForm, SwitchOffList, RemindersForm, TripPackageForm } from "@/components/crm/settings-forms";
 import { AccessList } from "@/components/crm/feature-forms";
 import { getPathname } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
-import { getCompanyDetails, getCompanySettings, getMyAccess, getPriceCapOptions, getReminderChoices, listLogoImages, listPriceCaps } from "@/lib/crm";
+import { getCompanyDetails, getCompanySettings, getMyAccess, getPackageOptions, getPriceCapOptions, getReminderChoices, listLogoImages, listPriceCaps, listTripPackages } from "@/lib/crm";
 import { zonedDay } from "@/lib/crm-params";
 import { activeRoleCodes, getMemberships, getMfaState, getPermissionKeys, getSession, getStaff, requireStaff } from "@/lib/dal";
 import { cn } from "cn";
@@ -125,6 +125,12 @@ async function Settings({ locale }: { locale: string }) {
       ) : null}
 
       {keys.has("MANAGE_TENANT_SETTINGS") ? (
+        <Section id="packages" icon={Package} title={t("packages")} description={t("packagesHint")} className="md:col-span-2">
+          <TripPackages locale={locale} />
+        </Section>
+      ) : null}
+
+      {keys.has("MANAGE_TENANT_SETTINGS") ? (
         <Section id="markup" icon={Percent} title={t("markup")} description={t("markupHint")}>
           <MinimumMarkup />
         </Section>
@@ -219,6 +225,60 @@ function SettingsLink({ code, name, current }: { code: string; name: string; cur
   );
 }
 
+/** The trip packages, each opening into its own form, then the form for a new one in the company's currency. */
+async function TripPackages({ locale }: { locale: string }) {
+  const [packages, options, t, format] = await Promise.all([
+    listTripPackages(),
+    getPackageOptions(),
+    getTranslations({ locale, namespace: "Settings" }),
+    getFormatter({ locale }),
+  ]);
+  return (
+    <div className="flex flex-col gap-3">
+      {packages.length === 0 ? <p className="text-sm text-muted-foreground">{t("packagesNone")}</p> : null}
+      {packages.map((pack) => (
+        <Disclosure
+          key={pack.id}
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              <span>{pack.name}</span>
+              <span className="text-muted-foreground">{t("packageFacts", { nights: pack.nights, price: money(format, pack.price, pack.currency_code) ?? "" })}</span>
+              {pack.is_active ? null : <Badge variant="secondary">{t("packageRetired")}</Badge>}
+            </span>
+          }
+        >
+          <TripPackageForm
+            pack={{
+              id: pack.id,
+              name: pack.name,
+              nights: pack.nights,
+              active: pack.is_active,
+              seen: pack.updated_at,
+              lines: pack.trip_package_lines.map((row) => ({
+                service: row.service_type_code,
+                category: row.program_category_code ?? "",
+                description: row.description ?? "",
+                price: String(row.price_per_person),
+              })),
+            }}
+            services={options.services}
+            categories={options.categories}
+            currency={pack.currency_code}
+            resetKey={pack.updated_at}
+          />
+        </Disclosure>
+      ))}
+      {options.currency ? (
+        <Disclosure title={t("packageAdd")}>
+          <TripPackageForm services={options.services} categories={options.categories} currency={options.currency} resetKey={String(packages.length)} />
+        </Disclosure>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("capNoCurrency")}</p>
+      )}
+    </div>
+  );
+}
+
 /** The price caps in use, each with its switch, then the form for a new one in the company's currency. */
 async function PriceCaps({ locale }: { locale: string }) {
   const [caps, options, t, crm, format] = await Promise.all([
@@ -231,8 +291,9 @@ async function PriceCaps({ locale }: { locale: string }) {
   const today = zonedDay(new Date().toISOString());
   return (
     <div className="flex flex-col gap-6">
-      <PriceCapList
-        caps={caps.map((cap) => {
+      <SwitchOffList
+        kind="cap"
+        rows={caps.map((cap) => {
           const label = [codeLabel(crm, "serviceType", cap.service_type_code), codeLabel(crm, "pilgrimageCategory", cap.program_category_code), cap.season_label].filter(Boolean).join(" · ");
           return {
             id: cap.id,

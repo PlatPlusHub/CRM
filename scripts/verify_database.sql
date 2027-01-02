@@ -5,7 +5,7 @@
 -- freshly reset database: raises an exception on the first broken invariant, otherwise prints
 -- "ALL CHECKS PASSED". CI-able: a non-zero exit signals a regression.
 --   docker exec -i <db> psql -U postgres -d postgres -f - < scripts/verify_database.sql
--- Expected values track the frozen baseline: 95 public base tables, 82 catalog types, 699 catalog
+-- Expected values track the frozen baseline: 99 public base tables, 82 catalog types, 702 catalog
 -- (the counts below this line are history; the CHECK constants and their comments are current).
 -- Earlier baseline: 77 public base tables, 71 catalog types, 626 catalog
 -- values (565 + 4 refund lifecycle events registered by 202607049800, audit 2026-08-10; + 14
@@ -54,7 +54,9 @@ begin
     -- 92 since 20261221100000 (F2 items 1, 9, 12): `reminder_log` holds one row per reminder already sent.
     -- 95 since 20261222090000 (F4 item 1): `feature_groups` holds a company's own feature groups and `tenant_features` the
     -- features it moved or switched, each written only by its RPCs.
-    if n <> 95 then raise exception 'CHECK 2 FAILED: expected 95 public tables, found %', n; end if;
+    -- 99 since 20261227200000 (V1 step 3): `trip_packages` and `trip_package_lines` hold a company's ready-made trips,
+    -- `trip_links` the private links a customer opens a trip with and `pilgrimage_season_places` the places per season.
+    if n <> 99 then raise exception 'CHECK 2 FAILED: expected 99 public tables, found %', n; end if;
 
     -- 3. RLS enabled on every public base table
     select count(*) into n from pg_class c join pg_namespace ns on ns.oid = c.relnamespace
@@ -186,7 +188,9 @@ begin
     -- 695 -> 696: (20261224100000) registered user_invited on event_type.
     -- 696 -> 699: (20261227090000) registered branch_hours_changed and holiday_changed on event_type, and (20261227100000)
     -- hotel_deadline on notification_type.
-    if n <> 699 then raise exception 'CHECK 6b FAILED: expected 699 catalog_values, found %', n; end if;
+    -- 699 -> 702: (20261227160000) registered trip_package_saved, and (20261227170000) trip_link_created and
+    -- trip_links_stopped on event_type.
+    if n <> 702 then raise exception 'CHECK 6b FAILED: expected 702 catalog_values, found %', n; end if;
 
     -- 7. Referential Action Standard: every public FK is restrict/no-action, except the documented
     --    exceptions (users.auth_user_id set null; 3 auth-support cascades to auth.users).
@@ -234,6 +238,6 @@ begin
           and not has_schema_privilege(g.grantee, ns.oid, 'USAGE');
     if bad is not null then raise exception 'CHECK 10 FAILED: role(s) hold function EXECUTE without schema USAGE (unusable grant): %', bad; end if;
 
-    raise notice 'ALL CHECKS PASSED (95 tables, RLS + policies, resolver + read-scope model, 82/699 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
+    raise notice 'ALL CHECKS PASSED (99 tables, RLS + policies, resolver + read-scope model, 82/702 catalog, FK standard, updated_at triggers, append-only audit, grant/schema-usage completeness)';
 end
 $$;

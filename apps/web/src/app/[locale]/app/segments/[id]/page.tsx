@@ -14,7 +14,7 @@ import { WhatsApp } from "@/components/crm/whatsapp";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getPathname, Link } from "@/i18n/navigation";
-import { getSegment, getSegmentOptions, listSegmentCustomers } from "@/lib/crm";
+import { getChatPhones, getSegment, getSegmentOptions, listSegmentCustomers } from "@/lib/crm";
 import { isUuid } from "@/lib/crm-params";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
 
@@ -59,6 +59,7 @@ async function Segment({ params }: { params: Promise<{ locale: string; id: strin
     );
   }
   const [criteria, options, customers] = await Promise.all([segmentCriteria(locale, segment), getSegmentOptions(locale), listSegmentCustomers(id)]);
+  const chats = await getChatPhones(customers.slice(0, SHOWN).filter((c) => c.marketing_opt_in).map((c) => c.customer_id));
   const spend = segment.min_spend !== null;
   return (
     <>
@@ -106,7 +107,7 @@ async function Segment({ params }: { params: Promise<{ locale: string; id: strin
                     <TableCell>
                       <span className="flex items-center gap-2">
                         {c.marketing_opt_in ? t("yes") : t("no")}
-                        {c.marketing_opt_in ? <WhatsApp locale={locale} phone={c.primary_phone} messages={[["hello", { name: c.full_name }]]} /> : null}
+                        {c.marketing_opt_in ? <WhatsApp locale={locale} phone={chats.get(c.customer_id)} messages={[["hello", { name: c.full_name }]]} /> : null}
                       </span>
                     </TableCell>
                     {spend ? <TableCell className={NUMBER}>{money(format, Number(c.spend ?? 0), c.spend_currency_code ?? "")}</TableCell> : null}

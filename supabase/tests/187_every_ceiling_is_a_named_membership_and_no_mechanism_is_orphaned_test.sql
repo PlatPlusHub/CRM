@@ -9,8 +9,8 @@
 --   here by name; the numeric bounds in Tests 07 and 10 stay and this test is their exact membership:
 --     Test 07 `<= 42`  -- 36 `event_type` codes named by no `app` function and no trigger (reserved vocabulary;
 --                         39 until SPEC-356 began emitting `password_reset` from the account security door);
---     Test 10 `<= 61`  -- 61 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`; SPEC-357 the six
---                         `booking_item_*` service detail tables; F1 `pilgrimage_price_caps`) `authenticated` may INSERT into;
+--     Test 10 `<= 62`  -- 62 `public` tables (52 at `23be9e2`; SPEC-353 added `customer_tags` and `lead_tags`; SPEC-357 the six
+--                         `booking_item_*` service detail tables; F1 `pilgrimage_price_caps`; V1 step 3 `pilgrimage_season_places`) `authenticated` may INSERT into;
 --     Test 10 `<= 20`  -- 5 of them with no capability-checking INSERT trigger;
 --     Test 10 `<= 3`   -- 2 of those with no capability-naming INSERT policy either (the identity tables, whose
 --                         policies name `auth.uid()` -- Test 186 basis IDENTITY).
@@ -62,8 +62,8 @@ select c.oid, c.relname, n.nspname
 -- 1. Test 07 ceiling as membership: the reserved event vocabulary.
 select set_eq(
   'select code from t187_unused_event',
-  $$values ('account_locked'),('approval_resubmitted'),('booking_item_cost_entered'),('booking_item_cost_locked'),
-           ('booking_item_locked_cost_edited'),('booking_item_sub_status_changed'),('booking_item_supplier_assigned'),
+  $$values ('account_locked'),('approval_resubmitted'),('booking_item_cost_locked'),
+           ('booking_item_sub_status_changed'),
            ('company_asset_created'),('customer_cross_branch_activity_detected'),('customer_identity_match_found'),
            ('exchange_rate_adjustment_created'),('finance_approval_resubmitted'),
            ('financial_account_created'),('lead_reopened'),('login_attempt'),('login_failure'),('login_success'),
@@ -73,7 +73,7 @@ select set_eq(
            ('password_changed'),('supplier_assigned_to_booking_item'),('task_overdue'),
            ('totp_challenge_failure'),('totp_challenge_success'),('totp_enrolled'),('trusted_device_expired'),
            ('user_branch_transfer_started')$$,
-  'EC-7: the 36 event codes no function or trigger emits are exactly the reserved vocabulary (Test 07 <= 42)'
+  'EC-7: the 33 event codes no function or trigger emits are exactly the reserved vocabulary (Test 07 <= 42)'
 );
 
 -- 2. Test 10 ceiling as membership: the tables a member may INSERT into.
@@ -88,11 +88,11 @@ select set_eq(
            ('document_retention_policies'),('document_versions'),('documents'),('exchange_rate_adjustments'),
            ('exchange_rates'),('financial_accounts'),('holidays'),('internal_supplier_links'),('invoices'),
            ('lead_assignments'),('lead_interactions'),('lead_tags'),('leads'),('marketing_campaigns'),('offline_conversions'),
-           ('passengers'),('payment_allocations'),('payments'),('pilgrimage_price_caps'),('quotation_items'),('quotations'),('receipts'),
+           ('passengers'),('payment_allocations'),('payments'),('pilgrimage_price_caps'),('pilgrimage_season_places'),('quotation_items'),('quotations'),('receipts'),
            ('refunds'),('service_requests'),('subscription_payment_proofs'),('subscriptions'),('suppliers'),('tasks'),
            ('tenants'),('totp_enrollments'),('trusted_devices'),('user_branch_assignments'),('user_permission_grants'),
            ('user_role_assignments'),('users')$$,
-  'EC-7: the 61 member-insertable tables are named (Test 10 <= 61)'
+  'EC-7: the 62 member-insertable tables are named (Test 10 <= 62)'
 );
 
 -- 3. Test 10 ceiling as membership: insertable with no capability-checking INSERT trigger.

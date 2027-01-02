@@ -1,4 +1,4 @@
-import { Plane, Plus, SquareKanban } from "lucide-react";
+import { MoonStar, Plane, Plus, SquareKanban } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense, use } from "react";
@@ -37,6 +37,14 @@ export default function BookingsPage({ params, searchParams }: PageProps<"/[loca
                 {t("board")}
               </Link>
             </Button>
+            <Allowed needs="CREATE_QUOTATION">
+              <Button asChild variant="outline">
+                <Link href="/app/bookings/seasons">
+                  <MoonStar aria-hidden />
+                  {t("seasons")}
+                </Link>
+              </Button>
+            </Allowed>
             <Allowed needs="CREATE_BOOKING">
               <Button asChild>
                 <Link href="/app/bookings/new">

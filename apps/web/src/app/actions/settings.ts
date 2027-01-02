@@ -4,8 +4,8 @@ import { refresh } from "next/cache";
 import type { SavedState, WriteState } from "@/app/actions/crm";
 import { redirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/routing";
-import { findLogoPath, getCompanySettings, getReminderChoices, getSegment, getTenantCurrency, listPriceCaps } from "@/lib/crm";
-import { echo, parseCompanyDetailsForm, parseCompanySettingsForm, parseMinimumMarkup, parseOwnPhone, parsePriceCapForm, parsePriceCapId, parseReminderChoices, parseSegmentForm, parseSegmentId, writeError } from "@/lib/crm-forms";
+import { findLogoPath, getCompanySettings, getReminderChoices, getSegment, getTenantCurrency, listPriceCaps, listTripPackages } from "@/lib/crm";
+import { echo, packageFields, parseCompanyDetailsForm, parseCompanySettingsForm, parseMinimumMarkup, parseOwnPhone, parsePriceCapForm, parsePriceCapId, parseSeasonPlacesForm, parseSeasonPlacesId, parseReminderChoices, parseSegmentForm, parseSegmentId, parseTripPackageForm, writeError } from "@/lib/crm-forms";
 import { getPermissionKeys, getStaff } from "@/lib/dal";
 import { settle, writer } from "@/lib/writes";
 
@@ -155,6 +155,55 @@ export async function endPriceCap(_prev: SavedState, formData: FormData): Promis
 }
 
 /**
+ * The places of a Hajj or Umrah season (RLS and its guard: MANAGE_TENANT_SETTINGS). The same number sent twice is a
+ * replay; a number is never edited: the wrong one is switched off and the right one added.
+ */
+export async function addSeasonPlaces(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const values = echo(formData, ["service", "category", "season", "places", "from", "to", "source"]);
+  const parsed = parseSeasonPlacesForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  const staff = supabase ? await getStaff() : null;
+  if (!supabase || !staff) return { error: "denied", values };
+  const { service, category, season, places, from, to, source } = parsed.value;
+  const row = {
+    tenant_id: staff.tenant_id,
+    service_type_code: service,
+    program_category_code: category,
+    season_label: season,
+    places,
+    departs_from: from,
+    departs_to: to,
+    source_reference: source,
+  };
+  const { error } = await supabase.from("pilgrimage_season_places").insert(row);
+  if (error) {
+    const refused = writeError(error);
+    if (refused !== "seasonTaken") return { error: refused, values };
+    const same = supabase
+      .from("pilgrimage_season_places")
+      .select("id", { count: "exact", head: true })
+      .match({ service_type_code: service, season_label: season, places, departs_from: from, departs_to: to, source_reference: source, is_active: true });
+    const { count } = await (category ? same.eq("program_category_code", category) : same.is("program_category_code", null));
+    if (!count) return { error: refused, values };
+  }
+  refresh();
+  return { saved: true };
+}
+
+/** Switch a season's number off: it leaves the board and stays on record. One already off is a replay. */
+export async function endSeasonPlaces(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const placesId = parseSeasonPlacesId(formData);
+  if (!placesId) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase || !(await getPermissionKeys()).has("MANAGE_TENANT_SETTINGS")) return { error: "denied", values: {} };
+  const { data, error } = await supabase.from("pilgrimage_season_places").update({ is_active: false }).eq("id", placesId).select("id");
+  if (error || !data.length) return { error: error ? writeError(error) : "denied", values: {} };
+  refresh();
+  return { saved: true };
+}
+
+/**
  * A new segment or one's rules changed (save_customer_segment, MANAGE_MARKETING_CAMPAIGN). The least spend is in the
  * segment's own currency, or the company's for a new one; the browser never names it.
  */
@@ -185,6 +234,33 @@ export async function saveSegment(_prev: WriteState, formData: FormData): Promis
   });
   if (error) return { error: writeError(error), values };
   return page(`/app/segments/${data}`, formData);
+}
+
+/**
+ * Add, change or retire a trip package (save_trip_package). A new one is priced in the company's currency and a stored
+ * one keeps its own; the browser never names it. `seen` stops one person's save from undoing another's.
+ */
+export async function saveTripPackage(_prev: SavedState, formData: FormData): Promise<SavedState> {
+  const values = echo(formData, packageFields());
+  const parsed = parseTripPackageForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { packageId, seen, name, nights, active, lines } = parsed.value;
+  const currency = packageId ? (await listTripPackages()).find((pack) => pack.id === packageId)?.currency_code : await getTenantCurrency();
+  if (!currency) return { error: packageId ? "denied" : "noCurrency", values };
+  const { error } = await supabase.rpc("save_trip_package", {
+    p_package_id: packageId as string,
+    p_name: name,
+    p_nights: nights,
+    p_currency_code: currency,
+    p_is_active: active,
+    p_lines: lines,
+    p_seen_updated_at: seen ?? undefined,
+  });
+  if (error) return { error: writeError(error), values };
+  refresh();
+  return { saved: true };
 }
 
 /** Take a segment off the list (archive_customer_segment). One already archived is a replay. */

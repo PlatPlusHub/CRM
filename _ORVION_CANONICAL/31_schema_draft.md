@@ -820,6 +820,82 @@ Core fields:
 Notes:
 
 - Accepted quotations may create bookings.
+- `public.add_quotation_lines_to_booking` makes one draft booked service of each line, once, at the line's own total and with cost 0. When the booking has services typed by hand it refuses to add all of them unasked; the caller names the lines.
+- A service names a line only of its booking's accepted quotation, for the same customer, and with the line's service, currency and total; it is open at that moment, and whoever writes it can open the quotation.
+- `public.copy_quotation` makes a new draft from chosen lines; the lead, validity, status and approval are not copied.
+
+## trip_packages
+
+Purpose:
+
+A trip the agency sells again and again, put into a draft quotation in one press.
+
+Core fields:
+
+- id
+- tenant_id
+- name (unique among the active packages of the company)
+- nights (0 to 120)
+- currency_code
+- is_active
+- created_by
+- created_at
+- updated_at
+
+Rules:
+
+- Its price is the sum of its lines and is never stored.
+- Every member reads packages. `public.save_trip_package` is the only way to write one and needs `MANAGE_TENANT_SETTINGS`; a save over a newer one is refused.
+- A package is retired, never deleted. Its prices are copied into a quotation, so a later change never touches one.
+
+## trip_package_lines
+
+Purpose:
+
+The services of a trip package, in order.
+
+Core fields:
+
+- id
+- tenant_id
+- package_id
+- sort_order (1 to 30)
+- service_type_code
+- program_category_code nullable
+- description nullable
+- price_per_person numeric (for one traveller, in the package currency)
+
+Rules:
+
+- Replaced as a whole when the package is saved.
+- `public.add_package_to_quotation` adds each line through the same function as a typed line, so the price caps and the draft-only rule hold. It names the `updated_at` of the package the caller saw, and is refused when the package has changed since.
+
+## pilgrimage_season_places
+
+Purpose:
+
+How many Hajj or Umrah places the company has for the trips that leave between two days.
+
+Core fields:
+
+- id
+- tenant_id
+- service_type_code (`hajj` or `umrah`)
+- program_category_code nullable (none means every category together)
+- season_label
+- departs_from
+- departs_to
+- places (1 to 99,999)
+- source_reference (where the number comes from)
+- is_active
+- created_by
+- created_at
+- updated_at nullable
+
+Rules:
+
+- Written with `MANAGE_TENANT_SETTINGS`. Only `is_active` changes afterwards: a wrong row is switched off and the right one added.
+- `public.pilgrimage_season_board` compares the number with the pilgrims of the whole company and needs `CREATE_QUOTATION`. A person on the traveller list of a service counts once there; their category is their own programme's, or the service's. A service with a person whose category is not known, or with nobody named, is counted as `unnamed`. It informs and never refuses a sale.
 
 ## conversations
 
@@ -962,6 +1038,29 @@ Core fields:
 - archived_by
 - archive_reason
 
+## trip_links
+
+Purpose:
+
+The private links a customer opens a booking's trip with, without signing in.
+
+Core fields:
+
+- id
+- tenant_id
+- booking_id
+- code_hash (SHA-256 of the code; readable by nobody. The code itself is shown once and never stored)
+- ends_at
+- created_by
+- created_at
+- stopped_at nullable
+
+Rules:
+
+- Written only by `public.create_trip_link` and `public.stop_trip_links` (`SHARE_TRIP_LINK`), for a booking that is not cancelled, void, refunded or archived.
+- A link ends with the trip, or after 30 days when the trip has no day ahead, and at most one year from today.
+- A link is its customer's: it stops for good when the booking passes to another customer, and when the company switches the feature off. While it is off no link is made.
+
 ## booking_items
 
 Purpose:
@@ -973,6 +1072,7 @@ Core fields:
 - id
 - tenant_id
 - booking_id
+- quotation_item_id nullable (the quotation line it came from; never changes once set, one per line and booking)
 - service_type_code
 - base_status_code
 - sub_status_code nullable

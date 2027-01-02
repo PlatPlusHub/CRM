@@ -1,8 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode } from "react";
-import { addPriceCap, endPriceCap, saveCompanyDetails, saveCompanySettings, saveMinimumMarkup, saveOwnPhone, saveReminders } from "@/app/actions/settings";
+import { type ReactNode, useState } from "react";
+import { addPriceCap, addSeasonPlaces, endPriceCap, endSeasonPlaces, saveCompanyDetails, saveCompanySettings, saveMinimumMarkup, saveOwnPhone, saveReminders, saveTripPackage } from "@/app/actions/settings";
 import { AmountField } from "@/components/crm/finance-forms";
 import { CodeSelect, TICK, TICK_ROW, WriteAlert } from "@/components/crm/write-forms";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { PILGRIMAGE_SERVICES, type ReminderKind } from "@/lib/crm-forms";
+import { isPilgrimage, PACKAGE_LINES_MAX, PILGRIMAGE_SERVICES, type ReminderKind } from "@/lib/crm-forms";
 
 /** The word that a form's save worked, beside its button; always on the page, so a screen reader hears it arrive. */
 function Saved({ shown }: { shown: boolean }) {
@@ -260,38 +260,206 @@ export function PriceCapForm({ categories, currency }: { categories: string[]; c
   );
 }
 
+/** The Hajj or Umrah places the company has for the trips of a season, and where the number comes from. */
+export function SeasonPlacesForm({ categories }: { categories: string[] }) {
+  const s = useTranslations("Settings");
+  const t = useTranslations("Seasons");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addSeasonPlaces, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("add")}>
+      <input type="hidden" name="locale" value={locale} />
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CodeSelect id="places-service" name="service" label={s("capService")} group="serviceType" codes={[...PILGRIMAGE_SERVICES]} required value={v?.service} />
+          <CodeSelect id="places-category" name="category" label={s("capCategory")} group="pilgrimageCategory" codes={categories} empty={t("allCategories")} value={v?.category} />
+          <Field>
+            <FieldLabel htmlFor="places-season">{s("capSeason")}</FieldLabel>
+            <Input id="places-season" name="season" maxLength={60} required autoComplete="off" defaultValue={v?.season} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="places-count">{t("howMany")}</FieldLabel>
+            <Input id="places-count" name="places" type="number" dir="ltr" min={1} max={99999} step={1} required defaultValue={v?.places} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="places-from">{t("from")}</FieldLabel>
+            <Input id="places-from" name="from" type="date" dir="ltr" required defaultValue={v?.from} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="places-to">{t("to")}</FieldLabel>
+            <Input id="places-to" name="to" type="date" dir="ltr" required defaultValue={v?.to} />
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="places-source">{t("source")}</FieldLabel>
+          <Input id="places-source" name="source" maxLength={300} required autoComplete="off" defaultValue={v?.source} aria-describedby="places-source-hint" />
+          <FieldDescription id="places-source-hint">{t("sourceHint")}</FieldDescription>
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("add")}
+          </Button>
+          <Saved shown={Boolean(state?.saved) && !pending} />
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+const SWITCH_OFF = {
+  cap: { end: endPriceCap, field: "capId", testId: "price-caps", list: "capsList", none: "capsNone" },
+  places: { end: endSeasonPlaces, field: "placesId", testId: "season-list", list: "placesList", none: "placesNone" },
+} as const;
+
 /**
- * The price caps in use, each with its switch. One form state for the whole list: the row that is switched off goes, and
- * the word that it worked stays.
+ * The price caps or season places in use, each with its switch. One form state for the whole list: the row that is
+ * switched off goes, and the word that it worked stays.
  */
-export function PriceCapList({ caps }: { caps: { id: string; label: string; content: ReactNode }[] }) {
+export function SwitchOffList({ kind, rows, mayEnd = true }: { kind: keyof typeof SWITCH_OFF; rows: { id: string; label: string; content: ReactNode }[]; mayEnd?: boolean }) {
+  const { end, field, testId, list, none } = SWITCH_OFF[kind];
   const t = useTranslations("Settings");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
-  const [state, action, pending] = useActionState(endPriceCap, undefined);
+  const [state, action, pending] = useActionState(end, undefined);
   const hydrated = useHydrated();
   return (
     <div className="flex flex-col gap-3">
       <WriteAlert error={state?.error} />
-      {caps.length ? (
-        <ul aria-label={t("capsList")} className="divide-y" data-testid="price-caps">
-          {caps.map(({ id, label, content }) => (
+      {rows.length ? (
+        <ul aria-label={t(list)} className="divide-y" data-testid={testId}>
+          {rows.map(({ id, label, content }) => (
             <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0">
               {content}
-              <form action={action}>
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="capId" value={id} />
-                <Button type="submit" size="sm" variant="outline" disabled={!hydrated || pending} className="w-fit" aria-label={`${t("capEnd")}: ${label}`}>
-                  {pending ? c("pending") : t("capEnd")}
-                </Button>
-              </form>
+              {mayEnd ? (
+                <form action={action}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name={field} value={id} />
+                  <Button type="submit" size="sm" variant="outline" disabled={!hydrated || pending} className="w-fit" aria-label={`${t("capEnd")}: ${label}`}>
+                    {pending ? c("pending") : t("capEnd")}
+                  </Button>
+                </form>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("capsNone")}</p>
+        <p className="text-sm text-muted-foreground">{t(none)}</p>
       )}
       <Saved shown={Boolean(state?.saved) && !pending} />
     </div>
+  );
+}
+
+type PackageLine = { service: string; category: string; description: string; price: string };
+type StoredPackage = { id: string; name: string; nights: number; active: boolean; seen: string; lines: PackageLine[] };
+const EMPTY_LINE: PackageLine = { service: "", category: "", description: "", price: "" };
+
+/** The lines a package form opens with: those just refused, else the stored ones, else one empty line. */
+function firstLines(values: Record<string, string> | undefined, stored: PackageLine[] | undefined) {
+  const lines = values
+    ? Array.from({ length: PACKAGE_LINES_MAX }, (_, row) => ({
+        service: values[`l${row}service`] ?? "",
+        category: values[`l${row}category`] ?? "",
+        description: values[`l${row}description`] ?? "",
+        price: values[`l${row}price`] ?? "",
+      })).filter((entry) => Object.values(entry).some(Boolean))
+    : (stored ?? []);
+  return lines.length > 0 ? lines : [EMPTY_LINE];
+}
+
+type PackageLists = { services: string[]; categories: string[]; currency: string };
+
+function PackageRow({ id, row, line, services, categories, currency, onRemove }: PackageLists & { id: string; row: number; line: PackageLine; onRemove?: () => void }) {
+  const t = useTranslations("Settings");
+  const [service, setService] = useState(line.service);
+  return (
+    <fieldset
+      className="flex flex-col gap-3 rounded-lg border p-3"
+      onChange={(event) => {
+        const field = event.target;
+        if (field instanceof HTMLSelectElement && field.name.endsWith("service")) setService(field.value);
+      }}
+    >
+      <legend className="px-1 text-sm font-medium">{t("packageLine", { number: row + 1 })}</legend>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CodeSelect id={`${id}-service`} name={`l${row}service`} label={t("packageService")} group="serviceType" codes={services} required value={line.service} />
+        {isPilgrimage(service) ? (
+          <CodeSelect id={`${id}-category`} name={`l${row}category`} label={t("packageCategory")} group="pilgrimageCategory" codes={categories} empty={t("packageNoCategory")} value={line.category} />
+        ) : null}
+        <Field>
+          <FieldLabel htmlFor={`${id}-price`}>{t("packagePrice", { currency })}</FieldLabel>
+          <Input id={`${id}-price`} name={`l${row}price`} type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required defaultValue={line.price} aria-describedby={`${id}-price-hint`} />
+          <FieldDescription id={`${id}-price-hint`}>{t("packagePriceHint")}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-text`}>{t("packageText")}</FieldLabel>
+          <Input id={`${id}-text`} name={`l${row}description`} maxLength={500} autoComplete="off" defaultValue={line.description} />
+        </Field>
+      </div>
+      {onRemove ? <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onRemove}>{t("packageRemoveLine", { number: row + 1 })}</Button> : null}
+    </fieldset>
+  );
+}
+
+/** A package's lines. A line's place gives its field names, so a removed line leaves no gap. */
+function PackageRows({ id, first, ...lists }: PackageLists & { id: string; first: PackageLine[] }) {
+  const t = useTranslations("Settings");
+  const [rows, setRows] = useState(() => first.map((line, key) => ({ key, line })));
+  return (
+    <>
+      {rows.map(({ key, line }, row) => (
+        <PackageRow key={key} id={`${id}-l${key}`} row={row} line={line} onRemove={rows.length > 1 ? () => setRows(rows.filter((other) => other.key !== key)) : undefined} {...lists} />
+      ))}
+      <Button type="button" variant="outline" className="w-fit" disabled={rows.length >= PACKAGE_LINES_MAX} onClick={() => setRows([...rows, { key: Math.max(...rows.map((other) => other.key)) + 1, line: EMPTY_LINE }])}>
+        {t("packageAddLine")}
+      </Button>
+    </>
+  );
+}
+
+/** One trip package: a new one, or a stored one to change or retire. resetKey starts the fields again after a save. */
+export function TripPackageForm({ pack, resetKey, ...lists }: PackageLists & { pack?: StoredPackage; resetKey: string }) {
+  const t = useTranslations("Settings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(saveTripPackage, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = `package-${pack?.id ?? "new"}`;
+  return (
+    <form action={action} aria-label={pack?.name ?? t("packageAdd")} className="flex flex-col gap-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="packageId" value={pack?.id ?? ""} />
+      <input type="hidden" name="seen" value={pack?.seen ?? ""} />
+      <WriteAlert error={state?.error} />
+      <FieldGroup key={`${resetKey}:${JSON.stringify(v ?? null)}`}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={`${id}-name`}>{t("packageName")}</FieldLabel>
+            <Input id={`${id}-name`} name="packageName" maxLength={120} required autoComplete="off" defaultValue={v?.packageName ?? pack?.name} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${id}-nights`}>{t("packageNights")}</FieldLabel>
+            <Input id={`${id}-nights`} name="nights" type="number" inputMode="numeric" min={0} max={120} step={1} dir="ltr" required defaultValue={v?.nights ?? pack?.nights} />
+          </Field>
+        </div>
+        <PackageRows id={id} first={firstLines(v, pack?.lines)} {...lists} />
+        <Field>
+          <label className={TICK_ROW}>
+            <input type="checkbox" name="active" className={TICK} defaultChecked={v ? v.active === "on" : (pack?.active ?? true)} aria-describedby={`${id}-active-hint`} />
+            {t("packageActive")}
+          </label>
+          <FieldDescription id={`${id}-active-hint`}>{t("packageActiveHint")}</FieldDescription>
+        </Field>
+      </FieldGroup>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">{pending ? c("pending") : t("packageSave")}</Button>
+        <Saved shown={Boolean(state?.saved) && !pending} />
+      </div>
+    </form>
   );
 }

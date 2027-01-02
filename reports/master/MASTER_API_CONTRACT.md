@@ -59,7 +59,9 @@ call it -- see section 6 for what that does and does not establish.
 | `add_customer_tag` | p_customer_id uuid, p_tag_code text | `uuid` | invoker | CREATE_CUSTOMER | customer_tags | - | 2 | yes |
 | `add_document_version` | p_document_id uuid, p_file_name text, p_file_type_code text, p_file_size bigint, p_idem... | `uuid` | invoker | CREATE_DOCUMENT_VERSION | document_versions | - | 4 | yes |
 | `add_lead_tag` | p_lead_id uuid, p_tag_code text | `uuid` | invoker | assigned handler or ASSIGN_LEAD (TRANS-2) | lead_tags | - | 2 | yes |
+| `add_package_to_quotation` | p_quotation_id uuid, p_package_id uuid, p_travellers integer, p_lines_seen integer, p_p... | `integer` | invoker | CREATE_QUOTATION | - | - | 9 | -- |
 | `add_quotation_item` | p_quotation_id uuid, p_service_type_code text, p_unit_price numeric, p_quantity numeric... | `uuid` | invoker | CREATE_QUOTATION | quotation_items | - | 5 | yes |
+| `add_quotation_lines_to_booking` | p_booking_id uuid, p_lines uuid[] | `integer` | invoker | CREATE_BOOKING_ITEM | - | booking_items | 10 | -- |
 | `advance_booking` | p_booking_id uuid, p_to_status text, p_reason text | `text` | invoker | per transition: APPROVE_BOOKING, CANCEL_BOOKING, CREATE_BOOKING, ISSUE_BOOKING, REFUND_BOOKING, REISSUE_BOOKING | - | bookings | 4 | yes |
 | `advance_booking_item` | p_booking_item_id uuid, p_to_status text, p_reason text, p_sub_status_code text, p_canc... | `text` | invoker | UPDATE_BOOKING_ITEM_STATUS + per transition: UPDATE_BOOKING_ITEM_STATUS | - | booking_items | 9 | yes |
 | `advance_complaint` | p_complaint_id uuid, p_to_status text, p_reason text | `void` | invoker | per transition: RESOLVE_COMPLAINT | - | complaints | 3 | yes |
@@ -78,6 +80,7 @@ call it -- see section 6 for what that does and does not establish.
 | `assign_user_branch` | p_user_id uuid, p_branch_id uuid, p_department_id uuid, p_is_primary boolean, p_transfe... | `uuid` | invoker | MANAGE_USERS | user_branch_assignments | - | 4 | yes |
 | `assign_user_role` | p_user_id uuid, p_role_code text, p_scope_type text, p_branch_id uuid, p_department_id ... | `uuid` | invoker | MANAGE_USERS | user_role_assignments | - | 3 | yes |
 | `booking_departure_checklist` | p_booking_id uuid | `TABLE(check_code text, is_ok boolean, reason_code text, booking_item_id uuid, passenger_id uuid, passenger_name text, reference text, relevant_on date, amount numeric, currency_code text)` | invoker | - | - | - | 2 | -- |
+| `booking_message_number` | p_booking_id uuid, p_customer_id uuid | `text` | invoker | - | - | - | 0 | -- |
 | `booking_payment_schedule` | p_booking_id uuid | `TABLE(invoice_id uuid, invoice_number text, due_date date, currency_code text, total_amount numeric, paid_amount numeric, outstanding_amount numeric, status_code text, is_overdue boolean)` | invoker | - | - | - | 2 | -- |
 | `booking_readiness` | p_booking_id uuid | `TABLE(booking_id uuid, state_code text, open_count integer, unseen_count integer, travel_on date, lines jsonb)` | invoker | - | - | - | 0 | -- |
 | `bookings_readiness` | p_booking_ids uuid[] | `TABLE(booking_id uuid, state_code text, open_count integer, unseen_count integer, travel_on date)` | invoker | - | - | - | 2 | -- |
@@ -85,6 +88,7 @@ call it -- see section 6 for what that does and does not establish.
 | `cancellation_settlement` | p_booking_id uuid | `TABLE(booking_item_id uuid, base_status_code text, currency_code text, selling_amount numeric, cost_amount numeric, customer_refund numeric, supplier_refund numeric, supplier_penalty numeric, agency_result numeric)` | invoker | - | - | - | 1 | -- |
 | `confirm_document_file` | p_version_id uuid | `text` | invoker | - | - | document_versions | 3 | yes |
 | `convert_lead` | p_lead_id uuid, p_customer_id uuid, p_reason text | `uuid` | invoker | inline has_permission check | - | leads | 7 | yes |
+| `copy_quotation` | p_quotation_id uuid, p_customer_id uuid, p_currency_code text, p_lines jsonb, p_valid_u... | `uuid` | invoker | CREATE_QUOTATION | - | - | 7 | -- |
 | `correct_passenger_manifest` | p_booking_item_passenger_id uuid, p_new_passenger_id uuid, p_reason text | `void` | invoker | - | - | booking_item_passengers | 5 | yes |
 | `create_booking` | p_customer_id uuid, p_lead_id uuid, p_title text, p_branch_id uuid, p_department_id uui... | `uuid` | invoker | CREATE_BOOKING | bookings | - | 10 | yes |
 | `create_booking_item` | p_booking_id uuid, p_service_type_code text, p_currency_code text, p_cost_amount numeri... | `uuid` | invoker | CREATE_BOOKING_ITEM | booking_items | - | 9 | yes |
@@ -103,6 +107,7 @@ call it -- see section 6 for what that does and does not establish.
 | `create_supplier` | p_name text, p_supplier_type_code text, p_phone text, p_email text, p_payment_term_code... | `uuid` | invoker | ASSIGN_SUPPLIER | suppliers | - | 5 | yes |
 | `create_task` | p_title text, p_task_type_code text, p_owner_user_id uuid, p_owner_department_id uuid, ... | `uuid` | invoker | CREATE_TASK | tasks | - | 7 | yes |
 | `create_tenant_user` | p_full_name text, p_email text, p_phone text, p_auth_user_id uuid | `uuid` | invoker | MANAGE_USERS | users | - | 1 | yes |
+| `create_trip_link` | p_booking_id uuid, p_ends_on date | `text` | invoker | - | - | - | 1 | -- |
 | `current_placement` |  | `TABLE(branch_id uuid, department_id uuid)` | invoker | - | - | - | 0 | yes |
 | `customer_credit` | p_customer_id uuid | `TABLE(credit_limit_amount numeric, credit_limit_currency_code text, may_view boolean, exposure numeric, over_limit boolean, unconvertible_currencies text[])` | invoker | inline has_permission check | - | - | 3 | yes |
 | `customer_timeline` | p_customer_id uuid | `TABLE(seq bigint, occurred_at timestamp with time zone, event_type_code text, entity_type text, entity_id uuid, actor_user_id uuid, previous_state text, new_state text, reason text, payload jsonb)` | invoker | - | - | - | 0 | yes |
@@ -129,6 +134,7 @@ call it -- see section 6 for what that does and does not establish.
 | `move_features` | p_permission_keys text[], p_group_code text | `integer` | invoker | MANAGE_PERMISSIONS | tenant_features | - | 2 | -- |
 | `my_memberships` |  | `TABLE(membership_id uuid, tenant_id uuid, tenant_name text, is_active boolean)` | invoker | - | - | - | 0 | yes |
 | `my_trusted_devices` |  | `TABLE(id uuid, device_identifier text, status_code text, first_seen_at timestamp with time zone, last_seen_at timestamp with time zone, verified_at timestamp with time zone, revoked_at timestamp with time zone)` | invoker | - | - | - | 0 | yes |
+| `pilgrimage_season_board` |  | `TABLE(id uuid, service_type_code text, program_category_code text, season_label text, departs_from date, departs_to date, places integer, source_reference text, confirmed integer, arranging integer, unnamed integer, undated integer)` | invoker | CREATE_QUOTATION | - | - | 1 | -- |
 | `reassign_booking_item` | p_booking_item_id uuid, p_reason text, p_owner_user_id uuid, p_sales_owner_user_id uuid... | `void` | invoker | - | - | booking_items | 5 | yes |
 | `reassign_customer_branch` | p_customer_id uuid, p_branch_id uuid | `void` | invoker | VIEW_ALL_BRANCHES | - | customers | 3 | yes |
 | `reassign_lead` | p_lead_id uuid, p_assignee_user_id uuid, p_reason text | `uuid` | invoker | REASSIGN_LEAD | lead_assignments | lead_assignments, leads | 6 | yes |
@@ -155,6 +161,7 @@ call it -- see section 6 for what that does and does not establish.
 | `save_customer_segment` | p_segment_id uuid, p_name text, p_tag_codes text[], p_last_trip_min_days integer, p_las... | `uuid` | invoker | MANAGE_MARKETING_CAMPAIGN | customer_segments | customer_segments | 4 | -- |
 | `save_feature_group` | p_code text, p_name text, p_sort_order integer | `text` | invoker | MANAGE_PERMISSIONS | feature_groups | - | 2 | -- |
 | `save_list_value` | p_list_code text, p_code text, p_label text, p_sort_order integer, p_is_active boolean | `text` | invoker | MANAGE_TENANT_SETTINGS | catalog_values | - | 6 | -- |
+| `save_trip_package` | p_package_id uuid, p_name text, p_nights integer, p_currency_code text, p_is_active boo... | `uuid` | invoker | MANAGE_TENANT_SETTINGS | trip_package_lines, trip_packages | trip_packages | 10 | -- |
 | `seed_default_chart_of_accounts` |  | `integer` | invoker | CREATE_JOURNAL_ENTRY | chart_of_accounts | - | 1 | yes |
 | `segment_customers` | p_segment_id uuid | `TABLE(customer_id uuid, full_name text, primary_phone text, primary_email text, marketing_opt_in boolean, last_trip_on date, spend numeric, spend_currency_code text)` | invoker | MANAGE_MARKETING_CAMPAIGN or VIEW_FINANCIAL_DOCUMENTS | - | - | 2 | -- |
 | `send_conversation_message` | p_conversation_id uuid, p_message_direction_code text, p_sender_type_code text, p_body ... | `uuid` | invoker | SEND_MESSAGE | conversation_messages | - | 3 | yes |
@@ -171,6 +178,7 @@ call it -- see section 6 for what that does and does not establish.
 | `set_user_active` | p_user_id uuid, p_is_active boolean, p_reason text | `void` | invoker | MANAGE_USERS | - | users | 2 | yes |
 | `staff_agenda` | p_from date, p_to date | `TABLE(agenda_on date, starts_at timestamp with time zone, kind text, title text, reference text, entity_type text, entity_id uuid, booking_id uuid, amount numeric, currency_code text, open_checks integer)` | invoker | - | - | - | 2 | -- |
 | `start_conversation` | p_channel_code text, p_customer_id uuid, p_lead_id uuid, p_booking_id uuid, p_booking_i... | `uuid` | invoker | SEND_MESSAGE | conversations | - | 5 | yes |
+| `stop_trip_links` | p_booking_id uuid | `integer` | invoker | - | - | - | 1 | -- |
 | `supplier_credit` | p_supplier_id uuid | `TABLE(credit_limit_amount numeric, credit_limit_currency_code text, permitted boolean, exposure_amount numeric, threshold_exceeded boolean, unconvertible_currencies text[])` | invoker | inline has_permission check | - | - | 2 | yes |
 | `switch_features` | p_permission_keys text[], p_is_enabled boolean | `integer` | invoker | MANAGE_PERMISSIONS | tenant_features | - | 2 | -- |
 | `team_sales_performance` | p_from timestamp with time zone, p_to timestamp with time zone, p_branch_id uuid | `TABLE(sales_owner_user_id uuid, seller_name text, currency_code text, item_count bigint, selling_total numeric, cost_total numeric, gross_profit numeric, commission_total numeric, company_profit numeric)` | invoker | VIEW_FINANCIAL_DOCUMENTS | - | - | 1 | yes |
@@ -186,7 +194,7 @@ call it -- see section 6 for what that does and does not establish.
 | `withdraw_finance_approval` | p_booking_item_id uuid, p_reason text | `void` | invoker | - | - | approval_requests, booking_items | 4 | yes |
 | `workspace_dashboard` | p_sales_since timestamp with time zone, p_activity_since date | `TABLE(section text, code text, day date, item_count bigint, mine_count bigint, amount numeric)` | invoker | - | - | - | 0 | yes |
 
-**134 RPC endpoints executable by `authenticated`; 98 exercised over HTTP by a suite.**
+**142 RPC endpoints executable by `authenticated`; 98 exercised over HTTP by a suite.**
 
 ## 3. Reporting views
 
@@ -278,6 +286,7 @@ or archive flag changes -- so a DESCRIPTIVE edit passes it. That is SEC-2, and i
 | `payments` | `SIU-` | yes | conditional | scope_isolation |
 | `permissions` | `S---` | no | no | read_all_authenticated |
 | `pilgrimage_price_caps` | `SIU-` | yes | conditional | scope_insert, scope_read, scope_update |
+| `pilgrimage_season_places` | `SI--` | yes | conditional | scope_insert, scope_read, scope_update |
 | `quotation_items` | `SIU-` | yes | conditional | scope_isolation |
 | `quotations` | `SIU-` | yes | conditional | scope_isolation |
 | `receipts` | `SIU-` | yes | conditional | scope_isolation |
@@ -296,6 +305,8 @@ or archive flag changes -- so a DESCRIPTIVE edit passes it. That is SEC-2, and i
 | `tenant_settings` | `S---` | no | no | tenant_read |
 | `tenants` | `SI--` | no | no | scope_delete, scope_insert, scope_read, scope_update |
 | `totp_enrollments` | `SIU-` | no | no | owner_only |
+| `trip_package_lines` | `S---` | no | no | scope_read |
+| `trip_packages` | `S---` | no | no | scope_read |
 | `trusted_devices` | `SIU-` | no | no | owner_only |
 | `usage_counters` | `S---` | no | no | tenant_isolation |
 | `user_branch_assignments` | `SIU-` | yes | conditional | scope_delete, scope_insert, scope_read, scope_update |

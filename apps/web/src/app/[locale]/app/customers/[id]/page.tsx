@@ -19,6 +19,7 @@ import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
 import { findCustomerDuplicates, getCustomer360, getCustomerFormOptions, getMergeTarget, listBranches } from "@/lib/crm";
 import { getPermissionKeys, requireStaff } from "@/lib/dal";
+import { customerPhones } from "@/lib/whatsapp";
 
 /**
  * Customer 360: every block is what RLS returns for this staff member; credit appears only when may_view is true. A
@@ -64,9 +65,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
   const consentKey = crypto.randomUUID();
   const { customer, contacts, consents, notes, leads, credit, tags, timeline, actors } = data;
   const whatsapp = contacts.find((c) => c.contact_method_type_code === "whatsapp")?.value ?? null;
-  // A number added later as a contact method does not reach the customer's own phone field.
-  const phones = contacts.filter((c) => c.contact_method_type_code === "primary_phone");
-  const phone = customer.primary_phone ?? (phones.find((c) => c.is_primary) ?? phones[0])?.value ?? null;
+  const { phone, chat } = customerPhones({ ...customer, contacts });
   const duplicates = keys.has("MERGE_CUSTOMER_IDENTITY")
     ? ((await findCustomerDuplicates({ phone, email: customer.primary_email, whatsapp })) ?? []).filter((d) => d.customer_id !== customer.id)
     : [];
@@ -84,7 +83,7 @@ async function Customer({ params }: { params: Promise<{ locale: string; id: stri
         actions={
           <WhatsApp
             locale={locale}
-            phone={whatsapp ?? phone}
+            phone={chat}
             messages={[
               ["hello", { name: customer.full_name }],
               ["birthday", { name: customer.full_name }],

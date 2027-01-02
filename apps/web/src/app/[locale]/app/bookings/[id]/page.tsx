@@ -1,4 +1,4 @@
-import { BedDouble, Bus, ChevronDown, Landmark, type LucideIcon, Map as MapIcon, Package, Plane, ShieldCheck, Stamp, UserRound } from "lucide-react";
+import { ChevronDown, Map as MapIcon, Package, Plane, UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
@@ -6,8 +6,10 @@ import { BackLink, Page, PageHeader, Surface } from "@/components/app/page";
 import { PrintButton } from "@/components/app/print-button";
 import { destination, tripDays } from "@/components/crm/booking-list";
 import { InstalmentPlanForm, SettlementForm } from "@/components/crm/booking-money-forms";
+import { byService, CLOSED_ITEM, SERVICE_ICON } from "@/components/crm/booking-services";
 import { Busy } from "@/components/crm/busy";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { CreditWarning } from "@/components/crm/credit-warning";
 import { BookingItemStatusBadge, BookingStatusBadge, codeLabel, Facts, FinanceStatusBadge, Ltr, money, Section, When } from "@/components/crm/display";
 import { Day } from "@/components/crm/finance-list";
@@ -20,13 +22,16 @@ import {
   FinanceReviewForm,
   FinanceWithdrawForm,
   InternalLinkForm,
+  ItemCostForm,
   ManifestForm,
   PassengerForm,
+  QuotationLinesForm,
   ReassignItemForm,
   ServiceDetails,
 } from "@/components/crm/write-forms";
 import { DepartureChecklist } from "@/components/crm/departure-checklist";
 import { ReadinessBadge } from "@/components/crm/readiness";
+import { TripLinkSection } from "@/components/crm/trip-link-section";
 import { WhatsApp, type WhatsAppMessage } from "@/components/crm/whatsapp";
 import { Timeline } from "@/components/crm/timeline";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -34,18 +39,21 @@ import { Link } from "@/i18n/navigation";
 import {
   bookingMoves,
   getBooking,
+  getBookingMessageNumber,
   getBookingOptions,
   getBookingReadiness,
   getBookingTimeline,
   getCancellationSettlement,
   getCustomerPassengers,
+  getMissingQuotationLines,
   getPaymentSchedule,
   getServiceDetails,
+  getWorkingTripLinks,
 } from "@/lib/crm";
 import { getLabels } from "@/lib/company-names";
 import { priceMoved, priceSeen } from "@/lib/crm-forms";
 import { BOOKING_ITEM_MOVES, BOOKING_MOVES, zonedDay } from "@/lib/crm-params";
-import { requireStaff } from "@/lib/dal";
+import { getStaff, requireStaff } from "@/lib/dal";
 
 /** Booking and item states that take no new lines or travellers, as create_booking_item and link_passenger_to_booking_item refuse them. */
 const CLOSED_BOOKING = new Set(["completed", "cancelled"]);
@@ -53,26 +61,6 @@ const CLOSED_BOOKING = new Set(["completed", "cancelled"]);
 const NO_DEPARTURE = new Set([...CLOSED_BOOKING, "void", "refunded"]);
 /** Where the customer can be told the trip is agreed. */
 const SOLD = new Set(["confirmed", "in_progress", "issued"]);
-const CLOSED_ITEM = new Set(["cancelled", "no_show"]);
-
-/** The booking's services, grouped by type in the order a travel desk works them: flights, hotels, visas, transport, then the rest. */
-const SERVICE_ORDER = ["flight_ticket", "hotel", "visa", "transport", "umrah", "hajj", "tour_package", "insurance", "custom_service"];
-const SERVICE_ICON: Record<string, LucideIcon> = {
-  flight_ticket: Plane,
-  hotel: BedDouble,
-  visa: Stamp,
-  transport: Bus,
-  umrah: Landmark,
-  hajj: Landmark,
-  tour_package: MapIcon,
-  insurance: ShieldCheck,
-};
-function byService<T extends { service_type_code: string }>(items: readonly T[]) {
-  const groups = new Map<string, T[]>();
-  for (const item of items) groups.set(item.service_type_code, [...(groups.get(item.service_type_code) ?? []), item]);
-  const rank = (code: string) => (SERVICE_ORDER.includes(code) ? SERVICE_ORDER.indexOf(code) : SERVICE_ORDER.length);
-  return [...groups].sort(([x], [y]) => rank(x) - rank(y) || x.localeCompare(y));
-}
 
 /** One booking: who and where it is for, its service lines with their travellers, and the moves this caller may make. */
 export default function BookingPage({ params }: PageProps<"/[locale]/app/bookings/[id]">) {
@@ -100,7 +88,8 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
   const { booking, items } = data;
   const open = !CLOSED_BOOKING.has(booking.booking_status_code);
   const departs = !NO_DEPARTURE.has(booking.booking_status_code);
-  const [passengers, { timeline, actors }, serviceDetails, schedule, settled, { light, checks }] = await Promise.all([
+  const mayShare = options.keys.has("SHARE_TRIP_LINK");
+  const [passengers, { timeline, actors }, serviceDetails, schedule, settled, { light, checks }, missing, me, links, chat] = await Promise.all([
     (options.mayAddItem || options.mayCorrectManifest) && open && booking.customer ? getCustomerPassengers(booking.customer.id) : Promise.resolve([]),
     getBookingTimeline(booking.id, items.map((i) => i.id)),
     getServiceDetails(items.map((i) => i.id)),
@@ -108,6 +97,11 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
     items.some((i) => CLOSED_ITEM.has(i.base_status_code)) ? getCancellationSettlement(booking.id) : Promise.resolve([]),
     // A booking that will not depart any more has no light and no checklist.
     departs ? getBookingReadiness(booking.id) : { light: undefined, checks: [] },
+    open && options.mayAddItem && booking.quotation ? getMissingQuotationLines(booking.id, booking.quotation.id) : Promise.resolve([]),
+    getStaff(),
+    mayShare ? getWorkingTripLinks(booking.id) : Promise.resolve([]),
+    // The texts speak of this customer's trip: the database gives no number that is another customer's too.
+    booking.customer ? getBookingMessageNumber(booking.id, booking.customer.id) : Promise.resolve(null),
   ]);
   // The saved WhatsApp texts that fit where the booking stands; a closed booking keeps only the greeting.
   const about = { name: booking.customer?.full_name ?? "", reference: booking.booking_reference };
@@ -129,6 +123,8 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
     currency: item.currency_code,
     supplier: item.supplier?.name ?? null,
   });
+  // Services typed by hand may be the quotation's own, booked before their lines: the database then asks which lines to add.
+  const typed = items.some((i) => !i.quotation_item && i.base_status_code !== "cancelled");
   // After the dynamic reads, so each render (including the one after a write) gives the forms a new start.
   const since = new Date().toISOString();
   const status = booking.booking_status_code;
@@ -149,7 +145,15 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
           </>
         } actions={
           <>
-            <WhatsApp locale={locale} phone={booking.contact?.primary_phone} messages={messages} />
+            <WhatsApp locale={locale} phone={chat} messages={messages} />
+            {status !== "cancelled" && items.some((i) => !CLOSED_ITEM.has(i.base_status_code)) ? (
+              <Button asChild variant="outline" data-print="hide">
+                <Link href={`/app/bookings/${booking.id}/itinerary`}>
+                  <MapIcon aria-hidden />
+                  {b("itinerary.title")}
+                </Link>
+              </Button>
+            ) : null}
             <PrintButton label={b("print")} />
           </>
         }
@@ -181,6 +185,10 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
 
       {departs ? <DepartureChecklist locale={locale} checks={checks} /> : null}
 
+      {mayShare && (departs || links.length) ? (
+        <TripLinkSection locale={locale} bookingId={booking.id} links={links} mayMake={departs} customer={about.name} phone={chat} now={since} />
+      ) : null}
+
       <Section id="items" title={b("items")}>
         {items.length ? (
           <div className="flex flex-col gap-4">
@@ -201,6 +209,9 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                   <ul className="mt-3 flex flex-col gap-3">
                     {group.map((item) => {
                       const itemOpen = open && !CLOSED_ITEM.has(item.base_status_code);
+                      const mine = !!me && [item.owner?.id, item.sales_owner?.id, item.operational_owner?.id].includes(me.id);
+                      const mayCost = options.mayEnterCost && !item.cost_locked_at && (mine || options.keys.has("VIEW_ALL_BRANCHES"));
+                      const maySupply = options.mayAssignSupplier && options.suppliers.length > 0;
                       const travellers = item.travellers.flatMap((t) => (t.passenger ? [t.passenger] : []));
                       const linked = new Set(travellers.map((p) => p.id));
                       const pendingApproval = item.approvals.find((a) => a.approval_status_code === "pending");
@@ -218,6 +229,11 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                                 [b("sellingLabel"), <span key="selling" className="font-semibold tabular-nums">{money(format, item.selling_amount, item.currency_code)}</span>],
                                 ...optional(item.profit !== null, b("profitLabel"), <span key="profit" data-print="hide" className="tabular-nums">{money(format, item.profit, item.currency_code)}</span>),
                                 [b("supplier"), item.supplier?.name ?? b("noSupplier")],
+                                ...optional(
+                                  item.quotation_item,
+                                  b("fromQuotation"),
+                                  item.quotation_item?.description || codeLabel(crm, "serviceType", item.quotation_item?.service_type_code),
+                                ),
                                 ...optional(item.finance_approval_required, b("financeLabel"), <span key="finance" data-print="hide">{codeLabel(crm, "approvalStatus", item.finance_approval_status_code ?? "pending")}</span>),
                                 ...optional(item.cancellation_reason_code, b("cancellationReason"), codeLabel(crm, "cancellationReason", item.cancellation_reason_code ?? "")),
                                 ...optional(item.owner, b("owner"), item.owner?.full_name),
@@ -273,6 +289,17 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
                             />
                             {item.links.length || item.approvals.length ? <ItemHistory item={item} b={b} crm={crm} format={format} /> : null}
                             <div className="flex flex-col gap-2">
+                              {itemOpen && (mayCost || maySupply) ? (
+                                <ItemCostForm
+                                  key={`${item.id}-${item.cost_amount}-${item.supplier?.id}`}
+                                  bookingId={booking.id}
+                                  itemId={item.id}
+                                  currency={item.currency_code}
+                                  cost={mayCost ? item.cost_amount : null}
+                                  supplier={item.supplier}
+                                  suppliers={maySupply ? options.suppliers : null}
+                                />
+                              ) : null}
                               {options.mayReassign && options.staff.length ? (
                                 <ReassignItemForm
                                   key={`reassign-${since}`}
@@ -339,6 +366,19 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
         ) : (
           <p className="text-sm text-muted-foreground">{b("noItems")}</p>
         )}
+        {missing.length ? (
+          <QuotationLinesForm
+            key={missing.map((line) => line.id).join()}
+            bookingId={booking.id}
+            title={b("quotationLinesTitle", { count: missing.length, number: booking.quotation?.quotation_number ?? "" })}
+            choose={typed}
+            lines={missing.map((line) => ({
+              id: line.id,
+              text: [codeLabel(crm, "serviceType", line.service_type_code), line.description].filter(Boolean).join(" · ") + (line.quantity > 1 ? ` × ${format.number(line.quantity)}` : ""),
+              amount: money(format, line.total_amount, line.currency_code),
+            }))}
+          />
+        ) : null}
         {!open ? (
           <p className="text-sm text-muted-foreground">{b("itemsClosed")}</p>
         ) : !options.mayAddItem ? null : options.currency ? (

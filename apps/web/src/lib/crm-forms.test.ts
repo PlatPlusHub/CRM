@@ -53,6 +53,12 @@ import {
   parseInternalLinkForm,
   parseInvoiceForm,
   parseInvoiceMoveForm,
+  PACKAGE_LINES_MAX,
+  packageFields,
+  parseItemCostForm,
+  parsePackageUseForm,
+  parseTripLinkForm,
+  parseTripPackageForm,
   parsePaymentForm,
   parseReceiptForm,
   parseRefundForm,
@@ -73,10 +79,13 @@ import {
   parseNoteForm,
   parseNotificationReadForm,
   parsePassengerForm,
+  parseCopiedLines,
   parseQuotationForm,
   parsePriceCapForm,
+  parseSeasonPlacesForm,
   parsePriceCapId,
   parseQuotationItemForm,
+  parseQuotationLinesForm,
   parseQuotationMoveForm,
   parseQuotationRenewalForm,
   parseServiceRequestForm,
@@ -215,6 +224,53 @@ describe("parseInteractionForm", () => {
   });
 });
 
+describe("parseCopiedLines", () => {
+  /** The fields of one offered line; `use` names it only when it is ticked. */
+  const offered = (id: string, more: Record<string, string> = {}, ticked = true) => {
+    const fields = { quantity: "2", unitPrice: "1250.50", description: " Three nights ", ...more };
+    return [...(ticked ? [["use", id]] : []), ...Object.entries(fields).map(([name, value]) => [`${name}-${id}`, value])];
+  };
+  const parse = (...lines: string[][][]) => {
+    const data = new FormData();
+    for (const [name, value] of lines.flat()) data.append(name, value);
+    return parseCopiedLines(data);
+  };
+
+  it("takes the ticked lines as typed, and nothing else of them", () => {
+    expect(parse(offered(BRANCH, { serviceType: "visa" }), offered(DEPARTMENT, { description: "" }), offered(KEY, {}, false))).toEqual({
+      ok: true,
+      value: [
+        { item_id: BRANCH, quantity: 2, unit_price: 1250.5, description: "Three nights" },
+        { item_id: DEPARTMENT, quantity: 2, unit_price: 1250.5, description: null },
+      ],
+    });
+  });
+
+  it("does not look at the values of a line that was left out", () => {
+    expect(parse(offered(BRANCH), offered(KEY, { unitPrice: "" }, false)).ok).toBe(true);
+  });
+
+  it("refuses a copy without a line, and the whole copy when one ticked line is wrong", () => {
+    expect(parse(offered(BRANCH, {}, false))).toEqual({ ok: false });
+    expect(parse(offered("QUO-1"))).toEqual({ ok: false });
+    for (const wrong of <Record<string, string>[]>[{ unitPrice: "" }, { unitPrice: "-1" }, { quantity: "" }, { quantity: "0" }, { quantity: "two" }, { description: "x".repeat(501) }])
+      expect(parse(offered(BRANCH), offered(DEPARTMENT, wrong)).ok, JSON.stringify(wrong).slice(0, 40)).toBe(false);
+  });
+
+  it("names the quotation to copy from only by its id", () => {
+    const from = (value: string) => parseQuotationForm(form({ customerId: BRANCH, from: value, idempotencyKey: SEND }));
+    expect(from(KEY)).toMatchObject({ ok: true, value: { from: KEY } });
+    expect(from("")).toMatchObject({ ok: true, value: { from: null } });
+    expect(from("QUO-1").ok).toBe(false);
+  });
+
+  it("carries the currency the page showed", () => {
+    const shown = (over: Record<string, string>) => parseQuotationForm(form({ customerId: BRANCH, idempotencyKey: SEND, ...over }));
+    expect(shown({ currency: "EGP" })).toMatchObject({ ok: true, value: { currency: "EGP" } });
+    expect(shown({})).toMatchObject({ ok: true, value: { currency: "" } });
+  });
+});
+
 describe("echo", () => {
   it("returns only the named fields, trimmed and bounded", () => {
     expect(echo(form({ title: " t ", idempotencyKey: KEY }), ["title", "missing"])).toEqual({ title: "t", missing: "" });
@@ -238,6 +294,8 @@ describe("writeError", () => {
     ]) {
       expect(writeError({ code: "23514", message })).toBe("priceCap");
     }
+    expect(writeError({ code: "23505", message: 'duplicate key value violates unique constraint "pilgrimage_season_places_in_use_key"' })).toBe("seasonTaken");
+    expect(writeError({ code: "23505", message: 'duplicate key value violates unique constraint "customers_pkey"' })).toBe("duplicate");
     expect(writeError({ code: "P0001", message: "execution blocked: finance approval is required and not approved for this booking item" })).toBe("needsApproval");
     expect(writeError({ code: "23514", message: "execution blocked: the price is under the company minimum and is not approved" })).toBe("needsApproval");
     expect(writeError({ code: "23514", message: "the price has changed since this approval was requested: ask for approval again" })).toBe("priceChanged");
@@ -727,15 +785,44 @@ describe("writeError for marketing", () => {
 describe("parseQuotationForm", () => {
   const quotation = (over: Record<string, string> = {}) => form({ customerId: KEY, idempotencyKey: SEND, ...over });
   it("reads a customer alone, and a lead and a validity day ending 23:59 Cairo time", () => {
-    expect(parseQuotationForm(quotation())).toEqual({ ok: true, value: { customerId: KEY, leadId: null, validUntil: null, key: SEND } });
+    expect(parseQuotationForm(quotation())).toEqual({ ok: true, value: { customerId: KEY, from: null, currency: "", leadId: null, validUntil: null, key: SEND } });
     expect(parseQuotationForm(quotation({ leadId: LEAD, validUntil: "2026-12-11" }))).toEqual({
       ok: true,
-      value: { customerId: KEY, leadId: LEAD, validUntil: "2026-12-11T21:59:00.000Z", key: SEND },
+      value: { customerId: KEY, from: null, currency: "", leadId: LEAD, validUntil: "2026-12-11T21:59:00.000Z", key: SEND },
     });
   });
   it("refuses a missing or forged customer or key, a forged lead and an impossible day", () => {
     for (const over of <Record<string, string>[]>[{ customerId: "" }, { customerId: "x" }, { idempotencyKey: "" }, { idempotencyKey: "x" }, { leadId: "1; drop" }, { validUntil: "2026-02-30" }, { validUntil: "31/12/2026" }]) {
       expect(parseQuotationForm(quotation(over))).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseSeasonPlacesForm", () => {
+  const places = (over: Record<string, string> = {}) =>
+    form({ service: "umrah", category: "", season: " Umrah 1448 ", places: "120", from: "2025-12-01", to: "2026-02-28", source: "Letter 7", ...over });
+  it("reads a season's places, for one category or for all of them", () => {
+    expect(parseSeasonPlacesForm(places())).toEqual({
+      ok: true,
+      value: { service: "umrah", category: null, season: "Umrah 1448", places: 120, from: "2025-12-01", to: "2026-02-28", source: "Letter 7" },
+    });
+    expect(parseSeasonPlacesForm(places({ service: "hajj", category: "vip", to: "2025-12-01" }))).toMatchObject({ ok: true, value: { service: "hajj", category: "vip" } });
+  });
+  it("refuses another service, a missing field, no whole number of places, an impossible day and an end before the start", () => {
+    for (const over of <Record<string, string>[]>[
+      { service: "hotel" },
+      { service: "" },
+      { category: "Not a code" },
+      { season: " " },
+      { places: "" },
+      { places: "0" },
+      { places: "1.5" },
+      { places: "100000" },
+      { from: "2026-02-30" },
+      { to: "2025-11-30" },
+      { source: "" },
+    ]) {
+      expect(parseSeasonPlacesForm(places(over)), JSON.stringify(over)).toEqual({ ok: false });
     }
   });
 });
@@ -896,6 +983,56 @@ describe("parseBookingItemMoveForm", () => {
   });
 });
 
+describe("parseQuotationLinesForm", () => {
+  it("reads the booking and refuses anything else", () => {
+    expect(parseQuotationLinesForm(form({ bookingId: KEY }))).toEqual({ ok: true, value: { bookingId: KEY, lines: null } });
+    for (const bookingId of ["", "not-an-id"]) expect(parseQuotationLinesForm(form({ bookingId }))).toEqual({ ok: false });
+  });
+  it("takes the ticked lines where the page asked which, and refuses none", () => {
+    const ticked = (...lines: string[]) => {
+      const fields = form({ bookingId: KEY, choose: "1" });
+      for (const line of lines) fields.append("line", line);
+      return parseQuotationLinesForm(fields);
+    };
+    expect(ticked(BRANCH, SEND)).toEqual({ ok: true, value: { bookingId: KEY, lines: [BRANCH, SEND] } });
+    expect(ticked()).toEqual({ ok: false });
+    expect(ticked(BRANCH, "not-an-id")).toEqual({ ok: false });
+  });
+});
+
+describe("parseItemCostForm", () => {
+  const cost = (over: Record<string, string> = {}) =>
+    form({ bookingId: KEY, itemId: LEAD, costAmount: "250.50", costWas: "250.5", supplier: BRANCH, supplierWas: BRANCH, ...over });
+  const change = (over: Record<string, string>) => {
+    const read = parseItemCostForm(cost(over));
+    return read.ok ? read.value.change : null;
+  };
+  it("sends only what the person changed", () => {
+    expect(parseItemCostForm(cost())).toEqual({ ok: true, value: { bookingId: KEY, itemId: LEAD, change: {} } });
+    expect(change({ costAmount: "300" })).toEqual({ cost_amount: 300 });
+    expect(change({ costAmount: "0" })).toEqual({ cost_amount: 0 });
+    expect(change({ supplierWas: "" })).toEqual({ supplier_id: BRANCH });
+    expect(change({ costAmount: "300", supplierWas: KEY })).toEqual({ cost_amount: 300, supplier_id: BRANCH });
+  });
+  it("leaves out a field the person was not offered", () => {
+    expect(change({ costAmount: "", costWas: "", supplierWas: "" })).toEqual({ supplier_id: BRANCH });
+    expect(change({ supplier: "", supplierWas: "", costAmount: "300" })).toEqual({ cost_amount: 300 });
+  });
+  it("refuses an emptied cost, a cost that is no amount and a forged id", () => {
+    for (const over of <Record<string, string>[]>[
+      { costAmount: "" },
+      { costAmount: "-1" },
+      { costAmount: "abc" },
+      { costAmount: "1.234" },
+      { supplier: "not-an-id" },
+      { itemId: "" },
+      { bookingId: "not-an-id" },
+    ]) {
+      expect(parseItemCostForm(cost(over)), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+});
+
 describe("parsePassengerForm", () => {
   const traveller = (over: Record<string, string> = {}) => form({ bookingId: KEY, itemId: LEAD, customerId: BRANCH, firstName: "Hany", familyName: "Saad", ...over });
   it("reads a new traveller with a passport, and one already on file", () => {
@@ -930,6 +1067,19 @@ describe("writeError for bookings", () => {
     expect(writeError({ code: "P0001", message: "only an accepted quotation can produce a booking" })).toBe("invalid");
     expect(writeError({ code: "P0001", message: "cancellation requires a reason" })).toBe("invalid");
     expect(writeError({ code: "P0001", message: "booking item is archived" })).toBe("stale");
+  });
+  it("asks for a fresh page when the booking and its quotation no longer fit", () => {
+    for (const message of [
+      "this booking has no quotation",
+      "the quotation belongs to another customer",
+      "only an accepted quotation can fill a booking (it is draft)",
+      "the package was changed since you opened it",
+      "the quotation was changed since you opened it",
+      "the package is retired",
+      "the booking already has services typed by hand: choose the lines to add",
+    ]) {
+      expect(writeError({ code: "P0001", message }), message).toBe("stale");
+    }
   });
 });
 
@@ -1745,4 +1895,95 @@ describe("settings and segments", () => {
     [{}, { month: ["x"] }],
     [{}, { tag: ["A b"] }],
   ])("refuses a segment with %j %j", (over, lists) => expect(parseSegmentForm(many({ ...rules, ...(over as Record<string, string>) }, lists as Record<string, string[]>))).toEqual({ ok: false }));
+});
+
+describe("parseTripPackageForm", () => {
+  const SEEN = "2026-12-26T10:00:00.123456+00:00";
+  const pack = (over: Record<string, string> = {}) =>
+    parseTripPackageForm(
+      form({ packageName: "Umrah 10 nights", nights: "10", active: "on", l0service: "umrah", l0category: "economy", l0description: "Four to a room", l0price: "45000", ...over }),
+    );
+  const LINE = { service_type_code: "umrah", program_category_code: "economy", description: "Four to a room", price_per_person: 45000 };
+  const lines = (over: Record<string, string>) => {
+    const read = pack(over);
+    return read.ok ? read.value.lines : null;
+  };
+
+  it("reads a new package and an edited one", () => {
+    const value = { packageId: null, seen: null, name: "Umrah 10 nights", nights: 10, active: true, lines: [LINE] };
+    expect(pack()).toEqual({ ok: true, value });
+    expect(pack({ packageId: KEY, seen: SEEN, active: "" })).toEqual({ ok: true, value: { ...value, packageId: KEY, seen: SEEN, active: false } });
+  });
+  it("skips untouched lines and keeps the order of the others", () => {
+    expect(lines({ l1service: "", l1price: "", l3service: "visa", l3price: "0" })).toEqual([
+      LINE,
+      { service_type_code: "visa", program_category_code: null, description: null, price_per_person: 0 },
+    ]);
+  });
+  it("drops a category from a service that has none", () => {
+    expect(lines({ l0service: "hotel" })).toEqual([{ ...LINE, service_type_code: "hotel", program_category_code: null }]);
+  });
+  it("reads exactly the lines the form can show", () => {
+    expect(lines({ [`l${PACKAGE_LINES_MAX - 1}service`]: "visa", [`l${PACKAGE_LINES_MAX - 1}price`]: "10" })).toHaveLength(2);
+    expect(lines({ [`l${PACKAGE_LINES_MAX}service`]: "visa", [`l${PACKAGE_LINES_MAX}price`]: "10" })).toEqual([LINE]);
+    expect(packageFields()).toHaveLength(5 + 4 * PACKAGE_LINES_MAX);
+  });
+  it("refuses a half-filled line, a bad amount, a missing name and an edit that does not say what it saw", () => {
+    for (const over of <Record<string, string>[]>[
+      { packageName: "" },
+      { packageName: "x".repeat(121) },
+      { nights: "" },
+      { nights: "121" },
+      { l0service: "" },
+      { l0price: "" },
+      { l0price: "-1" },
+      { l0price: "1.234" },
+      { l0service: "", l0category: "", l0description: "", l0price: "" },
+      { l1description: "no service, no price" },
+      { packageId: KEY },
+      { packageId: KEY, seen: "yesterday" },
+      { packageId: "not-an-id", seen: SEEN },
+    ]) {
+      expect(pack(over), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parsePackageUseForm", () => {
+  const PACKAGE_SEEN = "2026-12-30T08:15:02.123456+00:00";
+  const use = (over: Record<string, string> = {}) => parsePackageUseForm(form({ quotationId: KEY, packageId: LEAD, travellers: "2", linesSeen: "0", [`seen-${LEAD}`]: PACKAGE_SEEN, ...over }));
+  it("reads the package, the travellers and how many lines the person saw", () => {
+    expect(use()).toEqual({ ok: true, value: { quotationId: KEY, packageId: LEAD, travellers: 2, linesSeen: 0, packageSeen: PACKAGE_SEEN } });
+  });
+  it("refuses anything the quotation could not take", () => {
+    for (const over of <Record<string, string>[]>[
+      { quotationId: "" },
+      { packageId: "" },
+      { travellers: "" },
+      { travellers: "0" },
+      { travellers: "1000" },
+      { travellers: "1.5" },
+      { linesSeen: "" },
+      { linesSeen: "-1" },
+      { [`seen-${LEAD}`]: "" },
+      { [`seen-${LEAD}`]: "yesterday" },
+    ]) {
+      expect(use(over), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseTripLinkForm", () => {
+  const link = (over: Record<string, string> = {}) => parseTripLinkForm(form({ bookingId: KEY, endsOn: "2025-02-03", ...over }));
+  it("reads the booking and the last day the link works", () => {
+    expect(link()).toEqual({ ok: true, value: { bookingId: KEY, endsOn: "2025-02-03" } });
+  });
+  it("leaves the last day to the database when none is chosen", () => {
+    expect(link({ endsOn: "" })).toEqual({ ok: true, value: { bookingId: KEY, endsOn: null } });
+  });
+  it("refuses a missing booking and a day that does not exist", () => {
+    for (const over of <Record<string, string>[]>[{ bookingId: "" }, { bookingId: "42" }, { endsOn: "2025-02-30" }, { endsOn: "tomorrow" }]) {
+      expect(link(over), JSON.stringify(over)).toEqual({ ok: false });
+    }
+  });
 });

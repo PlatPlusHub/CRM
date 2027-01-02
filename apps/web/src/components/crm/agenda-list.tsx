@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
 import { type getAgenda, getPassengerCustomers } from "@/lib/crm";
 import { zonedDay } from "@/lib/crm-params";
+import { customerPhones } from "@/lib/whatsapp";
 
 type Entry = Awaited<ReturnType<typeof getAgenda>>[number];
 type AgendaLabels = Awaited<ReturnType<typeof getTranslations<"Agenda">>>;
@@ -123,7 +124,7 @@ function Row({
   locale: string;
   format: Formatter;
   entry: Entry;
-  customer: { id: string; full_name: string; primary_phone: string | null } | undefined;
+  customer: ({ id: string; full_name: string } & Parameters<typeof customerPhones>[0]) | undefined;
 }) {
   const Icon = ICON[e.kind] ?? CalendarClock;
   const href = target(e, customer?.id);
@@ -161,7 +162,7 @@ function Row({
           </Badge>
         </Link>
       ) : null}
-      {e.kind === "birthday" && customer ? <WhatsApp locale={locale} phone={customer.primary_phone} messages={[["birthday", { name: e.title }]]} /> : null}
+      {e.kind === "birthday" && customer ? <WhatsApp locale={locale} phone={customerPhones(customer).chat} messages={[["birthday", { name: e.title }]]} /> : null}
     </li>
   );
 }

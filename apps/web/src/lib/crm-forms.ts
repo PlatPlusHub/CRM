@@ -34,7 +34,7 @@ import { type DetailKind, isDetailKind, SERVICE_DETAILS } from "./service-detail
  * changed since the page showed it, a value another record already holds, no one eligible to take a lead, a company whose
  * currency is not set, or anything else.
  */
-export type WriteError = "unsure" | "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "needsApproval" | "priceChanged" | "noFile" | "failed";
+export type WriteError = "unsure" | "invalid" | "denied" | "conflict" | "stale" | "duplicate" | "noHandler" | "noCurrency" | "priceCap" | "seasonTaken" | "needsApproval" | "priceChanged" | "noFile" | "failed";
 
 type Fields = { get(name: string): FormDataEntryValue | null };
 type ListFields = { getAll(name: string): FormDataEntryValue[] };
@@ -488,9 +488,10 @@ export function parseConversionForm(fields: Fields, now = Date.now()): Parsed<Co
 /**
  * A new quotation (create_quotation) for a customer, optionally from one of their leads. The currency is not taken from
  * the browser: the action reads the company's. The validity date, when given, ends at 23:59 Cairo time on that day; the
- * number is left to the database.
+ * number is left to the database. `from` names the quotation whose lines the form copies.
  */
-export type QuotationInput = { customerId: string; leadId: string | null; validUntil: string | null; key: string };
+/** `currency` is the one the page showed, for the prices of a copy. */
+export type QuotationInput = { customerId: string; leadId: string | null; validUntil: string | null; from: string | null; currency: string; key: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (day: string) => DATE.test(day) && zonedLocalToIso(`${day}T12:00`) !== null;
@@ -499,10 +500,11 @@ export function parseQuotationForm(fields: Fields): Parsed<QuotationInput> {
   const idempotencyKey = key(fields);
   const customerId = uuid(fields, "customerId");
   const leadId = uuid(fields, "leadId");
+  const from = uuid(fields, "from");
   const day = text(fields, "validUntil");
   const validUntil = DATE.test(day) ? zonedLocalToIso(`${day}T23:59`) : null;
-  if (!idempotencyKey || !customerId || leadId === undefined || (day && !validUntil)) return { ok: false };
-  return { ok: true, value: { customerId, leadId, validUntil, key: idempotencyKey } };
+  if (!idempotencyKey || !customerId || leadId === undefined || from === undefined || (day && !validUntil)) return { ok: false };
+  return { ok: true, value: { customerId, leadId, validUntil, from, currency: text(fields, "currency"), key: idempotencyKey } };
 }
 
 /** A sent quotation's later last day (renew_quotation), as the close of that day in Cairo; the database refuses a past or earlier one. */
@@ -531,6 +533,25 @@ export function parseQuotationItemForm(fields: Fields, now = Date.now()): Parsed
   const category = code(fields, "category");
   if (!quotationId || !serviceTypeCode || category === undefined || description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
   return { ok: true, value: { quotationId, serviceTypeCode, quantity: Number(quantity), unitPrice: Number(price), description, category: isPilgrimage(serviceTypeCode) ? category : null, since: replaySince(fields, now) } };
+}
+
+/**
+ * The lines a new quotation copies from another (copy_quotation): the ticked ones, each with the quantity, price and
+ * description as typed. The service and the category are not read here: the database takes them from the source line.
+ */
+export type CopiedLine = { item_id: string; quantity: number; unit_price: number; description: string | null };
+
+export function parseCopiedLines(fields: Fields & ListFields): Parsed<CopiedLine[]> {
+  const lines: CopiedLine[] = [];
+  for (const id of fields.getAll("use")) {
+    if (typeof id !== "string" || !isUuid(id)) return { ok: false };
+    const quantity = text(fields, `quantity-${id}`);
+    const price = text(fields, `unitPrice-${id}`);
+    const description = line(fields, `description-${id}`, 500);
+    if (description === undefined || !QUANTITY.test(quantity) || Number(quantity) <= 0 || !AMOUNT.test(price)) return { ok: false };
+    lines.push({ item_id: id, quantity: Number(quantity), unit_price: Number(price), description });
+  }
+  return lines.length ? { ok: true, value: lines } : { ok: false };
 }
 
 /** A quotation move (advance_quotation): `from` is the status the page showed. */
@@ -565,6 +586,13 @@ function placement(fields: Fields) {
   const [branchId = "", departmentId = "", ...rest] = text(fields, "placement").split("|");
   if (rest.length || !isUuid(branchId) || !isUuid(departmentId)) return null;
   return { branchId: branchId.toLowerCase(), departmentId: departmentId.toLowerCase() };
+}
+
+/** A trip link's last day (create_trip_link); empty leaves it to the database: the trip's last day, or 30 days. Stopping sends only the booking. */
+export function parseTripLinkForm(fields: Fields): Parsed<{ bookingId: string; endsOn: string | null }> {
+  const bookingId = uuid(fields, "bookingId");
+  const endsOn = day(fields, "endsOn");
+  return bookingId && endsOn !== undefined ? { ok: true, value: { bookingId, endsOn } } : { ok: false };
 }
 
 /**
@@ -650,6 +678,34 @@ export function parseBookingItemForm(fields: Fields, now = Date.now()): Parsed<B
       since: replaySince(fields, now),
     },
   };
+}
+
+/** Fill a booking with its accepted quotation's lines (add_quotation_lines_to_booking): all of them, or the ticked ones where the page asked. */
+export function parseQuotationLinesForm(fields: Fields & ListFields): Parsed<{ bookingId: string; lines: string[] | null }> {
+  const bookingId = uuid(fields, "bookingId");
+  if (!bookingId) return { ok: false };
+  if (text(fields, "choose") !== "1") return { ok: true, value: { bookingId, lines: null } };
+  const lines = fields.getAll("line").filter((id): id is string => typeof id === "string" && isUuid(id));
+  return lines.length && lines.length === fields.getAll("line").length ? { ok: true, value: { bookingId, lines } } : { ok: false };
+}
+
+type ItemCostInput = { bookingId: string; itemId: string; change: { cost_amount?: number; supplier_id?: string } };
+
+/**
+ * A booked service's cost and supplier. Only what the person changed is sent, so saving a supplier never puts back
+ * a cost that a colleague corrected after this page was opened.
+ */
+export function parseItemCostForm(fields: Fields): Parsed<ItemCostInput> {
+  const bookingId = uuid(fields, "bookingId");
+  const itemId = uuid(fields, "itemId");
+  const cost = text(fields, "costAmount");
+  const costWas = text(fields, "costWas");
+  const supplierId = uuid(fields, "supplier");
+  if (!bookingId || !itemId || supplierId === undefined || (cost && !AMOUNT.test(cost)) || (!cost && costWas)) return { ok: false };
+  const change: ItemCostInput["change"] = {};
+  if (cost && (!costWas || Number(cost) !== Number(costWas))) change.cost_amount = Number(cost);
+  if (supplierId && supplierId !== text(fields, "supplierWas")) change.supplier_id = supplierId;
+  return { ok: true, value: { bookingId, itemId, change } };
 }
 
 /** An item move (advance_booking_item): a cancel carries the database's cancellation reason code. */
@@ -1577,12 +1633,21 @@ export function writeError(error: { code?: string | null; message?: string | nul
       "a removed service detail does not change",
       "already has an invoice in",
       "is already settled",
+      "this booking has no quotation",
+      "the quotation belongs to another customer",
+      "only an accepted quotation can fill a booking",
+      "the package was changed since you opened it",
+      "the quotation was changed since you opened it",
+      "the package is retired",
+      "already has services typed by hand",
     ].some((m) => message.includes(m))
   ) {
     return "stale";
   }
   // assign_lead_round_robin found no active handler in the lead's branch and department.
   if (message.includes("no eligible employee")) return "noHandler";
+  // A second number in use for one service, category and season.
+  if (message.includes("pilgrimage_season_places_in_use_key")) return "seasonTaken";
   if (code === "23505") return "duplicate";
   // guard_quotation_item_price_cap: a Hajj or Umrah line above its cap, without a category, or in a category with no cap.
   if (/needs a pilgrimage category|price cap for category|^price above the/.test(message)) return "priceCap";
@@ -1783,6 +1848,78 @@ export function parsePriceCapForm(fields: Fields): Parsed<PriceCapInput> {
 }
 
 export const parsePriceCapId = (fields: Fields) => uuid(fields, "capId") ?? null;
+
+export type SeasonPlacesInput = { service: string; category: string | null; season: string; places: number; from: string; to: string; source: string };
+
+/** The Hajj or Umrah places of a season, by its table's limits. No category means the number covers them all. */
+export function parseSeasonPlacesForm(fields: Fields): Parsed<SeasonPlacesInput> {
+  const service = code(fields, "service");
+  const category = code(fields, "category");
+  const season = line(fields, "season", 60);
+  const places = whole(fields, "places", 1, 99999);
+  const from = text(fields, "from");
+  const to = text(fields, "to");
+  const source = line(fields, "source", 300);
+  if (!service || !isPilgrimage(service) || category === undefined || !season || !places || !source || !isDay(from) || !isDay(to) || to < from) return { ok: false };
+  return { ok: true, value: { service, category, season, places, from, to, source } };
+}
+
+export const parseSeasonPlacesId = (fields: Fields) => uuid(fields, "placesId") ?? null;
+
+export const PACKAGE_LINES_MAX = 30;
+const PACKAGE_LINE_FIELDS = ["service", "category", "description", "price"] as const;
+
+/** Every field name of the package form: its own, then each possible line's. */
+export const packageFields = () => [
+  "packageId",
+  "seen",
+  "packageName",
+  "nights",
+  "active",
+  ...Array.from({ length: PACKAGE_LINES_MAX }, (_, row) => PACKAGE_LINE_FIELDS.map((field) => `l${row}${field}`)).flat(),
+];
+
+export type TripPackageInput = {
+  packageId: string | null;
+  seen: string | null;
+  name: string;
+  nights: number;
+  active: boolean;
+  lines: { service_type_code: string; program_category_code: string | null; description: string | null; price_per_person: number }[];
+};
+
+/** A trip package by save_trip_package's limits. An untouched line is skipped; a price of 0 means included. */
+export function parseTripPackageForm(fields: Fields): Parsed<TripPackageInput> {
+  const packageId = uuid(fields, "packageId");
+  const seen = text(fields, "seen");
+  const name = line(fields, "packageName", 120);
+  const nights = whole(fields, "nights", 0, 120);
+  if (packageId === undefined || (packageId && Number.isNaN(Date.parse(seen))) || !name || nights == null) return { ok: false };
+  const lines: TripPackageInput["lines"] = [];
+  for (let row = 0; row < PACKAGE_LINES_MAX; row += 1) {
+    if (PACKAGE_LINE_FIELDS.every((field) => !text(fields, `l${row}${field}`))) continue;
+    const service = code(fields, `l${row}service`);
+    const category = code(fields, `l${row}category`);
+    const description = line(fields, `l${row}description`, 500);
+    const price = /^0+(\.0{1,2})?$/.test(text(fields, `l${row}price`)) ? 0 : money(fields, `l${row}price`);
+    if (!service || category === undefined || description === undefined || price == null) return { ok: false };
+    lines.push({ service_type_code: service, program_category_code: isPilgrimage(service) ? category : null, description, price_per_person: price });
+  }
+  if (lines.length === 0) return { ok: false };
+  return { ok: true, value: { packageId, seen: packageId ? seen : null, name, nights, active: text(fields, "active") === "on", lines } };
+}
+
+export type PackageUseInput = { quotationId: string; packageId: string; travellers: number; linesSeen: number; packageSeen: string };
+
+export function parsePackageUseForm(fields: Fields): Parsed<PackageUseInput> {
+  const quotationId = uuid(fields, "quotationId");
+  const packageId = uuid(fields, "packageId");
+  const travellers = whole(fields, "travellers", 1, 999);
+  const linesSeen = whole(fields, "linesSeen", 0, 99999);
+  const packageSeen = text(fields, `seen-${packageId}`);
+  if (!quotationId || !packageId || travellers == null || linesSeen == null || Number.isNaN(Date.parse(packageSeen))) return { ok: false };
+  return { ok: true, value: { quotationId, packageId, travellers, linesSeen, packageSeen } };
+}
 
 export type SegmentInput = { segmentId: string | null; name: string; tags: string[]; lastTripMin: number | null; lastTripMax: number | null; country: string | null; months: number[]; minSpend: number | null };
 

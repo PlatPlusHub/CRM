@@ -16,6 +16,7 @@ import { getLabels } from "@/lib/company-names";
 import { getInteractionTypes, getLead, getLeadAssignments, getLeadControls, getMarketingOptions, getTenantCurrency, listConversions } from "@/lib/crm";
 import { isFinished, LEAD_MOVES } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
+import { customerPhones } from "@/lib/whatsapp";
 
 /** Lead states app.lead_booking_readiness refuses to book from (an archived lead has no page). */
 const UNBOOKABLE_LEAD = new Set(["lost", "spam", "duplicate"]);
@@ -59,7 +60,8 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
   const { lead, interactions, timeline, actors, tags, tagCodes } = data;
   // The database takes tags and interactions from the lead's handler or a holder of ASSIGN_LEAD.
   const mayWork = controls.isHandler || controls.mayAssign;
-  const phone = lead.customer?.primary_phone ?? lead.customer_phone_snapshot;
+  const own = lead.customer ? customerPhones(lead.customer) : null;
+  const phone = own?.phone ?? lead.customer_phone_snapshot;
   return (
     <>
       <PageHeader
@@ -75,7 +77,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
         actions={
           <WhatsApp
             locale={locale}
-            phone={phone}
+            phone={own?.chat ?? phone}
             messages={(["hello", "followUp"] as const).map((key) => [key, { name: lead.customer?.full_name ?? lead.customer_name_snapshot ?? "" }] as const)}
           />
         }

@@ -594,3 +594,124 @@ test("a branch manager issues, reissues and voids a booking; a seller is neither
   await expect(moves(page).getByRole("button")).toHaveText([B.move.completed]);
   await stewardContext.close();
 });
+
+test("the travel itinerary prints the live services without retyping, and never a price, a cost or a cancelled service", async ({ page, browser, request }) => {
+  test.setTimeout(120_000);
+  await as(page, "seller");
+  const db = api(request, await tokenOf(page.context()));
+  const customer = unique("Laila Nabil");
+  const customerId = await newCustomer(db, customer);
+  const id = await newBooking(db, customerId, "Aswan winter trip");
+  const add = async (service: string) => {
+    const made = await db.rpc("create_booking_item", { p_booking_id: id, p_service_type_code: service, p_currency_code: "EGP", p_cost_amount: 1843297, p_selling_amount: 2956183, p_finance_approval_required: false });
+    expect(made.status()).toBe(200);
+    return (await made.json()) as string;
+  };
+  const hotel = await add("hotel");
+  const transport = await add("transport");
+  const dropped = await add("visa");
+  for (const to of ["pending", "confirmed"]) expect((await db.rpc("advance_booking_item", { p_booking_item_id: hotel, p_to_status: to })).status()).toBe(200);
+  expect((await db.rpc("advance_booking_item", { p_booking_item_id: dropped, p_to_status: "cancelled", p_reason: "e2e", p_cancellation_reason_code: "customer_cancelled" })).status()).toBe(200);
+  const family = unique("Nabil");
+  const traveller = await db.rpc("create_passenger", { p_customer_id: customerId, p_first_name: "Laila", p_family_name: family });
+  expect(traveller.status()).toBe(200);
+  expect((await db.rpc("link_passenger_to_booking_item", { p_booking_item_id: hotel, p_passenger_id: await traveller.json() })).ok()).toBe(true);
+
+  // The hotel stay is typed once, on the booking.
+  await page.goto(`/en/app/bookings/${id}`);
+  const D = B.serviceDetails;
+  const line = page.getByTestId("booking-item").filter({ has: page.locator("summary", { hasText: D.add.hotel }) });
+  await line.locator("summary", { hasText: D.add.hotel }).click();
+  const form = line.getByRole("form", { name: D.add.hotel });
+  const input = (name: string) => form.locator(`[id="${hotel}-hotel-${name}"]`);
+  await input("hotel_name").fill("Old Cataract");
+  await input("check_in_on").fill("2026-12-10");
+  await input("check_out_on").fill("2026-12-13");
+  await input("room_count").fill("1");
+  await input("confirmation_number").fill("OC-77812");
+  await form.getByRole("button", { name: D.add.hotel }).click();
+  await expect.poll(() => count(`select count(*) from public.booking_item_hotel_stays where booking_item_id = '${hotel}' and is_active`)).toBe(1);
+
+  // The booking opens its itinerary: two live services, the traveller and the hotel's own confirmation number.
+  await page.goto(`/en/app/bookings/${id}`);
+  await page.getByRole("link", { name: B.itinerary.title }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/app/bookings/${id}/itinerary$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(field(id, "booking_reference"));
+  const services = page.getByTestId("itinerary-service");
+  await expect(services).toHaveCount(2);
+  // This booking has no dates and no destination yet: the customer's paper leaves those lines out.
+  const facts = page.getByRole("region", { name: B.details }).filter({ visible: true });
+  await expect(facts).toContainText(customer);
+  await expect(facts.locator("dt")).toHaveText([B.customer]);
+  const stay = services.filter({ hasText: "Old Cataract" });
+  await expect(stay).toContainText("OC-77812");
+  await expect(stay.getByRole("list", { name: B.travellers })).toContainText(family);
+  await expect(stay.getByTestId("not-confirmed")).toHaveCount(0);
+  // The service nobody confirmed says so: a customer must not read it as booked.
+  await expect(services.getByTestId("not-confirmed")).toHaveText([B.itinerary.notConfirmed]);
+
+  // Nothing about money reaches the page, not even in the data behind it. The page is asked for afresh: after a click the
+  // document still holds the booking page's own data, where the seller may see the price.
+  const answer = await page.request.get(page.url());
+  expect(answer.status()).toBe(200);
+  const source = await answer.text();
+  expect(source).toContain("OC-77812");
+  const money = [/1,?843,?297/, /2,?956,?183/];
+  for (const amount of money) expect(source).not.toMatch(amount);
+  await expectAccessible(page);
+
+  // On paper it carries the company's head and names itself in both languages; the screen's buttons stay off it.
+  const head = page.getByTestId("letterhead");
+  await expect(head).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(head).toContainText(en.Letterhead.kind.itinerary);
+  await expect(head).toContainText(ar.Letterhead.kind.itinerary);
+  // The booking page left behind by the click stays in the document, hidden: neither its button nor its price is printed.
+  await expect(page.getByTestId("print").filter({ visible: true })).toHaveCount(0);
+  const paper = await page.locator("body").innerText();
+  expect(paper).toContain("OC-77812");
+  for (const amount of money) expect(paper).not.toMatch(amount);
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.getByTestId("print").filter({ visible: true })).toHaveCount(1);
+
+  // The hotel's own voucher: only the confirmed service offers one, and it says nothing of the rest of the trip.
+  const voucher = services.getByRole("link", { name: B.itinerary.voucher });
+  await expect(voucher).toHaveCount(1);
+  await voucher.click();
+  await expect(page).toHaveURL(new RegExp(`/itinerary\\?service=${hotel}$`));
+  const vouched = page.getByTestId("itinerary-service").filter({ visible: true });
+  await expect(vouched).toHaveCount(1);
+  await expect(vouched).toContainText("Old Cataract");
+  await expect(vouched).toContainText("OC-77812");
+  await expect(vouched).toContainText(family);
+  const slip = await (await page.request.get(page.url())).text();
+  expect(slip).toContain("OC-77812");
+  for (const secret of [...money, transport]) expect(slip).not.toMatch(secret);
+  await expectAccessible(page);
+  // A service nobody confirmed, a cancelled one and a made-up one have no voucher, even by address.
+  for (const none of [transport, dropped, id]) {
+    await page.goto(`/en/app/bookings/${id}/itinerary?service=${none}`);
+    await expect(page.getByText(B.itinerary.noVoucher)).toBeVisible();
+    await expect(page.getByTestId("itinerary-service")).toHaveCount(0);
+    await expect(page.getByTestId("print")).toHaveCount(0);
+  }
+
+  // Another company finds no such page.
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+  await as(other, "other");
+  for (const address of ["", `?service=${hotel}`]) {
+    await other.goto(`/en/app/bookings/${id}/itinerary${address}`);
+    await expect(other.getByRole("heading", { level: 1, name: en.NotFound.title })).toBeVisible();
+  }
+  await stranger.close();
+
+  // A cancelled booking prints nothing.
+  expect((await cancel(db, id)).status()).toBe(200);
+  await page.goto(`/en/app/bookings/${id}/itinerary`);
+  await expect(page.getByText(B.itinerary.nothing)).toBeVisible();
+  await expect(services).toHaveCount(0);
+  await expect(page.getByTestId("print")).toHaveCount(0);
+  await page.goto(`/en/app/bookings/${id}`);
+  await expect(page.getByRole("link", { name: B.itinerary.title })).toHaveCount(0);
+});

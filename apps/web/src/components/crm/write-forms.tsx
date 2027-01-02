@@ -12,7 +12,9 @@ import {
   addCustomerNote,
   addBookingItem,
   addPassenger,
+  addPackageToQuotation,
   addQuotationItem,
+  addQuotationLines,
   advanceBooking,
   advanceBookingItem,
   advanceCampaign,
@@ -40,6 +42,7 @@ import {
   recordConsent,
   recordConversion,
   recordInteraction,
+  saveItemCost,
   uploadDocument,
   addDocumentVersion,
   type FileState,
@@ -1252,9 +1255,22 @@ export function ConversionForm({ leadId, since, options, clickLinked }: { leadId
 /**
  * A new draft quotation for one customer, from one of their leads when the page came from it. The currency is the
  * company's and the number the database's; the browser sends only the customer, the lead, the validity date and the
- * form's key, under which the database makes one quotation.
+ * form's key, under which the database makes one quotation. With `copy` it also offers the lines of another quotation,
+ * each to keep, change or leave out before the draft is made.
  */
-export function QuotationForm({ idempotencyKey, customer, lead, currency }: { idempotencyKey: string; customer: { id: string; full_name: string }; lead: { id: string; title: string } | null; currency: string | null }) {
+export function QuotationForm({
+  idempotencyKey,
+  customer,
+  lead,
+  currency,
+  copy,
+}: {
+  idempotencyKey: string;
+  customer: { id: string; full_name: string };
+  lead: { id: string; title: string } | null;
+  currency: string | null;
+  copy?: { id: string; number: string; currency: string | null; items: CopiedItem[] };
+}) {
   const t = useTranslations("Quotations");
   const c = useTranslations("Crm.write");
   const locale = useLocale();
@@ -1266,6 +1282,7 @@ export function QuotationForm({ idempotencyKey, customer, lead, currency }: { id
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="customerId" value={customer.id} />
+      <input type="hidden" name="currency" value={currency ?? ""} />
       {lead ? <input type="hidden" name="leadId" value={lead.id} /> : null}
       <FieldGroup>
         <WriteAlert error={state?.error} />
@@ -1284,11 +1301,60 @@ export function QuotationForm({ idempotencyKey, customer, lead, currency }: { id
           <Input id="validUntil" name="validUntil" type="date" dir="ltr" className="w-fit" aria-describedby="validUntil-hint" defaultValue={v?.validUntil} />
           <FieldDescription id="validUntil-hint">{currency ? t("validHint", { currency }) : t("validHintNoCurrency")}</FieldDescription>
         </Field>
+        {copy ? (
+          <>
+            <input type="hidden" name="from" value={copy.id} />
+            {copy.currency !== currency ? <p className="text-sm font-medium">{t("copyCurrency", { number: copy.number, currency: copy.currency ?? "—" })}</p> : null}
+            {copy.items.map((item) => (
+              <CopiedLine key={item.id} item={item} currency={currency} priced={copy.currency === currency} values={v} hydrated={hydrated} />
+            ))}
+          </>
+        ) : null}
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("create")}
         </Button>
       </FieldGroup>
     </form>
+  );
+}
+
+type CopiedItem = { id: string; service_type_code: string; program_category_code: string | null; description: string | null; quantity: number; unit_price: number };
+
+/**
+ * One line of the quotation being copied. The tick is uncontrolled with its default kept in step, so React's form reset
+ * after a refusal keeps a line that was left out; a line left out sends nothing and its empty price blocks nothing.
+ */
+function CopiedLine({ item, currency, priced, values, hydrated }: { item: CopiedItem; currency: string | null; priced: boolean; values: Record<string, string> | undefined; hydrated: boolean }) {
+  const t = useTranslations("Quotations");
+  const crm = useLabels();
+  const [use, setUse] = useState(true);
+  const id = (name: string) => `${name}-${item.id}`;
+  const first = (name: string, own: string) => values?.[id(name)] ?? own;
+  return (
+    <fieldset data-testid="copied-line" className="flex flex-col gap-3 rounded-lg border p-3 sm:p-4">
+      <legend className="px-1 text-sm font-medium">
+        {codeLabel(crm, "serviceType", item.service_type_code)}
+        {item.program_category_code ? ` · ${codeLabel(crm, "pilgrimageCategory", item.program_category_code)}` : null}
+      </legend>
+      <label className={TICK_ROW}>
+        <input type="checkbox" name="use" value={item.id} defaultChecked={use} disabled={!hydrated} onChange={(event) => setUse(event.target.checked)} className={TICK} />
+        {t("copyUse")}
+      </label>
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Field className="sm:col-span-2">
+          <FieldLabel htmlFor={id("description")}>{t("description")}</FieldLabel>
+          <Input id={id("description")} name={id("description")} maxLength={500} dir="auto" disabled={!use} defaultValue={first("description", item.description ?? "")} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={id("quantity")}>{t("quantity")}</FieldLabel>
+          <Input id={id("quantity")} name={id("quantity")} type="number" inputMode="decimal" min="0.01" max={10000} step="0.01" dir="ltr" required disabled={!use} defaultValue={first("quantity", String(item.quantity))} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={id("unitPrice")}>{currency ? t("unitPrice", { currency }) : t("unitPriceLabel")}</FieldLabel>
+          <Input id={id("unitPrice")} name={id("unitPrice")} type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" required disabled={!use} defaultValue={first("unitPrice", priced ? String(item.unit_price) : "")} />
+        </Field>
+      </div>
+    </fieldset>
   );
 }
 
@@ -1374,6 +1440,43 @@ export function QuotationItemForm({
         <Button type="submit" disabled={!hydrated || pending} className="w-fit">
           {pending ? c("pending") : t("addItem")}
         </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+/** Fill a draft quotation from a trip package: every line at its price per person, for the travellers named. */
+export function UsePackageForm({ quotationId, linesSeen, packages }: { quotationId: string; linesSeen: number; packages: { id: string; name: string; price: string; seen: string }[] }) {
+  const t = useTranslations("Quotations");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const hydrated = useHydrated();
+  const [state, action, pending] = useActionState(addPackageToQuotation, undefined);
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("usePackage")} className="surface p-4" data-print="hide">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="quotationId" value={quotationId} />
+      <input type="hidden" name="linesSeen" value={linesSeen} />
+      {/* The version of each package this page shows: the one picked is refused when it has changed since. */}
+      {packages.map((pack) => <input key={pack.id} type="hidden" name={`seen-${pack.id}`} value={pack.seen} />)}
+      <FieldGroup>
+        <WriteAlert error={state?.error} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="use-package">{t("packagePick")}</FieldLabel>
+            <NativeSelect id="use-package" name="packageId" required defaultValue={v?.packageId ?? ""} aria-describedby="use-package-hint">
+              <NativeSelectOption value="" disabled>{c("choose")}</NativeSelectOption>
+              {packages.map((pack) => <NativeSelectOption key={pack.id} value={pack.id}>{t("packageOption", { name: pack.name, price: pack.price })}</NativeSelectOption>)}
+            </NativeSelect>
+            <FieldDescription id="use-package-hint">{t("usePackageHint")}</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="use-travellers">{t("packageTravellers")}</FieldLabel>
+            <Input id="use-travellers" name="travellers" type="number" inputMode="numeric" min={1} max={999} step={1} dir="ltr" required defaultValue={v?.travellers ?? 1} />
+          </Field>
+        </div>
+        <Button type="submit" disabled={!hydrated || pending} className="w-fit">{pending ? c("pending") : t("usePackageAdd")}</Button>
       </FieldGroup>
     </form>
   );
@@ -2162,6 +2265,131 @@ export function InternalLinkForm({ bookingId, itemId, since, places, defaultPlac
           <ReasonField id={id("reason")} label={t("optionalReason")} value={v?.reason} />
           <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
             {pending ? c("pending") : t("internalLink")}
+          </Button>
+        </FieldGroup>
+      </form>
+    </Disclosure>
+  );
+}
+
+/**
+ * One press that turns the accepted quotation's remaining lines into services of the booking. When services were already
+ * typed by hand (`choose`) no line is ticked until the person ticks it, so nothing already on the booking is booked a second time.
+ */
+export function QuotationLinesForm({
+  bookingId,
+  title,
+  choose,
+  lines,
+}: {
+  bookingId: string;
+  title: string;
+  choose: boolean;
+  lines: { id: string; text: string; amount: React.ReactNode }[];
+}) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(addQuotationLines, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} aria-label={t("addQuotationLines")} className="surface flex flex-col gap-3 p-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="bookingId" value={bookingId} />
+      {choose ? <input type="hidden" name="choose" value="1" /> : null}
+      <WriteAlert error={state?.error} />
+      <h3 className="font-medium">{title}</h3>
+      {choose ? <p className="text-sm font-medium">{t("quotationLinesChoose")}</p> : null}
+      <ul className="flex flex-col gap-1 text-sm">
+        {lines.map((line) => (
+          <li key={line.id} className="flex flex-wrap items-center justify-between gap-x-4">
+            {choose ? (
+              <label className={TICK_ROW}>
+                <input type="checkbox" name="line" value={line.id} disabled={!hydrated} className={TICK} />
+                {line.text}
+              </label>
+            ) : (
+              <span>{line.text}</span>
+            )}
+            <span>{line.amount}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted-foreground">{t("quotationLinesHint")}</p>
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : choose ? t("addChosenLines") : t("addQuotationLines")}
+      </Button>
+    </form>
+  );
+}
+
+type Named = { id: string; name: string };
+
+/** A booked service's cost and supplier: the cost only for who may enter it, and a supplier is replaced, never emptied. */
+export function ItemCostForm({
+  bookingId,
+  itemId,
+  currency,
+  cost,
+  supplier,
+  suppliers,
+}: {
+  bookingId: string;
+  itemId: string;
+  currency: string;
+  cost: number | null;
+  supplier: Named | null;
+  suppliers: Named[] | null;
+}) {
+  const t = useTranslations("Bookings");
+  const c = useTranslations("Crm.write");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState(saveItemCost, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const id = (name: string) => `${itemId}-cost-${name}`;
+  const known = supplier && suppliers && !suppliers.some((s) => s.id === supplier.id) ? [supplier, ...suppliers] : suppliers;
+  return (
+    <Disclosure title={t("costAndSupplier")} open={!!state?.error} className="shadow-none">
+      <form action={action} aria-label={t("costAndSupplier")}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <input type="hidden" name="supplierWas" value={supplier?.id ?? ""} />
+        <FieldGroup>
+          <WriteAlert error={state?.error} />
+          {cost === null ? null : (
+            <Field>
+              <input type="hidden" name="costWas" value={cost} />
+              <FieldLabel htmlFor={id("amount")}>{t("cost", { currency })}</FieldLabel>
+              <Input
+                id={id("amount")}
+                name="costAmount"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                dir="ltr"
+                required
+                defaultValue={v?.costAmount ?? cost}
+              />
+            </Field>
+          )}
+          {known ? (
+            <Field>
+              <FieldLabel htmlFor={id("supplier")}>{t("supplier")}</FieldLabel>
+              <NativeSelect id={id("supplier")} name="supplier" defaultValue={v?.supplier ?? supplier?.id ?? ""} className="w-full">
+                {supplier ? null : <NativeSelectOption value="">{t("noSupplier")}</NativeSelectOption>}
+                {known.map((s) => (
+                  <NativeSelectOption key={s.id} value={s.id}>
+                    {s.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          ) : null}
+          <Button type="submit" size="sm" disabled={!hydrated || pending} className="w-fit">
+            {pending ? c("pending") : t("saveCost")}
           </Button>
         </FieldGroup>
       </form>

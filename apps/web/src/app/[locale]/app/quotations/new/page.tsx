@@ -7,8 +7,10 @@ import { CreditWarning } from "@/components/crm/credit-warning";
 import { CustomerPicker } from "@/components/crm/customer-picker";
 import { Empty } from "@/components/crm/display";
 import { QuotationForm } from "@/components/crm/write-forms";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
-import { getQuotationOptions, getQuotationParties } from "@/lib/crm";
+import { getQuotation, getQuotationOptions, getQuotationParties } from "@/lib/crm";
 import { searchTerm } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
@@ -17,7 +19,8 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 /**
  * A new draft quotation. From a customer or lead page the customer comes in the address and is checked against what the
- * caller may see; from the menu the caller first searches for the customer to quote.
+ * caller may see; from the menu the caller first searches for the customer to quote. `from` names a quotation the caller
+ * may see: its lines are offered for the new draft, for the same customer or another one.
  */
 export default function NewQuotationPage({ params, searchParams }: PageProps<"/[locale]/app/quotations/new">) {
   return (
@@ -35,9 +38,20 @@ async function NewQuotation({ params, searchParams }: { params: Promise<{ locale
   await requireStaff(locale);
   const query = await searchParams;
   const customerId = one(query.customer);
-  const [options, q, crm] = await Promise.all([getQuotationOptions(), getTranslations({ locale, namespace: "Quotations" }), getLabels(locale)]);
+  const [options, copied, q, crm] = await Promise.all([
+    getQuotationOptions(),
+    getQuotation(one(query.from)),
+    getTranslations({ locale, namespace: "Quotations" }),
+    getLabels(locale),
+  ]);
+  const source = options.mayCreate && copied?.items.length ? copied : null;
+  const other = source ? (
+    <Button asChild variant="outline">
+      <Link href={`/app/quotations/new?from=${source.quotation.id}`}>{q("copyOther")}</Link>
+    </Button>
+  ) : null;
   const header = (
-    <PageHeader title={q("new")}>
+    <PageHeader title={q("new")} description={source ? q("copyFrom", { number: source.quotation.quotation_number }) : undefined} actions={customerId ? other : null}>
       <BackLink href="/app/quotations">{q("title")}</BackLink>
     </PageHeader>
   );
@@ -58,7 +72,14 @@ async function NewQuotation({ params, searchParams }: { params: Promise<{ locale
         {header}
         {parties ? <CreditWarning customerId={customerId} locale={locale} /> : null}
         {parties ? (
-          <QuotationForm key={idempotencyKey} idempotencyKey={idempotencyKey} customer={parties.customer} lead={parties.lead} currency={options.currency} />
+          <QuotationForm
+            key={idempotencyKey}
+            idempotencyKey={idempotencyKey}
+            customer={parties.customer}
+            lead={source ? null : parties.lead}
+            currency={options.currency}
+            copy={source ? { id: source.quotation.id, number: source.quotation.quotation_number, currency: source.quotation.currency_code, items: source.items } : undefined}
+          />
         ) : (
           <Empty icon={Building2}>{q("unquotable")}</Empty>
         )}
@@ -68,7 +89,15 @@ async function NewQuotation({ params, searchParams }: { params: Promise<{ locale
   return (
     <>
       {header}
-      <CustomerPicker locale={locale} pathname="/app/quotations/new" term={searchTerm(query.q)} label={q("pick")} empty={q("noCustomers")} testid="quote-customer" />
+      <CustomerPicker
+        locale={locale}
+        pathname="/app/quotations/new"
+        term={searchTerm(query.q)}
+        label={q("pick")}
+        empty={q("noCustomers")}
+        testid="quote-customer"
+        keep={source ? { from: source.quotation.id } : undefined}
+      />
     </>
   );
 }

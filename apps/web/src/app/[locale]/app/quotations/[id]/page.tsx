@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { Copy, FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
@@ -9,11 +9,12 @@ import { Busy } from "@/components/crm/busy";
 import { CreditWarning } from "@/components/crm/credit-warning";
 import { codeLabel, Facts, money, QuotationStatusBadge, Section, When } from "@/components/crm/display";
 import { Letterhead, TotalInWords } from "@/components/crm/letterhead";
-import { QuotationItemForm, QuotationMoves, QuotationRenewal } from "@/components/crm/write-forms";
+import { QuotationItemForm, QuotationMoves, QuotationRenewal, UsePackageForm } from "@/components/crm/write-forms";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
-import { getQuotation, getQuotationOptions, listPriceCaps } from "@/lib/crm";
+import { getQuotation, getQuotationOptions, listPriceCaps, listTripPackages } from "@/lib/crm";
 import { zonedDay } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
@@ -32,10 +33,11 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requireStaff(locale);
-  const [data, options, allCaps, q, crm, format] = await Promise.all([
+  const [data, options, allCaps, allPackages, q, crm, format] = await Promise.all([
     getQuotation(id),
     getQuotationOptions(),
     listPriceCaps(),
+    listTripPackages(),
     getTranslations({ locale, namespace: "Quotations" }),
     getLabels(locale),
     getFormatter({ locale }),
@@ -47,6 +49,7 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
   const draft = quotation.quotation_status_code === "draft";
   const currency = quotation.currency_code ?? options.currency;
   const today = zonedDay(since);
+  const offered = allPackages.filter((pack) => pack.is_active && pack.currency_code === currency);
   const caps = allCaps
     .filter((cap) => cap.currency_code === currency && cap.valid_from <= today && cap.valid_to >= today)
     .map((cap) => ({ service: cap.service_type_code, category: cap.program_category_code, amount: cap.cap_amount }));
@@ -59,7 +62,19 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
     <>
       <Letterhead kind="quotation" branchId={quotation.owner_branch_id} />
       <PageHeader icon={FileText} title={quotation.quotation_number} description={<QuotationStatusBadge t={crm} code={quotation.quotation_status_code} />}
-        actions={<PrintButton label={q("print")} />}
+        actions={
+          <>
+            {options.mayCreate && items.length ? (
+              <Button asChild variant="outline" data-print="hide">
+                <Link href={`/app/quotations/new?from=${quotation.id}${quotation.customer ? `&customer=${quotation.customer.id}` : ""}`}>
+                  <Copy aria-hidden />
+                  {q("copy")}
+                </Link>
+              </Button>
+            ) : null}
+            <PrintButton label={q("print")} />
+          </>
+        }
       >
         <BackLink href="/app/quotations">{q("title")}</BackLink>
       </PageHeader>
@@ -121,7 +136,17 @@ async function Quotation({ params }: { params: Promise<{ locale: string; id: str
         {!draft ? (
           <p className="text-sm text-muted-foreground" data-print="hide">{q("itemsDraftOnly")}</p>
         ) : !options.mayCreate ? null : currency ? (
-          <QuotationItemForm key={since} quotationId={quotation.id} since={since} services={options.services} categories={options.categories} caps={caps} currency={currency} />
+          <>
+            <QuotationItemForm key={since} quotationId={quotation.id} since={since} services={options.services} categories={options.categories} caps={caps} currency={currency} />
+            {offered.length > 0 ? (
+              <UsePackageForm
+                key={`use-${since}`}
+                quotationId={quotation.id}
+                linesSeen={items.length}
+                packages={offered.map((pack) => ({ id: pack.id, name: pack.name, price: money(format, pack.price, pack.currency_code) ?? "", seen: pack.updated_at }))}
+              />
+            ) : null}
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">{q("noCurrency")}</p>
         )}
