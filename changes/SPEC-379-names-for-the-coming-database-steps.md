@@ -3,8 +3,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -850,31 +850,31 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 
 ## Acceptance Criteria
 
-- [ ] Accepted content: the Arabic names. `check: blob apps/web/messages/ar.json affc7fbbb60885c234f0115b91c0ffdab6642df3`
-- [ ] Accepted content: the English names. `check: blob apps/web/messages/en.json 2d088ad4bd902d7f61e379b1dd9e6191aef42a70`
-- [ ] Accepted content: the task view of the agenda. `check: blob apps/web/src/lib/crm-params.ts 38b0bd63e162bb9649477d06414d40134af8e7de`
-- [ ] Accepted content: the reader of whole answers. `check: blob apps/web/src/lib/rows.ts c784db1e21f76ec8d270deb41903033a1703c48a`
-- [ ] Accepted content: its unit test. `check: blob apps/web/src/lib/rows.test.ts fa5bcc4a5260824d55bf52cb3334111d7e97bfbc`
-- [ ] Accepted content: the reads of the choices. `check: blob apps/web/src/lib/crm.ts 50cd15d2654a4ee89210c1f31b7165f2856a4602`
-- [ ] Accepted content: the read of the names a company gave. `check: blob apps/web/src/lib/company-names.ts ce0e52c0a43db066af3bc39a53f5a309b6f62027`
-- [ ] Accepted content: the lists a company may word itself. `check: blob apps/web/src/lib/labels.ts 65342d205faabab243a5641e40f88e615c47c93a`
-- [ ] Accepted content: the page of those lists. `check: blob apps/web/src/app/[locale]/app/admin/lists/page.tsx fa7b6f2739f96d81ac207452f932a3269b5d4ad4`
-- [ ] Accepted content: the browser test of those lists. `check: blob apps/web/e2e/control.spec.ts f47a994a47dd9d11001a626d549eb723737f5d4a`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The root package manifest is unchanged. `check: same package.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
-- [ ] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 354 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] Accepted content: the Arabic names. `check: blob apps/web/messages/ar.json affc7fbbb60885c234f0115b91c0ffdab6642df3`
+- [x] Accepted content: the English names. `check: blob apps/web/messages/en.json 2d088ad4bd902d7f61e379b1dd9e6191aef42a70`
+- [x] Accepted content: the task view of the agenda. `check: blob apps/web/src/lib/crm-params.ts 38b0bd63e162bb9649477d06414d40134af8e7de`
+- [x] Accepted content: the reader of whole answers. `check: blob apps/web/src/lib/rows.ts c784db1e21f76ec8d270deb41903033a1703c48a`
+- [x] Accepted content: its unit test. `check: blob apps/web/src/lib/rows.test.ts fa5bcc4a5260824d55bf52cb3334111d7e97bfbc`
+- [x] Accepted content: the reads of the choices. `check: blob apps/web/src/lib/crm.ts 50cd15d2654a4ee89210c1f31b7165f2856a4602`
+- [x] Accepted content: the read of the names a company gave. `check: blob apps/web/src/lib/company-names.ts ce0e52c0a43db066af3bc39a53f5a309b6f62027`
+- [x] Accepted content: the lists a company may word itself. `check: blob apps/web/src/lib/labels.ts 65342d205faabab243a5641e40f88e615c47c93a`
+- [x] Accepted content: the page of those lists. `check: blob apps/web/src/app/[locale]/app/admin/lists/page.tsx fa7b6f2739f96d81ac207452f932a3269b5d4ad4`
+- [x] Accepted content: the browser test of those lists. `check: blob apps/web/e2e/control.spec.ts f47a994a47dd9d11001a626d549eb723737f5d4a`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The root package manifest is unchanged. `check: same package.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @270d98fdc584614692dc62bb6fe6c71ec9e8fab6`
+- [x] Repository consistency is CLEAN, the five guard suites pass, and the web checks (install, lint, type check, Vitest, Knip, build, 354 end-to-end tests with zero axe violations against the local stack) pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -912,12 +912,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 06981A1766471462715555A1436D2A6F9705766C1199FBEDEEBFC4CA666FC03D, allocated blob bf2085361e1eb89d1ae1985072eae5d21a6e24e3, the ten changed web files (each Git blob equal to the Draft's), the 14 unchanged files and the declared scope verified; the guards and the apps/web npm commands (clean install, lint, typecheck, unit tests, knip, build and the Playwright e2e suite) ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db203 (database id 7726003186349219872) from a clean clone at 529c53a72fc0a5451456d80ff451ba17c97b507a, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 309 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt 341749b369ffcbc0e9a5ab138ca843c0c0d12ec232a6c6a0312009c37e7bccd9, finishHead 529c53a72fc0a5451456d80ff451ba17c97b507a, profiles REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 341749b369ffcbc0e9a5ab138ca843c0c0d12ec232a6c6a0312009c37e7bccd9 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
