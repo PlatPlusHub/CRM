@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -9959,89 +9959,89 @@ Post-Implementation Proof Obligation: All of the following must hold:
 77. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 75. Set `Last Completed: **SPEC-382: Packages, a trip link for the customer and season places.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] Each line of an accepted quotation enters its booking once. `check: blob supabase/migrations/20261227140000_quotation_lines_into_booking.sql 0a9690c5e00c97ca009a120588f6c04027f4ec1e`
-- [ ] A changed cost or supplier leaves an entry without an amount. `check: blob supabase/migrations/20261227150000_a_booked_services_cost_and_supplier_leave_a_record.sql eab4b9e4f2fa24a220d109eab9a5a8b326a95e96`
-- [ ] A saved package fills a draft quotation. `check: blob supabase/migrations/20261227160000_trip_packages.sql 84cf72acd50afe0ca7bec4687339935d91c0dd98`
-- [ ] A customer opens the trip by a private link that names nobody. `check: blob supabase/migrations/20261227170000_customer_trip_link.sql 29f06ee52e992c3ef4bc91b4f15080f7137e3c86`
-- [ ] Chosen lines of a quotation become one new draft. `check: blob supabase/migrations/20261227180000_copy_quotation.sql 215003b22627f3e28ecd3d18d6aac641ba14b63d`
-- [ ] An added phone or e-mail fills the empty field of the customer. `check: blob supabase/migrations/20261227190000_added_contact_reaches_the_customer.sql 470867718fc79a5739c20f2182badf19a742239c`
-- [ ] The season board compares places with named pilgrims. `check: blob supabase/migrations/20261227200000_pilgrimage_season_places.sql d7e0757e92c592c763e77166c588bbe18a21ec03`
-- [ ] Test 237 proves the quotation lines. `check: blob supabase/tests/237_quotation_lines_into_booking_test.sql 7215ea3d939d81d7fd0b6ff74fb91db190529a5a`
-- [ ] Test 238 proves the cost and supplier entries. `check: blob supabase/tests/238_booking_item_cost_and_supplier_events_test.sql 05758e53d253cbbd32fe4690cbc73f09abfde8f3`
-- [ ] Test 239 proves the packages. `check: blob supabase/tests/239_trip_packages_test.sql b26aecbd5ec799a95bc19f56d698d3c77c1e57e3`
-- [ ] Test 240 proves the trip link and searches it for leaks. `check: blob supabase/tests/240_customer_trip_link_test.sql 6b81b6705a68983738fbc71c9fd3dee13a66d45c`
-- [ ] Test 241 proves the copy. `check: blob supabase/tests/241_copy_quotation_test.sql 8f26790d33fe8baa53cd585659f928aa110291e7`
-- [ ] Test 242 proves the added contact. `check: blob supabase/tests/242_added_contact_reaches_the_customer_test.sql 46f308d28e6f87f474f404e3bddd51edf60df449`
-- [ ] Test 243 proves the season board. `check: blob supabase/tests/243_pilgrimage_season_places_test.sql dee10b6d006e3a189ce6035b874eae22652a03b9`
-- [ ] Browser tests prove the quotation lines on the booking. `check: blob apps/web/e2e/quotation-lines.spec.ts dbbfedf963c136758d81945eae1c8b41d9b1862f`
-- [ ] Browser tests prove the packages. `check: blob apps/web/e2e/packages.spec.ts 4f95ea1749a9e448e05e106fecbe57418f730ef9`
-- [ ] Browser tests prove the trip link without a sign-in. `check: blob apps/web/e2e/trip-link.spec.ts 64081754b0d773d019d60af9139c067473d61c61`
-- [ ] Browser tests prove the copy. `check: blob apps/web/e2e/copy-quotation.spec.ts 7d1979b8d5b389dcef5da0e31f19de5a3ca85846`
-- [ ] Browser tests prove the season places. `check: blob apps/web/e2e/seasons.spec.ts 5815f01420898bb2a4f4823ec9e6567ee1da6646`
-- [ ] The itinerary and voucher carry no price. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/itinerary/page.tsx 84be334539aad1f3554f0d1417eab6cb33d7f7ad`
-- [ ] Staff see the places of a season beside what is used. `check: blob apps/web/src/app/[locale]/app/bookings/seasons/page.tsx 402af3e7486fe72c2ce13671ce680f6f2d8f7bbf`
-- [ ] The customer's trip page needs no sign-in and is listed nowhere. `check: blob apps/web/src/app/[locale]/trip/[code]/page.tsx 74c1d53b83715bc6004bccb3f335a739e6b377c8`
-- [ ] The services have one order on every paper. `check: blob apps/web/src/components/crm/booking-services.ts 9488f9c42f029a73dcff78b315e51fe2d2b6008e`
-- [ ] The booking page shows the working links. `check: blob apps/web/src/components/crm/trip-link-section.tsx ede52bcc19e936e65b76f3f577fa422827d78973`
-- [ ] The form shows a new address once. `check: blob apps/web/src/components/crm/trip-link.tsx eef8b9618ecc3a9bb9c00cb1fc3ed0687b4bbaf5`
-- [ ] The trip page asks as a signed-out visitor. `check: blob apps/web/src/lib/trip.ts 114d8dd9a598f75816d9cd170fbc7201e8d86d9d`
-- [ ] A code of another form is never looked up. `check: blob apps/web/src/lib/trip-code.ts df01a1ced99570e0c75572d2de4c8645df1de7a7`
-- [ ] Unit tests prove the form of a trip code. `check: blob apps/web/src/lib/trip-code.test.ts 6e0135695d3aa319594cc517e11ad1a34f96f3ab`
-- [ ] The smoke test expects the four new tables and the three new catalog values. `check: blob scripts/verify_database.sql e09117f67a27f5c0c36f718b77db11001a735b0c`
-- [ ] Test 06 reads past quoted text and into each inner rule. `check: blob supabase/tests/06_rls_initplan_wrapping_test.sql 5fbf892d4dc804278c85b0e55420e8d07dddedd4`
-- [ ] Test 104 names the function that keeps a confirmed list. `check: blob supabase/tests/104_booking_item_passenger_manifest_surface_test.sql 91e6150fe93dee7664e582790282bee10ac8359b`
-- [ ] Test 10 counts one more table. `check: blob supabase/tests/10_grant_model_test.sql b677b94dc829b2c77b70957e957ea0a32714420a`
-- [ ] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql eca69552bfbc49c215fb66eeda5af1e00f585918`
-- [ ] Test 102 counts the new tables. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql c8bc71194ffc47e0c9e0c357b3690e12068f3e3b`
-- [ ] Test 105 names the one new key. `check: blob supabase/tests/105_booking_item_service_door_test.sql 9fa1094538bc972908d8e023c29ee1cef06ccf93`
-- [ ] Test 187 names the new table and three emitted events. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 3ac288fa3d4a4508c919f3a5bc2fff69db6c7c7e`
-- [ ] Test 195 reaches the new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 6320cbdfe21dd8e1b72c68955ff46386e941f2ef`
-- [ ] Test 196 reaches each new refusal. `check: blob supabase/tests/196_each_function_refusal_is_reached_by_a_call_test.sql 37141f110089d4b3b0b3783aeebc23b144384417`
-- [ ] Canon 27 describes the new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md c8b7b711d1373d0320d3dd46d9d84044b7a37ee2`
-- [ ] Canon 28 describes the new right. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md f51d6836d37b1114ca1b03e9361faa9f78075788`
-- [ ] Canon 31 describes the new tables. `check: blob _ORVION_CANONICAL/31_schema_draft.md 791f98ae890dde2bfa89c6ebbba188073b33f919`
-- [ ] The local test company has the data of this step. `check: blob apps/web/scripts/local-fixture.mjs fe75403f8a9d4e0a2470684de74dbe25715f54e3`
-- [ ] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 04c38c098b747bc04a2562aa5b71a424f19c4a3d`
-- [ ] The record reads include packages, links and places. `check: blob apps/web/src/lib/crm.ts e3df8022559a44ce32f3589df060ee5fa230f5ac`
-- [ ] The new forms are parsed strictly. `check: blob apps/web/src/lib/crm-forms.ts 2a89def9b24a7886dd79a31748dcefaa477d088f`
-- [ ] Unit tests prove the new form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts 4f9b026f96020cf2c5875585d32715f249aabc1d`
-- [ ] One rule picks the phone for WhatsApp. `check: blob apps/web/src/lib/whatsapp.ts 5285bc813d435d68a1938ee088fad19aa09c7165`
-- [ ] Unit tests prove the phone rule. `check: blob apps/web/src/lib/whatsapp.test.ts 2abde7f03b8cfa9577f17f8a7d858eb38864b2d8`
-- [ ] The new record actions run as the signed-in person. `check: blob apps/web/src/app/actions/crm.ts e4eabc8a3662f92adaf5221ae81c3e4ae7ef7402`
-- [ ] Packages and places are saved as the signed-in person. `check: blob apps/web/src/app/actions/settings.ts 38a0389d36af96db13fd4ca08ffad1642200db64`
-- [ ] The agenda uses the same phone rule. `check: blob apps/web/src/components/crm/agenda-list.tsx b3070f320b631a0888fd60abaca6fbf4bb94b2df`
-- [ ] The letterhead heads the itinerary. `check: blob apps/web/src/components/crm/letterhead.tsx 738a75595f5179f3ae15e78779f1389639071d82`
-- [ ] The settings hold packages and season places. `check: blob apps/web/src/components/crm/settings-forms.tsx 66c78bae904d6acecb7eb013429b3a7e7e7ecc47`
-- [ ] The record forms copy, fill and price. `check: blob apps/web/src/components/crm/write-forms.tsx 5ab45623c7debb5733b4e133a3692e01f33821fa`
-- [ ] The booking page takes the lines and shows the link. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 54f3cab0182c811e08315a363e1ba27d153d61c3`
-- [ ] The bookings page links to the season places. `check: blob apps/web/src/app/[locale]/app/bookings/page.tsx d638f397640a2428faa7bdffff0908ed6c1aa8f8`
-- [ ] The customer page uses the same phone rule. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx d19e11d0c336566b14aa940ad70363357c7a25cf`
-- [ ] The lead page uses the same phone rule. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx 0eee55bf5abbe8cb1537e1826d8edd6645302a10`
-- [ ] The quotation page takes a package and offers a copy. `check: blob apps/web/src/app/[locale]/app/quotations/[id]/page.tsx 36ad4470e1144e440245b0eeeb96347595db11d3`
-- [ ] A new quotation starts from an earlier one. `check: blob apps/web/src/app/[locale]/app/quotations/new/page.tsx f242f33484dd273c881db5ad553475562b9e02c8`
-- [ ] The segment page uses the same phone rule. `check: blob apps/web/src/app/[locale]/app/segments/[id]/page.tsx 7967b9639f227e3ed9d8c2906295e021a193fd5e`
-- [ ] The settings page lists the packages. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 34013cc6d0103d55f60dd9315df8cf458695bbe5`
-- [ ] Every new screen text exists in English. `check: blob apps/web/messages/en.json 64a97df954bcf3fd853e8e1554834f8ef420eb42`
-- [ ] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 1889152e8567c1170a3d5d5d686ea74b23a5b48f`
-- [ ] Browser tests prove the itinerary carries no price. `check: blob apps/web/e2e/bookings.spec.ts c8b6efa9ef98a8bc14e5106669000bf0917f2cce`
-- [ ] A copy whose answer is lost is made once. `check: blob apps/web/e2e/lost-answer.spec.ts 5898b2855f5b36b040f2a6f9e45eb83e8fc484d6`
-- [ ] The shared browser test data is bound. `check: blob apps/web/e2e/fixtures.ts a13d39ca57acab1e583811ab9e92e22878a4d9f6`
-- [ ] The staff browser helper is bound. `check: blob apps/web/e2e/staff.ts 67756999c8032e431545203f7332faa03fd9be96`
-- [ ] The API contract names the new functions. `check: blob reports/master/MASTER_API_CONTRACT.md 58a4680f2c6a7cfbade66a960821029c3c39e85a`
-- [ ] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md 5053d0228e2721320d82531a8f41894f1063afb2`
-- [ ] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 53967ef6a066e238eda093bf6eadab661ffa2452`
-- [ ] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 9e3e440ab90d96e7ecb001dc25626d77fd088331`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The root package manifest is unchanged. `check: same package.json @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **243 files / 6,158 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] Each line of an accepted quotation enters its booking once. `check: blob supabase/migrations/20261227140000_quotation_lines_into_booking.sql 0a9690c5e00c97ca009a120588f6c04027f4ec1e`
+- [x] A changed cost or supplier leaves an entry without an amount. `check: blob supabase/migrations/20261227150000_a_booked_services_cost_and_supplier_leave_a_record.sql eab4b9e4f2fa24a220d109eab9a5a8b326a95e96`
+- [x] A saved package fills a draft quotation. `check: blob supabase/migrations/20261227160000_trip_packages.sql 84cf72acd50afe0ca7bec4687339935d91c0dd98`
+- [x] A customer opens the trip by a private link that names nobody. `check: blob supabase/migrations/20261227170000_customer_trip_link.sql 29f06ee52e992c3ef4bc91b4f15080f7137e3c86`
+- [x] Chosen lines of a quotation become one new draft. `check: blob supabase/migrations/20261227180000_copy_quotation.sql 215003b22627f3e28ecd3d18d6aac641ba14b63d`
+- [x] An added phone or e-mail fills the empty field of the customer. `check: blob supabase/migrations/20261227190000_added_contact_reaches_the_customer.sql 470867718fc79a5739c20f2182badf19a742239c`
+- [x] The season board compares places with named pilgrims. `check: blob supabase/migrations/20261227200000_pilgrimage_season_places.sql d7e0757e92c592c763e77166c588bbe18a21ec03`
+- [x] Test 237 proves the quotation lines. `check: blob supabase/tests/237_quotation_lines_into_booking_test.sql 7215ea3d939d81d7fd0b6ff74fb91db190529a5a`
+- [x] Test 238 proves the cost and supplier entries. `check: blob supabase/tests/238_booking_item_cost_and_supplier_events_test.sql 05758e53d253cbbd32fe4690cbc73f09abfde8f3`
+- [x] Test 239 proves the packages. `check: blob supabase/tests/239_trip_packages_test.sql b26aecbd5ec799a95bc19f56d698d3c77c1e57e3`
+- [x] Test 240 proves the trip link and searches it for leaks. `check: blob supabase/tests/240_customer_trip_link_test.sql 6b81b6705a68983738fbc71c9fd3dee13a66d45c`
+- [x] Test 241 proves the copy. `check: blob supabase/tests/241_copy_quotation_test.sql 8f26790d33fe8baa53cd585659f928aa110291e7`
+- [x] Test 242 proves the added contact. `check: blob supabase/tests/242_added_contact_reaches_the_customer_test.sql 46f308d28e6f87f474f404e3bddd51edf60df449`
+- [x] Test 243 proves the season board. `check: blob supabase/tests/243_pilgrimage_season_places_test.sql dee10b6d006e3a189ce6035b874eae22652a03b9`
+- [x] Browser tests prove the quotation lines on the booking. `check: blob apps/web/e2e/quotation-lines.spec.ts dbbfedf963c136758d81945eae1c8b41d9b1862f`
+- [x] Browser tests prove the packages. `check: blob apps/web/e2e/packages.spec.ts 4f95ea1749a9e448e05e106fecbe57418f730ef9`
+- [x] Browser tests prove the trip link without a sign-in. `check: blob apps/web/e2e/trip-link.spec.ts 64081754b0d773d019d60af9139c067473d61c61`
+- [x] Browser tests prove the copy. `check: blob apps/web/e2e/copy-quotation.spec.ts 7d1979b8d5b389dcef5da0e31f19de5a3ca85846`
+- [x] Browser tests prove the season places. `check: blob apps/web/e2e/seasons.spec.ts 5815f01420898bb2a4f4823ec9e6567ee1da6646`
+- [x] The itinerary and voucher carry no price. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/itinerary/page.tsx 84be334539aad1f3554f0d1417eab6cb33d7f7ad`
+- [x] Staff see the places of a season beside what is used. `check: blob apps/web/src/app/[locale]/app/bookings/seasons/page.tsx 402af3e7486fe72c2ce13671ce680f6f2d8f7bbf`
+- [x] The customer's trip page needs no sign-in and is listed nowhere. `check: blob apps/web/src/app/[locale]/trip/[code]/page.tsx 74c1d53b83715bc6004bccb3f335a739e6b377c8`
+- [x] The services have one order on every paper. `check: blob apps/web/src/components/crm/booking-services.ts 9488f9c42f029a73dcff78b315e51fe2d2b6008e`
+- [x] The booking page shows the working links. `check: blob apps/web/src/components/crm/trip-link-section.tsx ede52bcc19e936e65b76f3f577fa422827d78973`
+- [x] The form shows a new address once. `check: blob apps/web/src/components/crm/trip-link.tsx eef8b9618ecc3a9bb9c00cb1fc3ed0687b4bbaf5`
+- [x] The trip page asks as a signed-out visitor. `check: blob apps/web/src/lib/trip.ts 114d8dd9a598f75816d9cd170fbc7201e8d86d9d`
+- [x] A code of another form is never looked up. `check: blob apps/web/src/lib/trip-code.ts df01a1ced99570e0c75572d2de4c8645df1de7a7`
+- [x] Unit tests prove the form of a trip code. `check: blob apps/web/src/lib/trip-code.test.ts 6e0135695d3aa319594cc517e11ad1a34f96f3ab`
+- [x] The smoke test expects the four new tables and the three new catalog values. `check: blob scripts/verify_database.sql e09117f67a27f5c0c36f718b77db11001a735b0c`
+- [x] Test 06 reads past quoted text and into each inner rule. `check: blob supabase/tests/06_rls_initplan_wrapping_test.sql 5fbf892d4dc804278c85b0e55420e8d07dddedd4`
+- [x] Test 104 names the function that keeps a confirmed list. `check: blob supabase/tests/104_booking_item_passenger_manifest_surface_test.sql 91e6150fe93dee7664e582790282bee10ac8359b`
+- [x] Test 10 counts one more table. `check: blob supabase/tests/10_grant_model_test.sql b677b94dc829b2c77b70957e957ea0a32714420a`
+- [x] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql eca69552bfbc49c215fb66eeda5af1e00f585918`
+- [x] Test 102 counts the new tables. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql c8bc71194ffc47e0c9e0c357b3690e12068f3e3b`
+- [x] Test 105 names the one new key. `check: blob supabase/tests/105_booking_item_service_door_test.sql 9fa1094538bc972908d8e023c29ee1cef06ccf93`
+- [x] Test 187 names the new table and three emitted events. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 3ac288fa3d4a4508c919f3a5bc2fff69db6c7c7e`
+- [x] Test 195 reaches the new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql 6320cbdfe21dd8e1b72c68955ff46386e941f2ef`
+- [x] Test 196 reaches each new refusal. `check: blob supabase/tests/196_each_function_refusal_is_reached_by_a_call_test.sql 37141f110089d4b3b0b3783aeebc23b144384417`
+- [x] Canon 27 describes the new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md c8b7b711d1373d0320d3dd46d9d84044b7a37ee2`
+- [x] Canon 28 describes the new right. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md f51d6836d37b1114ca1b03e9361faa9f78075788`
+- [x] Canon 31 describes the new tables. `check: blob _ORVION_CANONICAL/31_schema_draft.md 791f98ae890dde2bfa89c6ebbba188073b33f919`
+- [x] The local test company has the data of this step. `check: blob apps/web/scripts/local-fixture.mjs fe75403f8a9d4e0a2470684de74dbe25715f54e3`
+- [x] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 04c38c098b747bc04a2562aa5b71a424f19c4a3d`
+- [x] The record reads include packages, links and places. `check: blob apps/web/src/lib/crm.ts e3df8022559a44ce32f3589df060ee5fa230f5ac`
+- [x] The new forms are parsed strictly. `check: blob apps/web/src/lib/crm-forms.ts 2a89def9b24a7886dd79a31748dcefaa477d088f`
+- [x] Unit tests prove the new form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts 4f9b026f96020cf2c5875585d32715f249aabc1d`
+- [x] One rule picks the phone for WhatsApp. `check: blob apps/web/src/lib/whatsapp.ts 5285bc813d435d68a1938ee088fad19aa09c7165`
+- [x] Unit tests prove the phone rule. `check: blob apps/web/src/lib/whatsapp.test.ts 2abde7f03b8cfa9577f17f8a7d858eb38864b2d8`
+- [x] The new record actions run as the signed-in person. `check: blob apps/web/src/app/actions/crm.ts e4eabc8a3662f92adaf5221ae81c3e4ae7ef7402`
+- [x] Packages and places are saved as the signed-in person. `check: blob apps/web/src/app/actions/settings.ts 38a0389d36af96db13fd4ca08ffad1642200db64`
+- [x] The agenda uses the same phone rule. `check: blob apps/web/src/components/crm/agenda-list.tsx b3070f320b631a0888fd60abaca6fbf4bb94b2df`
+- [x] The letterhead heads the itinerary. `check: blob apps/web/src/components/crm/letterhead.tsx 738a75595f5179f3ae15e78779f1389639071d82`
+- [x] The settings hold packages and season places. `check: blob apps/web/src/components/crm/settings-forms.tsx 66c78bae904d6acecb7eb013429b3a7e7e7ecc47`
+- [x] The record forms copy, fill and price. `check: blob apps/web/src/components/crm/write-forms.tsx 5ab45623c7debb5733b4e133a3692e01f33821fa`
+- [x] The booking page takes the lines and shows the link. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 54f3cab0182c811e08315a363e1ba27d153d61c3`
+- [x] The bookings page links to the season places. `check: blob apps/web/src/app/[locale]/app/bookings/page.tsx d638f397640a2428faa7bdffff0908ed6c1aa8f8`
+- [x] The customer page uses the same phone rule. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx d19e11d0c336566b14aa940ad70363357c7a25cf`
+- [x] The lead page uses the same phone rule. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx 0eee55bf5abbe8cb1537e1826d8edd6645302a10`
+- [x] The quotation page takes a package and offers a copy. `check: blob apps/web/src/app/[locale]/app/quotations/[id]/page.tsx 36ad4470e1144e440245b0eeeb96347595db11d3`
+- [x] A new quotation starts from an earlier one. `check: blob apps/web/src/app/[locale]/app/quotations/new/page.tsx f242f33484dd273c881db5ad553475562b9e02c8`
+- [x] The segment page uses the same phone rule. `check: blob apps/web/src/app/[locale]/app/segments/[id]/page.tsx 7967b9639f227e3ed9d8c2906295e021a193fd5e`
+- [x] The settings page lists the packages. `check: blob apps/web/src/app/[locale]/app/settings/page.tsx 34013cc6d0103d55f60dd9315df8cf458695bbe5`
+- [x] Every new screen text exists in English. `check: blob apps/web/messages/en.json 64a97df954bcf3fd853e8e1554834f8ef420eb42`
+- [x] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 1889152e8567c1170a3d5d5d686ea74b23a5b48f`
+- [x] Browser tests prove the itinerary carries no price. `check: blob apps/web/e2e/bookings.spec.ts c8b6efa9ef98a8bc14e5106669000bf0917f2cce`
+- [x] A copy whose answer is lost is made once. `check: blob apps/web/e2e/lost-answer.spec.ts 5898b2855f5b36b040f2a6f9e45eb83e8fc484d6`
+- [x] The shared browser test data is bound. `check: blob apps/web/e2e/fixtures.ts a13d39ca57acab1e583811ab9e92e22878a4d9f6`
+- [x] The staff browser helper is bound. `check: blob apps/web/e2e/staff.ts 67756999c8032e431545203f7332faa03fd9be96`
+- [x] The API contract names the new functions. `check: blob reports/master/MASTER_API_CONTRACT.md 58a4680f2c6a7cfbade66a960821029c3c39e85a`
+- [x] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md 5053d0228e2721320d82531a8f41894f1063afb2`
+- [x] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 53967ef6a066e238eda093bf6eadab661ffa2452`
+- [x] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 9e3e440ab90d96e7ecb001dc25626d77fd088331`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The root package manifest is unchanged. `check: same package.json @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @882516a5589604ee8d5c0267cc6cd6abe52bf381`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **243 files / 6,158 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -10144,12 +10144,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft A3CCF89D9E5B64E86BC7CB4D952307407856F7C26DC0D33632CFEBD4D6B7DAD5, allocated blob 67811efdf1f2d33a0bb6860e4deb2ab7708737d4, the 73 literal outputs (seven migrations: quotation lines into a booking, a record of a changed cost or supplier, trip packages, the customer trip link, the copy of a quotation, an added contact that reaches the customer, season places; seven new pgTAP tests and the updated ones; the database smoke count; the web app pages, actions, messages, unit tests and browser tests; the regenerated database types and generated API contract; the canon texts and master registers; and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 9 unchanged files and the declared scope verified; the seven migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guard suites (four guard self-tests and the readiness self-test), the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db216 (database id 7726107891609329696) from a clean clone at 2d7035d8fc36c71646598a9ce9b59b5989c69d8f, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 323 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt c4648729777ec521337e440ce35d7da498e42928968451b477d4874eda875e93, finishHead 2d7035d8fc36c71646598a9ce9b59b5989c69d8f, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt c4648729777ec521337e440ce35d7da498e42928968451b477d4874eda875e93 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
 
 ## Notes
 
