@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -6361,75 +6361,75 @@ Post-Implementation Proof Obligation: All of the following must hold:
 63. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 61. Set `Last Completed: **SPEC-381: Trips that still need work, and warnings in opening hours.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] An invitation never replaces a password its owner chose. `check: blob supabase/migrations/20261227080000_an_invitation_keeps_a_chosen_password.sql ca333eef5819a2996f7a433b2a291554535b284b`
-- [ ] A removed or switched-off job is reported. `check: blob supabase/migrations/20261227081000_a_missing_job_is_reported.sql 7bceb6b03daa66d78af8f8bd8a3e1dda8d15abd5`
-- [ ] The lead clock counts only opening hours. `check: blob supabase/migrations/20261227090000_lead_clock_follows_branch_hours.sql f61ccd60fc250a312596af2dbc7339d2b553a786`
-- [ ] Hotel deadlines are reminded and on the agenda. `check: blob supabase/migrations/20261227100000_hotel_deadlines.sql 931819229639279654ba33eb618f575267c6e8ad`
-- [ ] The list and the booking page read one set of departure rules. `check: blob supabase/migrations/20261227110000_booking_readiness.sql 9449eab914f9efac714e92532c7167742aab49d4`
-- [ ] The next follow-up is the earliest open task the reader may see. `check: blob supabase/migrations/20261227130000_next_follow_up_from_tasks.sql 307339a69b04f3fe2260d1108eb6eae30ddb4424`
-- [ ] Every row rule that asks another table is planned once. `check: blob supabase/migrations/20261227131000_row_rules_are_planned_once.sql da2c3d65be7109b8d5466a383359733ad318a64d`
-- [ ] Test 232 proves the lead clock. `check: blob supabase/tests/232_the_lead_clock_follows_branch_hours_test.sql e6360b4a71b99693778a832d510423f27be8dbcc`
-- [ ] Test 233 proves the hotel deadlines. `check: blob supabase/tests/233_hotel_deadlines_are_reminded_and_on_the_agenda_test.sql 99dd59276a36a97b0fad703a268fbe022b9eda78`
-- [ ] Test 234 proves the readiness word. `check: blob supabase/tests/234_booking_readiness_test.sql 18bbc579c3e60596130d2bbc810411f03c682955`
-- [ ] Test 236 proves the next follow-up. `check: blob supabase/tests/236_next_follow_up_test.sql 0ff65c62a14b5c1a7fb9f5415c611a5ea793042f`
-- [ ] Browser tests prove the new screens. `check: blob apps/web/e2e/readiness.spec.ts 7d25d7fdcd2f86660da21d5e30f962bddae0833a`
-- [ ] The readiness word has one badge. `check: blob apps/web/src/components/crm/readiness.tsx 5ba1a742f09d4f6eab50d8a064090483f6b39339`
-- [ ] The invitation check signs in with the links it receives. `check: blob scripts/verify_invitations.py 78a35a69f717d01319724a8787e29b9f636a748d`
-- [ ] Test 06 refuses a row rule that is planned twice. `check: blob supabase/tests/06_rls_initplan_wrapping_test.sql ab363c998c78306e21996cb5373365095c79f53b`
-- [ ] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql feadd89839939089585a9651a295c08ca659aae0`
-- [ ] Test 104 names the new columns. `check: blob supabase/tests/104_booking_item_passenger_manifest_surface_test.sql ee1c78e31ae67c8df26f2a1c166195dd7c06881c`
-- [ ] Test 195 reaches the new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql e54eb986a6c4df897f9738ac818d76804d51cc01`
-- [ ] Test 223 names the traveller without a flight back. `check: blob supabase/tests/223_staff_agenda_checklist_board_conversion_and_segments_test.sql fc60a352ffb510fdceaad117448526d4368c95a0`
-- [ ] Test 230 proves whose password is cleared. `check: blob supabase/tests/230_invite_a_member_to_sign_in_test.sql 6cad3527d787702a7452db9f49c25afb56c5dc0a`
-- [ ] Test 231 compares the job list both ways. `check: blob supabase/tests/231_a_stopped_job_is_reported_test.sql e84a5231204705809cccfb2eee4ff8b81a33443e`
-- [ ] Test 257 keeps a document in its lists while a newer version waits. `check: blob supabase/tests/257_money_and_documents_are_written_once_test.sql 8f2de230567e3f36166caee50d1ede8accf79f6a`
-- [ ] The smoke test expects the three new catalog values. `check: blob scripts/verify_database.sql 3e473cf1a991d1a2b414cba02d4927ead6fb403d`
-- [ ] The invitation asks the database to clear a password. `check: blob supabase/functions/user-security/index.ts bf1cfff814b334b72b47c55f342813ec08b178a5`
-- [ ] The job alarm names a missing job. `check: blob supabase/functions/job-health/index.ts c5d64d3801343559302566bc026bed57a7e31778`
-- [ ] The local project asks for a confirmed address. `check: blob supabase/config.toml 00e0b30958fece2a2a3b50855adb3fa7fe4f2812`
-- [ ] Canon 25 lists the hotel deadline notification. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 7174b808398a5bee8e654b74ebf0c399a15dd46f`
-- [ ] Canon 27 describes the two new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md 4f6255c0dc8d4ec760ba0f9afe1f0ac58005c4a6`
-- [ ] Canon 28 describes the password rule. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md a843f236713c4bc2e82e89a119ff02eb95faad10`
-- [ ] The local test company has follow-up tasks and one more manager. `check: blob apps/web/scripts/local-fixture.mjs 8cf1c750d512260e9afd73b6e75cf61f3db45957`
-- [ ] The training company has a follow-up task. `check: blob apps/web/scripts/seed-training.mjs 6fa8936268c8e4f4d228caf2d880fd40ca2ab203`
-- [ ] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 3139c1ccee9db51e80393e7a65d5c8927d6803ab`
-- [ ] The record reads include readiness and hours. `check: blob apps/web/src/lib/crm.ts ac1c9a64ef771ca78754f0d16aa5862161dd709c`
-- [ ] Hours and days off are parsed strictly. `check: blob apps/web/src/lib/crm-forms.ts 89efaaa6f08ee5071cb9257089527b693781f29c`
-- [ ] Unit tests prove the new form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts 8b8736d4b74ad2047e0990ad16e197d20dd307b4`
-- [ ] The agenda's task view includes the hotel deadlines. `check: blob apps/web/src/lib/crm-params.ts 4494ecf504c5e390613bfacc7c9c7da67d0166a0`
-- [ ] History shows hours and days off. `check: blob apps/web/src/lib/activity.ts b968e06962addf9e7a11635d0a08bbc021e1e0fd`
-- [ ] Unit tests prove the History entries. `check: blob apps/web/src/lib/activity.test.ts 1672d94aebd7c9dde524b85e8991f85a5efcc020`
-- [ ] A hotel stay carries its two moments. `check: blob apps/web/src/lib/service-details.ts 9f06a35ce940253a3f460aca6affea329acb58aa`
-- [ ] Hours and days off are saved as the signed-in person. `check: blob apps/web/src/app/actions/admin.ts 39f43bb0a45ff5616354409443f59681aa02ad64`
-- [ ] The administration forms edit hours and days off. `check: blob apps/web/src/components/crm/admin-forms.tsx e2f3bea02590afa02cf93b658ded2f95ef490796`
-- [ ] The agenda names the hotel deadlines. `check: blob apps/web/src/components/crm/agenda-list.tsx 654f805b21b1784e29727c832c9d9e05653327c4`
-- [ ] The booking list shows the readiness word. `check: blob apps/web/src/components/crm/booking-list.tsx f0c68f7cf8a05ecf4334215ef682f5414c94220f`
-- [ ] The checklist shows a hidden line as not checkable. `check: blob apps/web/src/components/crm/departure-checklist.tsx a24df61aa33208ac0fd52a43113f13880e9016b7`
-- [ ] The lead list reads the next follow-up from tasks. `check: blob apps/web/src/components/crm/lead-list.tsx 0842b33d0f510559be1e46402494633b507a8797`
-- [ ] The branches page shows hours and days off. `check: blob apps/web/src/app/[locale]/app/admin/branches/page.tsx 8bf1b1c07934391bc058a8778f464bf0033dfc01`
-- [ ] The bookings page reads readiness once for a page of rows. `check: blob apps/web/src/app/[locale]/app/bookings/page.tsx 43bdc96d47b61ed3edba0265bdf97f0a8d6243b8`
-- [ ] The booking page shows the readiness word. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 8bf7999f94603fc32183f03fdca405ab842fcccf`
-- [ ] The export reads the next follow-up from tasks. `check: blob apps/web/src/app/[locale]/app/export/[list]/route.ts eeaf2175c68a9e4caadededd66f112443d4e9d9a`
-- [ ] The lead page reads the next follow-up from tasks. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx db254b2a5329a0db88cd96051c6ce275b06c4f63`
-- [ ] The phone paints the frame in the colour of the application. `check: blob apps/web/src/app/[locale]/layout.tsx d89082cfb05ec7a71f057c89b4736c222f766763`
-- [ ] Every new screen text exists in English. `check: blob apps/web/messages/en.json 0011e72edfcad04af3eeb625f7885da63a7fa230`
-- [ ] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 3336001211f01d159327451f7faf03c4b7f9a549`
-- [ ] The staff browser helper is bound. `check: blob apps/web/e2e/staff.ts fa649520c13883a71075e12d1f79ca4347b99c7d`
-- [ ] The API contract names the new functions. `check: blob reports/master/MASTER_API_CONTRACT.md 6e1bc6f1477c331c77c83667ebbf8b02f7bbc6df`
-- [ ] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md eb848adcdb7e9e2b831188b6ab57b3b436daf163`
-- [ ] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 7e1050cdd493a2eccd6cfe28c6085c402ab283c6`
-- [ ] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 550a7deef48e98fe93eb4e5ac1f1f9eba214144d`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The root package manifest is unchanged. `check: same package.json @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **236 files / 5,749 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] An invitation never replaces a password its owner chose. `check: blob supabase/migrations/20261227080000_an_invitation_keeps_a_chosen_password.sql ca333eef5819a2996f7a433b2a291554535b284b`
+- [x] A removed or switched-off job is reported. `check: blob supabase/migrations/20261227081000_a_missing_job_is_reported.sql 7bceb6b03daa66d78af8f8bd8a3e1dda8d15abd5`
+- [x] The lead clock counts only opening hours. `check: blob supabase/migrations/20261227090000_lead_clock_follows_branch_hours.sql f61ccd60fc250a312596af2dbc7339d2b553a786`
+- [x] Hotel deadlines are reminded and on the agenda. `check: blob supabase/migrations/20261227100000_hotel_deadlines.sql 931819229639279654ba33eb618f575267c6e8ad`
+- [x] The list and the booking page read one set of departure rules. `check: blob supabase/migrations/20261227110000_booking_readiness.sql 9449eab914f9efac714e92532c7167742aab49d4`
+- [x] The next follow-up is the earliest open task the reader may see. `check: blob supabase/migrations/20261227130000_next_follow_up_from_tasks.sql 307339a69b04f3fe2260d1108eb6eae30ddb4424`
+- [x] Every row rule that asks another table is planned once. `check: blob supabase/migrations/20261227131000_row_rules_are_planned_once.sql da2c3d65be7109b8d5466a383359733ad318a64d`
+- [x] Test 232 proves the lead clock. `check: blob supabase/tests/232_the_lead_clock_follows_branch_hours_test.sql e6360b4a71b99693778a832d510423f27be8dbcc`
+- [x] Test 233 proves the hotel deadlines. `check: blob supabase/tests/233_hotel_deadlines_are_reminded_and_on_the_agenda_test.sql 99dd59276a36a97b0fad703a268fbe022b9eda78`
+- [x] Test 234 proves the readiness word. `check: blob supabase/tests/234_booking_readiness_test.sql 18bbc579c3e60596130d2bbc810411f03c682955`
+- [x] Test 236 proves the next follow-up. `check: blob supabase/tests/236_next_follow_up_test.sql 0ff65c62a14b5c1a7fb9f5415c611a5ea793042f`
+- [x] Browser tests prove the new screens. `check: blob apps/web/e2e/readiness.spec.ts 7d25d7fdcd2f86660da21d5e30f962bddae0833a`
+- [x] The readiness word has one badge. `check: blob apps/web/src/components/crm/readiness.tsx 5ba1a742f09d4f6eab50d8a064090483f6b39339`
+- [x] The invitation check signs in with the links it receives. `check: blob scripts/verify_invitations.py 78a35a69f717d01319724a8787e29b9f636a748d`
+- [x] Test 06 refuses a row rule that is planned twice. `check: blob supabase/tests/06_rls_initplan_wrapping_test.sql ab363c998c78306e21996cb5373365095c79f53b`
+- [x] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql feadd89839939089585a9651a295c08ca659aae0`
+- [x] Test 104 names the new columns. `check: blob supabase/tests/104_booking_item_passenger_manifest_surface_test.sql ee1c78e31ae67c8df26f2a1c166195dd7c06881c`
+- [x] Test 195 reaches the new functions. `check: blob supabase/tests/195_every_tenant_function_refuses_a_caller_with_no_active_tenant_test.sql e54eb986a6c4df897f9738ac818d76804d51cc01`
+- [x] Test 223 names the traveller without a flight back. `check: blob supabase/tests/223_staff_agenda_checklist_board_conversion_and_segments_test.sql fc60a352ffb510fdceaad117448526d4368c95a0`
+- [x] Test 230 proves whose password is cleared. `check: blob supabase/tests/230_invite_a_member_to_sign_in_test.sql 6cad3527d787702a7452db9f49c25afb56c5dc0a`
+- [x] Test 231 compares the job list both ways. `check: blob supabase/tests/231_a_stopped_job_is_reported_test.sql e84a5231204705809cccfb2eee4ff8b81a33443e`
+- [x] Test 257 keeps a document in its lists while a newer version waits. `check: blob supabase/tests/257_money_and_documents_are_written_once_test.sql 8f2de230567e3f36166caee50d1ede8accf79f6a`
+- [x] The smoke test expects the three new catalog values. `check: blob scripts/verify_database.sql 3e473cf1a991d1a2b414cba02d4927ead6fb403d`
+- [x] The invitation asks the database to clear a password. `check: blob supabase/functions/user-security/index.ts bf1cfff814b334b72b47c55f342813ec08b178a5`
+- [x] The job alarm names a missing job. `check: blob supabase/functions/job-health/index.ts c5d64d3801343559302566bc026bed57a7e31778`
+- [x] The local project asks for a confirmed address. `check: blob supabase/config.toml 00e0b30958fece2a2a3b50855adb3fa7fe4f2812`
+- [x] Canon 25 lists the hotel deadline notification. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 7174b808398a5bee8e654b74ebf0c399a15dd46f`
+- [x] Canon 27 describes the two new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md 4f6255c0dc8d4ec760ba0f9afe1f0ac58005c4a6`
+- [x] Canon 28 describes the password rule. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md a843f236713c4bc2e82e89a119ff02eb95faad10`
+- [x] The local test company has follow-up tasks and one more manager. `check: blob apps/web/scripts/local-fixture.mjs 8cf1c750d512260e9afd73b6e75cf61f3db45957`
+- [x] The training company has a follow-up task. `check: blob apps/web/scripts/seed-training.mjs 6fa8936268c8e4f4d228caf2d880fd40ca2ab203`
+- [x] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 3139c1ccee9db51e80393e7a65d5c8927d6803ab`
+- [x] The record reads include readiness and hours. `check: blob apps/web/src/lib/crm.ts ac1c9a64ef771ca78754f0d16aa5862161dd709c`
+- [x] Hours and days off are parsed strictly. `check: blob apps/web/src/lib/crm-forms.ts 89efaaa6f08ee5071cb9257089527b693781f29c`
+- [x] Unit tests prove the new form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts 8b8736d4b74ad2047e0990ad16e197d20dd307b4`
+- [x] The agenda's task view includes the hotel deadlines. `check: blob apps/web/src/lib/crm-params.ts 4494ecf504c5e390613bfacc7c9c7da67d0166a0`
+- [x] History shows hours and days off. `check: blob apps/web/src/lib/activity.ts b968e06962addf9e7a11635d0a08bbc021e1e0fd`
+- [x] Unit tests prove the History entries. `check: blob apps/web/src/lib/activity.test.ts 1672d94aebd7c9dde524b85e8991f85a5efcc020`
+- [x] A hotel stay carries its two moments. `check: blob apps/web/src/lib/service-details.ts 9f06a35ce940253a3f460aca6affea329acb58aa`
+- [x] Hours and days off are saved as the signed-in person. `check: blob apps/web/src/app/actions/admin.ts 39f43bb0a45ff5616354409443f59681aa02ad64`
+- [x] The administration forms edit hours and days off. `check: blob apps/web/src/components/crm/admin-forms.tsx e2f3bea02590afa02cf93b658ded2f95ef490796`
+- [x] The agenda names the hotel deadlines. `check: blob apps/web/src/components/crm/agenda-list.tsx 654f805b21b1784e29727c832c9d9e05653327c4`
+- [x] The booking list shows the readiness word. `check: blob apps/web/src/components/crm/booking-list.tsx f0c68f7cf8a05ecf4334215ef682f5414c94220f`
+- [x] The checklist shows a hidden line as not checkable. `check: blob apps/web/src/components/crm/departure-checklist.tsx a24df61aa33208ac0fd52a43113f13880e9016b7`
+- [x] The lead list reads the next follow-up from tasks. `check: blob apps/web/src/components/crm/lead-list.tsx 0842b33d0f510559be1e46402494633b507a8797`
+- [x] The branches page shows hours and days off. `check: blob apps/web/src/app/[locale]/app/admin/branches/page.tsx 8bf1b1c07934391bc058a8778f464bf0033dfc01`
+- [x] The bookings page reads readiness once for a page of rows. `check: blob apps/web/src/app/[locale]/app/bookings/page.tsx 43bdc96d47b61ed3edba0265bdf97f0a8d6243b8`
+- [x] The booking page shows the readiness word. `check: blob apps/web/src/app/[locale]/app/bookings/[id]/page.tsx 8bf7999f94603fc32183f03fdca405ab842fcccf`
+- [x] The export reads the next follow-up from tasks. `check: blob apps/web/src/app/[locale]/app/export/[list]/route.ts eeaf2175c68a9e4caadededd66f112443d4e9d9a`
+- [x] The lead page reads the next follow-up from tasks. `check: blob apps/web/src/app/[locale]/app/leads/[id]/page.tsx db254b2a5329a0db88cd96051c6ce275b06c4f63`
+- [x] The phone paints the frame in the colour of the application. `check: blob apps/web/src/app/[locale]/layout.tsx d89082cfb05ec7a71f057c89b4736c222f766763`
+- [x] Every new screen text exists in English. `check: blob apps/web/messages/en.json 0011e72edfcad04af3eeb625f7885da63a7fa230`
+- [x] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 3336001211f01d159327451f7faf03c4b7f9a549`
+- [x] The staff browser helper is bound. `check: blob apps/web/e2e/staff.ts fa649520c13883a71075e12d1f79ca4347b99c7d`
+- [x] The API contract names the new functions. `check: blob reports/master/MASTER_API_CONTRACT.md 6e1bc6f1477c331c77c83667ebbf8b02f7bbc6df`
+- [x] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md eb848adcdb7e9e2b831188b6ab57b3b436daf163`
+- [x] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md 7e1050cdd493a2eccd6cfe28c6085c402ab283c6`
+- [x] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 550a7deef48e98fe93eb4e5ac1f1f9eba214144d`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The root package manifest is unchanged. `check: same package.json @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @e2afffe392ab6c791d05f0a16fd9aef3f73735cb`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **236 files / 5,749 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -6518,12 +6518,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft 1C2658FF70F9E317DB594956F17669B132B28FF35C92C981298265D9C7CFE676, allocated blob a7468cc947c1ba72d5e0baef40b8400abef7c1c5, the 59 literal outputs (seven migrations: an invitation keeps a chosen password, a missing job is reported, the lead clock follows opening hours, two hotel deadlines, the readiness of a booking, the next follow-up of a lead, row rules planned once; five new pgTAP tests and the updated ones; the database smoke count and the invitation check; the Edge Functions user-security and job-health; the web app pages, actions, messages, unit tests and browser tests; the regenerated database types and generated API contract; the canon texts and master registers; and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 9 unchanged files and the declared scope verified; the seven migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence, and both Edge Functions deployed once and read back; the five guard suites (four guard self-tests and the readiness self-test), the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db211 (database id 7726062707744792608) from a clean clone at aa4990085846e8e6bb8bb00a5faea1f7a792745b, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 316 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt 36903882413e60b2f5e01c119adbc89ceee39877cb57d23bdfb12f04f7434da7, finishHead aa4990085846e8e6bb8bb00a5faea1f7a792745b, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 36903882413e60b2f5e01c119adbc89ceee39877cb57d23bdfb12f04f7434da7 and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
 
 ## Notes
 
