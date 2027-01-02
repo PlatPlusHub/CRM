@@ -1,8 +1,8 @@
 # Change Request — SPEC-379
 ## Status
 
-[x] Draft
-[ ] Approved
+[ ] Draft
+[x] Approved
 [ ] In Progress
 [ ] Complete
 [ ] Cancelled
@@ -883,6 +883,11 @@ None.
 ## Verification Notes
 
 None.
+
+
+### 2027-01-02 — Gate 1 approval recorded
+
+DELEGATED Original Gate 1 for CRM SPEC-379 only under DEC-02 in the owner AFK Mode (owner-2026-11-23-modes-any-session.txt, SHA-256 FE02A9FFFBDC408431E3FB59E944ADFED71B07F935BBB2291B7AA59B2A36CE73), with the owner words of 2027-01-02 (staged release, SHA-256 3A74C006E4D989EA06C6F3DAAE0FA80173BFF64ABEFAA54F791FFC1456FC7BE5). Exact Draft SHA-256 06981A1766471462715555A1436D2A6F9705766C1199FBEDEEBFC4CA666FC03D, Git blob bf2085361e1eb89d1ae1985072eae5d21a6e24e3, baseline 270d98fdc584614692dc62bb6fe6c71ec9e8fab6. No migration, no Primary write, no Gate 2; the release has its own record. Decided 2027-01-02 02:35 Cairo by Claude main claude-opus-5-6; never typed by the owner. Workbench record GATE1-SPEC-379-DELEGATED.md, SHA-256 45B8D5DCEDC771741A496BCEA630639D5FBE1A8AF88B52376E20588E48684068. Immediately before allocation the hash, the Draft blob bf2085361e1eb89d1ae1985072eae5d21a6e24e3, all 10 source anchors, the baseline HEAD 270d98fdc584614692dc62bb6fe6c71ec9e8fab6 against refreshed origin/main 270d98fdc584614692dc62bb6fe6c71ec9e8fab6 and a clean checkout were revalidated, and the pre-commit allocator admitted the identity; Draft allocated as 1c0870c. No implementation performed before this transition.
 
 ## Review Gate
 
