@@ -2,8 +2,8 @@
 ## Status
 
 [ ] Draft
-[x] Approved
-[ ] In Progress
+[ ] Approved
+[x] In Progress
 [ ] Complete
 [ ] Cancelled
 
@@ -84,7 +84,7 @@ Every `supabase/` file, migrations, grants and policies, any Primary write, Foun
 
 ## Runtime Checkpoint
 
-Resume Step: 1
+Resume Step: DONE
 Blocker: None
 Recovery Attempt: 0
 
@@ -879,6 +879,24 @@ No trigger, policy, function, grant, workflow or guard is added, altered or remo
 ## Execution Log
 
 None.
+
+
+### 2027-01-02 — Implementation checkpoint (governed automation)
+
+Outcome: Complete (implementation steps; final verification pending)
+
+- Step 1 Applied: native recorded Gate 1 evidence names this exact Draft's SHA-256; the baseline HEAD was 270d98fdc584614692dc62bb6fe6c71ec9e8fab6 and every source anchor matched there; Draft allocated as 1c0870c and approved as f0d9fc0 with APPROVAL_EVIDENCE: PASS.
+- Step 2 Applied: `apps/web/messages/ar.json` edited exactly as the step states; blob affc7fbbb60885c234f0115b91c0ffdab6642df3 (31 insertions, 1 deletions).
+- Step 3 Applied: `apps/web/messages/en.json` edited exactly as the step states; blob 2d088ad4bd902d7f61e379b1dd9e6191aef42a70 (31 insertions, 1 deletions).
+- Step 4 Applied: `apps/web/src/lib/crm-params.ts` edited exactly as the step states; blob 38b0bd63e162bb9649477d06414d40134af8e7de (1 insertions, 1 deletions).
+- Step 5 Applied: `apps/web/src/lib/rows.ts` edited exactly as the step states; blob c784db1e21f76ec8d270deb41903033a1703c48a (4 insertions, 3 deletions).
+- Step 6 Applied: `apps/web/src/lib/rows.test.ts` edited exactly as the step states; blob fa5bcc4a5260824d55bf52cb3334111d7e97bfbc (6 insertions, 0 deletions).
+- Step 7 Applied: `apps/web/src/lib/crm.ts` edited exactly as the step states; blob 50cd15d2654a4ee89210c1f31b7165f2856a4602 (15 insertions, 10 deletions).
+- Step 8 Applied: `apps/web/src/lib/company-names.ts` edited exactly as the step states; blob ce0e52c0a43db066af3bc39a53f5a309b6f62027 (13 insertions, 3 deletions).
+- Step 9 Applied: `apps/web/src/lib/labels.ts` edited exactly as the step states; blob 65342d205faabab243a5641e40f88e615c47c93a (3 insertions, 1 deletions).
+- Step 10 Applied: `apps/web/src/app/[locale]/app/admin/lists/page.tsx` edited exactly as the step states; blob fa7b6f2739f96d81ac207452f932a3269b5d4ad4 (2 insertions, 1 deletions).
+- Step 11 Applied: `apps/web/e2e/control.spec.ts` edited exactly as the step states; blob f47a994a47dd9d11001a626d549eb723737f5d4a (23 insertions, 5 deletions).
+- Step 12 Applied: generator rerun, `generate-ai-map.ps1 -Check` exit 0, the staged change names only Write Scope paths. Every edit was applied literally from this contract's steps and its Git blob checked before commit. Fresh timed and watched Finish, independent Review, Complete and candidate binding remain.
 
 ## Verification Notes
 

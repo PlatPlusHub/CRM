@@ -10,14 +10,15 @@ type Page<T> = { data: T[] | null; count: number | null; error: { code?: string 
  * undercount silently past that. `read(from, to)` asks for `{ count: "exact" }` and orders by a unique key, or by every
  * grouping column of a grouped view, so pages neither skip nor repeat a row. Fails closed: an error, a missing count or
  * more than MOST_ROWS rows throws, never shows a part as the whole. A page past the end (PGRST103, when rows went away
- * between pages) ends the read.
+ * between pages) ends the read. A company's own choices are shown, not summed: their reads pass `Infinity` as `most`, so
+ * a very long list is slow but never closes a page.
  */
-export async function everyRow<T>(what: string, read: (from: number, to: number) => PromiseLike<Page<T>>): Promise<T[]> {
+export async function everyRow<T>(what: string, read: (from: number, to: number) => PromiseLike<Page<T>>, most = MOST_ROWS): Promise<T[]> {
   const rows: T[] = [];
   for (;;) {
     const { data, count, error } = await read(rows.length, rows.length + PAGE_ROWS - 1);
     if (error?.code === "PGRST103") return rows;
-    if (error || count === null || count > MOST_ROWS) throw new Error(`Could not read ${what}`, { cause: error ?? { count } });
+    if (error || count === null || count > most) throw new Error(`Could not read ${what}`, { cause: error ?? { count } });
     rows.push(...(data ?? []));
     if (rows.length >= count || !data?.length) return rows;
   }

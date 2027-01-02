@@ -26,9 +26,16 @@ async function enrol(page: Page, who: "controller" | "curator") {
   await expect(page).toHaveURL(/\/en\/app$/);
 }
 
-test("the lists a company may word itself are the ones the database lets it change", () => {
-  const lists = sql("select code from public.catalog_types where ownership_type = 'tenant_extendable_system' and is_active").split(/\r?\n/).sort();
-  expect(Object.keys(COMPANY_LISTS).sort()).toEqual(lists);
+/** The lists the database lets a company change. The app may know one more, a version ahead, and then does not show it. */
+const changeable = () => sql("select code from public.catalog_types where ownership_type = 'tenant_extendable_system' and is_active").split(/\r?\n/).sort();
+
+test("every list the database lets a company change has a page and a name", () => {
+  const lists = changeable();
+  expect(lists.length).toBeGreaterThan(7);
+  expect(lists.filter((code) => !Object.hasOwn(COMPANY_LISTS, code))).toEqual([]);
+  // The one list named a version early.
+  expect(Object.keys(COMPANY_LISTS).filter((code) => !lists.includes(code) && code !== "expense_category")).toEqual([]);
+  for (const messages of [en, ar]) expect(lists.filter((code) => !Object.hasOwn(messages.Lists.list, code))).toEqual([]);
 });
 
 test("every event the company can record has a name in both languages", () => {
@@ -254,6 +261,10 @@ test("a manager words a list the company's way, and reads who changed what in th
   sql(
     `update public.catalog_values v set label = b.label from public.catalog_values b where v.tenant_id = '${tenant}' and b.tenant_id is null and v.catalog_type_code = 'lead_source' and b.catalog_type_code = v.catalog_type_code and b.code = v.code and v.code = '${builtIn}'`,
   );
+  // More choices than the API answers at once: a thousand retired tags, then one in use. What comes after them still shows.
+  sql(
+    `insert into public.catalog_values (tenant_id, catalog_type_code, code, label, sort_order, is_active, is_system) select '${tenant}', 'record_tag', 'old_' || n, case n when 1001 then 'Newest tag' else 'Old tag ' || n end, 0, n = 1001, false from generate_series(1, 1001) n on conflict do nothing`,
+  );
   const choice = (code: string) => page.locator(`form[data-choice="${code}"]`);
   const stored = (code: string) =>
     sql(`select label, sort_order, is_active from public.catalog_values where tenant_id = '${tenant}' and catalog_type_code = 'lead_source' and code = '${code}'`);
@@ -269,11 +280,12 @@ test("a manager words a list the company's way, and reads who changed what in th
   const own = unique("Travel fair");
   let code = "";
 
-  await test.step("the eight lists", async () => {
+  await test.step("exactly the lists the database lets a company change", async () => {
     await (await navLink(page, en.Nav.adminLists)).click();
     await expect(page).toHaveURL(/\/en\/app\/admin\/lists$/);
     await closeNav(page);
-    await expect(page.locator("a[data-list]")).toHaveCount(Object.keys(COMPANY_LISTS).length);
+    await expect(page.locator("a[data-list]").first()).toBeVisible();
+    expect((await page.locator("a[data-list]").evaluateAll((all) => all.map((a) => a.getAttribute("data-list")))).sort()).toEqual(changeable());
     await expectAccessible(page);
     await page.locator('a[data-list="lead_source"]').click();
     await expect(choice(builtIn).getByLabel(L.name)).toHaveValue(original);
@@ -298,6 +310,12 @@ test("a manager words a list the company's way, and reads who changed what in th
     list = await offered();
     expect(list).toContain(original);
     expect(list).not.toContain(renamed);
+  });
+
+  await test.step("a choice past the first thousand is offered by its name", async () => {
+    await page.goto("/en/app/segments");
+    await expect(page.locator('label:has(input[name="tag"][value="old_1001"])')).toHaveText("Newest tag");
+    await expect(page.locator('input[name="tag"][value="old_1"]')).toHaveCount(0);
   });
 
   await test.step("the company's own choice, in its place", async () => {

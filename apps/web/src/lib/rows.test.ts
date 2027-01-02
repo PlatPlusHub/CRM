@@ -38,6 +38,12 @@ describe("everyRow", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("reads past that when the rows are shown, not summed", async () => {
+    const rows = await everyRow("choices", view(MOST_ROWS + 1).read, Infinity);
+    expect(rows).toHaveLength(MOST_ROWS + 1);
+    expect(new Set(rows).size).toBe(MOST_ROWS + 1);
+  });
+
   it("fails closed on an error or a missing count", async () => {
     await expect(everyRow("figures", async () => ({ data: null, count: null, error: { code: "42501" } }))).rejects.toThrow();
     await expect(everyRow("figures", async () => ({ data: [1], count: null, error: null }))).rejects.toThrow();

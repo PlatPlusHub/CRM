@@ -267,7 +267,7 @@ export function agendaPeriod(query: { day?: Raw; days?: Raw }, now = new Date())
 /** The agenda's views and the staff_agenda kinds each shows. The checklist and the visa board read more than a kind. */
 const AGENDA_KINDS = {
   all: null,
-  tasks: ["task_due", "ticketing_deadline"],
+  tasks: ["task_due", "ticketing_deadline", "hotel_option_deadline", "hotel_cancellation_deadline"],
   travel: ["booking_start", "booking_end", "flight_departure", "flight_return", "hotel_check_in", "hotel_check_out", "transfer"],
   checklist: ["booking_start"],
   money: ["payment_due", "quotation_expiry"],

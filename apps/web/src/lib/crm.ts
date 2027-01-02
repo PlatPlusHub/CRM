@@ -346,12 +346,13 @@ export async function getLeadControls(lead: LeadForControls) {
 
 /** Active catalog codes of the given types in the company's order, each once: a company's own row speaks for the built-in one. */
 async function catalogCodes(types: string[]) {
-  const { data, error } = await (await database())
-    .from("catalog_values")
-    .select("catalog_type_code, code, tenant_id, sort_order, is_active")
-    .in("catalog_type_code", types);
-  if (error) fail("the catalog", error);
-  return orderedCodes(data, types);
+  const supabase = await database();
+  const rows = await everyRow(
+    "the catalog",
+    (from, to) => supabase.from("catalog_values").select("catalog_type_code, code, tenant_id, sort_order, is_active", { count: "exact" }).in("catalog_type_code", types).order("id").range(from, to),
+    Infinity,
+  );
+  return orderedCodes(rows, types);
 }
 
 /** The active branch and department pairs a record can be placed in, and the caller's own when it is one of them. */
@@ -2282,16 +2283,20 @@ export const getFeatures = cache(async (): Promise<{ features: Feature[]; groups
 /** A choice of a company list. `original` is the built-in name behind it, or null for one the company added. */
 export type ListValue = { list: CompanyList; code: string; label: string; original: string | null; sortOrder: number; isActive: boolean };
 
-/** Every choice of the lists a company can word itself, in its own order. */
+/** Every choice of the lists a company can word itself, in its own order, read whole: a part would hide a list. */
 export async function getLists(): Promise<ListValue[]> {
   const supabase = await database();
   const [values, builtIn] = await Promise.all([
-    supabase.rpc("list_values"),
+    everyRow(
+      "the lists",
+      (from, to) => supabase.rpc("list_values", undefined, { count: "exact" }).order("list_code").order("sort_order").order("label").order("code").range(from, to),
+      Infinity,
+    ),
     supabase.from("catalog_values").select("catalog_type_code, code, label").is("tenant_id", null).in("catalog_type_code", Object.keys(COMPANY_LISTS)),
   ]);
-  if (values.error || builtIn.error) fail("the lists", values.error || builtIn.error);
+  if (builtIn.error) fail("the lists", builtIn.error);
   const originals = new Map(builtIn.data.map((v) => [`${v.catalog_type_code}.${v.code}`, v.label]));
-  return values.data.flatMap((v) =>
+  return values.flatMap((v) =>
     isCompanyList(v.list_code)
       ? [{ list: v.list_code, code: v.code, label: v.label, original: originals.get(`${v.list_code}.${v.code}`) ?? null, sortOrder: v.sort_order, isActive: v.is_active }]
       : [],

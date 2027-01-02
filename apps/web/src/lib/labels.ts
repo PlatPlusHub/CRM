@@ -1,6 +1,7 @@
 /**
  * The lists a company can add to and rename (settings, Lists), each with the message group that names its built-in codes.
- * The database decides which they are (catalog_types.ownership_type); e2e/control.spec.ts holds the two together.
+ * The database decides which they are (catalog_types.ownership_type); e2e/control.spec.ts holds the two together. A list
+ * may stand here one version before the database has it, so its page and its names are ready; until then it is not shown.
  */
 export const COMPANY_LISTS = {
   lead_source: "leadSource",
@@ -11,6 +12,7 @@ export const COMPANY_LISTS = {
   transfer_vehicle_type: "transferVehicleType",
   visa_type: "visaType",
   pilgrimage_category: "pilgrimageCategory",
+  expense_category: "expenseCategory",
 } as const;
 export type CompanyList = keyof typeof COMPANY_LISTS;
 export const isCompanyList = (code: string): code is CompanyList => Object.hasOwn(COMPANY_LISTS, code);

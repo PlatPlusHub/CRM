@@ -53,7 +53,7 @@ async function AllLists({ locale }: { locale: string }) {
       <PageHeader icon={ListChecks} title={t("title")} description={t("intro")} />
       <Surface>
         <ul className="divide-y">
-          {(Object.keys(COMPANY_LISTS) as CompanyList[]).map((code) => (
+          {(Object.keys(COMPANY_LISTS) as CompanyList[]).filter((code) => values.some((v) => v.list === code)).map((code) => (
             <li key={code}>
               <Link
                 href={{ pathname: PATH, query: { list: code } }}
@@ -76,6 +76,7 @@ async function OneList({ locale, list }: { locale: string; list: CompanyList }) 
   // The plain translator, not the company's names: the form has to know which name is the translation.
   const [all, t, crm] = await Promise.all([getLists(), getTranslations({ locale, namespace: "Lists" }), getTranslations({ locale, namespace: "Crm" })]);
   const values = all.filter((v) => v.list === list);
+  if (values.length === 0) notFound();
   const choices = values.map((v): Choice => {
     const key = `${COMPANY_LISTS[list]}.${v.code}` as Parameters<typeof crm.has>[0];
     const translated = v.original === null ? null : crm.has(key) ? crm(key as Parameters<typeof crm>[0]) : v.original;
