@@ -3,8 +3,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -204,24 +204,24 @@ Post-Implementation Proof Obligation: the native Finish runs the full DATABASE p
 
 ## Acceptance Criteria
 
-- [ ] Accepted content: the year of the expected invoice numbers. `check: blob supabase/tests/110_invoice_document_integrity_test.sql 547620e825bfc7fa8f6173d6524cebcbeeabdd58`
-- [ ] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The hosted acceptance workflow is unchanged. `check: same .github/workflows/orvion-acceptance.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The repository consistency workflow is unchanged. `check: same .github/workflows/repository-consistency.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The governance pins file is unchanged. `check: same GOVERNANCE.md @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The web package manifest is unchanged. `check: same apps/web/package.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The root package manifest is unchanged. `check: same package.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The native evaluator is unchanged. `check: same scripts/check_agent_continuity.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The repository guard is unchanged. `check: same scripts/check_repository_consistency.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The smoke test of the database is unchanged. `check: same scripts/verify_database.sql @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] The local stack configuration is unchanged. `check: same supabase/config.toml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
-- [ ] Full DATABASE readiness (all pgTAP files, test 110 among them, after a real reset), repository consistency and the five guard suites pass in the native Finish; nothing is deployed and no hosted project changes.
+- [x] Accepted content: the year of the expected invoice numbers. `check: blob supabase/tests/110_invoice_document_integrity_test.sql 547620e825bfc7fa8f6173d6524cebcbeeabdd58`
+- [x] The migration workflow is unchanged. `check: same .github/workflows/migration-ci.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The hosted acceptance workflow is unchanged. `check: same .github/workflows/orvion-acceptance.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The repository consistency workflow is unchanged. `check: same .github/workflows/repository-consistency.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The web check workflow is unchanged. `check: same .github/workflows/web-ci.yml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The governance pins file is unchanged. `check: same GOVERNANCE.md @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The web package manifest is unchanged. `check: same apps/web/package.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The root package manifest is unchanged. `check: same package.json @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The API contract is unchanged. `check: same reports/master/MASTER_API_CONTRACT.md @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The native evaluator is unchanged. `check: same scripts/check_agent_continuity.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The repository guard is unchanged. `check: same scripts/check_repository_consistency.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The readiness population is unchanged. `check: same scripts/readiness_population.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The cold-start guard test is unchanged. `check: same scripts/test_cold_start_state_guard.ps1 @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The smoke test of the database is unchanged. `check: same scripts/verify_database.sql @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] The local stack configuration is unchanged. `check: same supabase/config.toml @c78a35c11e780822dd32d1b99435cf4cd8a36822`
+- [x] Full DATABASE readiness (all pgTAP files, test 110 among them, after a real reset), repository consistency and the five guard suites pass in the native Finish; nothing is deployed and no hosted project changes.
 
 ## Execution Log
 
@@ -250,12 +250,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft EC22698D927736E0BA327760D6E830E407B5E8693C9E43760F7C25DFFDCDB474, allocated blob f6980eee93c7ee961d0fba51c0ab48d105480e1e, the one changed database test (its Git blob equal to the Draft's), the 16 unchanged files and the declared scope verified; the full DATABASE readiness, the API script and the five guard suites ran inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db207 (database id 7726029574038761504) from a clean clone at f111c9f9bdef1fc795e5061769c16c86f7ea1e2f, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 309 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt e630e3d47cf24812f9dd4043fd4e76fbbf6194e8b9d6e7175b5587f009bda11f, finishHead f111c9f9bdef1fc795e5061769c16c86f7ea1e2f, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt e630e3d47cf24812f9dd4043fd4e76fbbf6194e8b9d6e7175b5587f009bda11f and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Every change matches the accepted implementation steps.
-- [ ] All changed paths are within Write Scope.
-- [ ] Every acceptance criterion is confirmed by local evidence.
-- [ ] Native Finish evidence and Review are present; the Review is a self-review, never independent.
+- [x] Every change matches the accepted implementation steps.
+- [x] All changed paths are within Write Scope.
+- [x] Every acceptance criterion is confirmed by local evidence.
+- [x] Native Finish evidence and Review are present; the Review is a self-review, never independent.
 
 ## Notes
 
