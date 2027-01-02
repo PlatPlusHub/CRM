@@ -562,7 +562,9 @@ each branch is independent.
 - **Suspend, password reset, TOTP reset, invitation.** One door, `public.request_user_security_action(user, action, reason)`, asks
   `MANAGE_USERS`, the tenant, not self, reach, and at most 20 requests per actor per 10 minutes (`PT429`), records
   the event (`password_reset`, `totp_reset`, `user_invited`) and returns the target's auth user id. An invitation is only
-  for an active member with no sign-in identity, so it returns NULL (`20261224100000`). The Auth admin call lives only
+  for an active member with no sign-in identity, so it returns NULL (`20261224100000`). A password someone typed for
+  that address before it was confirmed is cleared first by `public.clear_unclaimed_password` (service role only); one
+  the person chose for a confirmed address is kept (`20261227080000`); a password reset does the same. The Auth admin call lives only
   in the `user-security` Edge Function, the only holder of the secret key; no client ever sees it.
 - **Branch customers.** `customers.branch_id` is set on insert (the given branch, the registering branch, the
   creator's placement, or the tenant's only branch; otherwise NULL, seen only company-wide). RLS on `customers`,

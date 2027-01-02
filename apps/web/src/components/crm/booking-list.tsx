@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getLabels } from "@/lib/company-names";
 import { countryName } from "@/lib/countries";
-import { type BookingRow, getBookingOptions, listBookings } from "@/lib/crm";
+import { type BookingLight, type BookingRow, getBookingOptions, getBookingsReadiness, listBookings } from "@/lib/crm";
 import { BookingStatusBadge, Detail, Empty, type Formatter, type Labels, Section } from "./display";
+import { ReadinessBadge } from "./readiness";
 
 /** A trip's days as one range ("10 Jan – 17 Jan 2027"), one day, or the fallback when none is set yet. */
 export function tripDays(format: Formatter, start: string | null, end: string | null, fallback: string) {
@@ -27,7 +28,7 @@ export function destination(locale: string, city: string | null, country: string
  * Bookings as an inbox, like the quotations: the reference opens the booking (stretched over the row, one tab stop per
  * booking), and the customer, owner, trip days and destination wrap under it on a phone instead of hiding in columns.
  */
-export function BookingList({ b, crm, format, locale, rows, showCustomer }: { b: Labels; crm: Labels; format: Formatter; locale: string; rows: BookingRow[]; showCustomer: boolean }) {
+export function BookingList({ b, crm, format, lights, locale, rows, showCustomer }: { b: Labels; crm: Labels; format: Formatter; lights: Map<string, BookingLight>; locale: string; rows: BookingRow[]; showCustomer: boolean }) {
   return (
     <Surface className="overflow-hidden">
       <ul className="divide-y">
@@ -67,7 +68,8 @@ export function BookingList({ b, crm, format, locale, rows, showCustomer }: { b:
                   ) : null}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <ReadinessBadge b={b} light={lights.get(row.id)} />
                 <BookingStatusBadge t={crm} code={row.booking_status_code} />
               </div>
             </li>
@@ -102,6 +104,7 @@ export async function RecordBookings({
     getTranslations({ locale, namespace: "Bookings" }),
     getLabels(locale),
   ]);
+  const lights = await getBookingsReadiness(rows.map((row) => row.id));
   const book =
     options.mayCreate && newQuery ? (
       <Button asChild variant="outline" size="sm">
@@ -115,7 +118,7 @@ export async function RecordBookings({
     <Section id="bookings" title={b("title")}>
       {rows.length ? (
         <>
-          <BookingList b={b} crm={crm} format={format} locale={locale} rows={rows} showCustomer={false} />
+          <BookingList b={b} crm={crm} format={format} lights={lights} locale={locale} rows={rows} showCustomer={false} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">{b("count", { count: total })}</p>
             {book}

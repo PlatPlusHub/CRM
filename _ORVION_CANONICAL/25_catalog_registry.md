@@ -1551,6 +1551,7 @@ Values:
 - security_alert
 - payment_due
 - ticketing_deadline
+- hotel_deadline
 - quotation_expiry
 
 Usage:

@@ -332,6 +332,18 @@ Severity: info
 
 A company changed its name, legal name, phone, email or default currency, through `public.update_company_details` or directly (`20261223100000`). The payload holds the previous and the current values.
 
+## branch_hours_changed
+
+Severity: info
+
+A branch's opening hours changed, through `public.set_branch_hours` (one entry for one save) or by a direct write of one period (`20261227090000`). The payload holds the hours of each affected day before and after.
+
+## holiday_changed
+
+Severity: info
+
+A holiday was added, changed or removed, for the whole company or for one branch (`20261227090000`). The payload holds its name, date, yearly mark and branch before and after; an added one has no value before, a removed one none after.
+
 ---
 
 # Booking Events

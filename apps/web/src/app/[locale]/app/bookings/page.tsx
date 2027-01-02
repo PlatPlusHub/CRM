@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getBranchView } from "@/lib/branch-view";
 import { getLabels } from "@/lib/company-names";
-import { listBookings } from "@/lib/crm";
+import { getBookingsReadiness, listBookings } from "@/lib/crm";
 import { BOOKING_STATUSES, bookingStatus, pageNumber, searchTerm, sortOf, sortQuery } from "@/lib/crm-params";
 import { requireStaff } from "@/lib/dal";
 
@@ -69,6 +69,7 @@ async function Bookings({ locale, searchParams }: { locale: string; searchParams
     getLabels(locale),
     getFormatter({ locale }),
   ]);
+  const lights = await getBookingsReadiness(rows.map((row) => row.id));
   const pathname = "/app/bookings";
   // Search and order ride along with the status filter, and the filter with them.
   const rest = { q: term || undefined, sort: sortQuery("bookings", sort) };
@@ -104,7 +105,7 @@ async function Bookings({ locale, searchParams }: { locale: string; searchParams
           <p className="text-sm text-muted-foreground" role="status">
             {b("count", { count: total })}
           </p>
-          <BookingList b={b} crm={crm} format={format} locale={locale} rows={rows} showCustomer />
+          <BookingList b={b} crm={crm} format={format} lights={lights} locale={locale} rows={rows} showCustomer />
         </>
       )}
       <Pagination t={crm} pathname={pathname} query={{ status: status ?? undefined, ...rest }} page={page} total={total} />

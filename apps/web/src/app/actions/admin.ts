@@ -8,15 +8,19 @@ import { localeOf } from "@/i18n/routing";
 import { findNewBranch, findNewDepartment, findNewMember, findOwnGrant, findOwnPlacement } from "@/lib/crm";
 import {
   echo,
+  HOURS_FIELDS,
   parseAccountSecurityForm,
   parseBranchAssignForm,
   parseBranchEditForm,
   parseBranchForm,
+  parseBranchHoursForm,
   parseDepartmentEditForm,
   parseDepartmentForm,
   parseFeatureChanges,
   parseFeatureGroupForm,
   parseGroupCode,
+  parseHolidayForm,
+  parseHolidayRemoveForm,
   parseListValueForm,
   parseMemberFeatureChanges,
   parseMemberEditForm,
@@ -28,6 +32,7 @@ import {
   type WriteError,
   writeError,
 } from "@/lib/crm-forms";
+import { getStaff } from "@/lib/dal";
 import { writer } from "@/lib/writes";
 
 // FE-9: the company admin writes. Each goes through its own RPC as the signed-in user: the database checks the key
@@ -307,6 +312,49 @@ export async function updateBranch(_prev: WriteState, formData: FormData): Promi
   // The database keeps the old value for a blank one, which is how the type (not shown here) is left as it is.
   const { error } = await supabase.rpc("update_branch", { p_branch_id: branchId, p_name: name, p_branch_type: "", p_primary_phone: phone, p_address: address });
   if (error) return { error: writeError(error), values };
+  return page("/app/admin/branches", formData);
+}
+
+/** A branch's opening hours (set_branch_hours replaces the whole set, so a repeat changes nothing). */
+export async function saveBranchHours(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, HOURS_FIELDS);
+  const parsed = parseBranchHoursForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const { error } = await supabase.rpc("set_branch_hours", { p_branch_id: parsed.value.branchId, p_periods: parsed.value.periods });
+  if (error) return { error: writeError(error), values };
+  return page("/app/admin/branches", formData);
+}
+
+/** A holiday, written as the signed-in user; the same day, place and name twice is one holiday, as last given. */
+export async function addHoliday(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const values = echo(formData, ["holidayName", "holidayDate", "holidayBranch", "recurring"]);
+  const parsed = parseHolidayForm(formData);
+  if (!parsed.ok) return { error: "invalid", values };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values };
+  const staff = await getStaff();
+  if (!staff) return { error: "denied", values };
+  const { name, date, branchId, recurring } = parsed.value;
+  const { error } = await supabase
+    .from("holidays")
+    .upsert(
+      { tenant_id: staff.tenant_id, branch_id: branchId, name, holiday_date: date, is_recurring: recurring },
+      { onConflict: "tenant_id,branch_id,name,holiday_date" },
+    );
+  if (error) return { error: writeError(error), values };
+  return page("/app/admin/branches", formData);
+}
+
+/** Takes a holiday off the list (remove_holiday). */
+export async function removeHoliday(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const parsed = parseHolidayRemoveForm(formData);
+  if (!parsed.ok) return { error: "invalid", values: {} };
+  const supabase = await writer();
+  if (!supabase) return { error: "denied", values: {} };
+  const { error } = await supabase.rpc("remove_holiday", { p_holiday_id: parsed.value.holidayId });
+  if (error) return { error: writeError(error), values: {} };
   return page("/app/admin/branches", formData);
 }
 

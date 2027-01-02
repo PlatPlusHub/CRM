@@ -26,6 +26,7 @@ import {
   ServiceDetails,
 } from "@/components/crm/write-forms";
 import { DepartureChecklist } from "@/components/crm/departure-checklist";
+import { ReadinessBadge } from "@/components/crm/readiness";
 import { WhatsApp, type WhatsAppMessage } from "@/components/crm/whatsapp";
 import { Timeline } from "@/components/crm/timeline";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -34,10 +35,10 @@ import {
   bookingMoves,
   getBooking,
   getBookingOptions,
+  getBookingReadiness,
   getBookingTimeline,
   getCancellationSettlement,
   getCustomerPassengers,
-  getDepartureChecklist,
   getPaymentSchedule,
   getServiceDetails,
 } from "@/lib/crm";
@@ -48,6 +49,8 @@ import { requireStaff } from "@/lib/dal";
 
 /** Booking and item states that take no new lines or travellers, as create_booking_item and link_passenger_to_booking_item refuse them. */
 const CLOSED_BOOKING = new Set(["completed", "cancelled"]);
+/** Bookings that will not travel, or have: nothing is left to do before a departure. */
+const NO_DEPARTURE = new Set([...CLOSED_BOOKING, "void", "refunded"]);
 /** Where the customer can be told the trip is agreed. */
 const SOLD = new Set(["confirmed", "in_progress", "issued"]);
 const CLOSED_ITEM = new Set(["cancelled", "no_show"]);
@@ -96,13 +99,15 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
   if (!data) notFound();
   const { booking, items } = data;
   const open = !CLOSED_BOOKING.has(booking.booking_status_code);
-  const [passengers, { timeline, actors }, serviceDetails, schedule, settled, checks] = await Promise.all([
+  const departs = !NO_DEPARTURE.has(booking.booking_status_code);
+  const [passengers, { timeline, actors }, serviceDetails, schedule, settled, { light, checks }] = await Promise.all([
     (options.mayAddItem || options.mayCorrectManifest) && open && booking.customer ? getCustomerPassengers(booking.customer.id) : Promise.resolve([]),
     getBookingTimeline(booking.id, items.map((i) => i.id)),
     getServiceDetails(items.map((i) => i.id)),
     getPaymentSchedule(booking.id),
     items.some((i) => CLOSED_ITEM.has(i.base_status_code)) ? getCancellationSettlement(booking.id) : Promise.resolve([]),
-    open ? getDepartureChecklist(booking.id) : Promise.resolve([]),
+    // A booking that will not depart any more has no light and no checklist.
+    departs ? getBookingReadiness(booking.id) : { light: undefined, checks: [] },
   ]);
   // The saved WhatsApp texts that fit where the booking stands; a closed booking keeps only the greeting.
   const about = { name: booking.customer?.full_name ?? "", reference: booking.booking_reference };
@@ -137,7 +142,12 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
   const optional = (when: unknown, label: string, node: React.ReactNode) => (when ? [[label, node] as [string, React.ReactNode]] : []);
   return (
     <>
-      <PageHeader icon={Plane} title={booking.booking_reference} description={<BookingStatusBadge t={crm} code={status} />} actions={
+      <PageHeader icon={Plane} title={booking.booking_reference} description={
+          <>
+            <BookingStatusBadge t={crm} code={status} />
+            <ReadinessBadge b={b} light={light} />
+          </>
+        } actions={
           <>
             <WhatsApp locale={locale} phone={booking.contact?.primary_phone} messages={messages} />
             <PrintButton label={b("print")} />
@@ -169,7 +179,7 @@ async function Booking({ params }: { params: Promise<{ locale: string; id: strin
         />
       </Section>
 
-      {open ? <DepartureChecklist locale={locale} checks={checks} /> : null}
+      {departs ? <DepartureChecklist locale={locale} checks={checks} /> : null}
 
       <Section id="items" title={b("items")}>
         {items.length ? (

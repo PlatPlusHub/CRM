@@ -74,6 +74,12 @@ isOneToOne: false
       referencedRelation: "leads"
       referencedColumns: ["tenant_id","id"]
     },{
+      foreignKeyName: "attribution_clicks_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
+      referencedColumns: ["tenant_id","id"]
+    },{
       foreignKeyName: "attribution_clicks_marketing_campaign_id_fkey"
       columns: ["tenant_id","marketing_campaign_id"]
 isOneToOne: false
@@ -139,14 +145,14 @@ isOneToOne: false
                   ]
                 },"booking_item_hotel_stays": {
                   Row: {
-                    "board_basis_code": string | null,"booking_item_id": string,"check_in_on": string,"check_out_on": string,"city": string | null,"confirmation_number": string | null,"country_code": string | null,"created_at": string,"created_by": string | null,"hotel_name": string,"id": string,"is_active": boolean,"removed_at": string | null,"removed_by": string | null,"room_count": number,"room_type": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null
+                    "board_basis_code": string | null,"booking_item_id": string,"check_in_on": string,"check_out_on": string,"city": string | null,"confirmation_number": string | null,"country_code": string | null,"created_at": string,"created_by": string | null,"free_cancellation_ends_at": string | null,"hotel_name": string,"id": string,"is_active": boolean,"option_expires_at": string | null,"removed_at": string | null,"removed_by": string | null,"room_count": number,"room_type": string | null,"tenant_id": string,"updated_at": string | null,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "board_basis_code"?: string | null,"booking_item_id": string,"check_in_on": string,"check_out_on": string,"city"?: string | null,"confirmation_number"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"hotel_name": string,"id"?: string,"is_active"?: boolean,"removed_at"?: string | null,"removed_by"?: string | null,"room_count"?: number,"room_type"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null
+                    "board_basis_code"?: string | null,"booking_item_id": string,"check_in_on": string,"check_out_on": string,"city"?: string | null,"confirmation_number"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"free_cancellation_ends_at"?: string | null,"hotel_name": string,"id"?: string,"is_active"?: boolean,"option_expires_at"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"room_count"?: number,"room_type"?: string | null,"tenant_id": string,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Update: {
-                    "board_basis_code"?: string | null,"booking_item_id"?: string,"check_in_on"?: string,"check_out_on"?: string,"city"?: string | null,"confirmation_number"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"hotel_name"?: string,"id"?: string,"is_active"?: boolean,"removed_at"?: string | null,"removed_by"?: string | null,"room_count"?: number,"room_type"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                    "board_basis_code"?: string | null,"booking_item_id"?: string,"check_in_on"?: string,"check_out_on"?: string,"city"?: string | null,"confirmation_number"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"free_cancellation_ends_at"?: string | null,"hotel_name"?: string,"id"?: string,"is_active"?: boolean,"option_expires_at"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"room_count"?: number,"room_type"?: string | null,"tenant_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -602,6 +608,12 @@ isOneToOne: false
       referencedRelation: "leads"
       referencedColumns: ["tenant_id","id"]
     },{
+      foreignKeyName: "bookings_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
+      referencedColumns: ["tenant_id","id"]
+    },{
       foreignKeyName: "bookings_owner_branch_id_fkey"
       columns: ["tenant_id","owner_branch_id"]
 isOneToOne: false
@@ -962,6 +974,12 @@ isOneToOne: false
       columns: ["tenant_id","lead_id"]
 isOneToOne: false
       referencedRelation: "leads"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "conversations_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "conversations_owner_branch_id_fkey"
@@ -2040,6 +2058,12 @@ isOneToOne: false
       referencedRelation: "leads"
       referencedColumns: ["tenant_id","id"]
     },{
+      foreignKeyName: "lead_assignments_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
+      referencedColumns: ["tenant_id","id"]
+    },{
       foreignKeyName: "lead_assignments_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
@@ -2064,6 +2088,12 @@ isOneToOne: false
       columns: ["tenant_id","lead_id"]
 isOneToOne: false
       referencedRelation: "leads"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "lead_interactions_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "lead_interactions_tenant_id_fkey"
@@ -2102,6 +2132,12 @@ isOneToOne: false
       columns: ["tenant_id","lead_id"]
 isOneToOne: false
       referencedRelation: "leads"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "lead_tags_lead_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "lead_tags_removed_by_fkey"
@@ -2356,6 +2392,12 @@ isOneToOne: false
       columns: ["tenant_id","lead_id"]
 isOneToOne: false
       referencedRelation: "leads"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "offline_conversions_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "offline_conversions_marketing_campaign_id_fkey"
@@ -2696,6 +2738,12 @@ isOneToOne: false
       columns: ["tenant_id","lead_id"]
 isOneToOne: false
       referencedRelation: "leads"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "quotations_lead_id_fkey"
+      columns: ["tenant_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads_with_follow_up"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "quotations_owner_branch_id_fkey"
@@ -3610,6 +3658,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"leads_with_follow_up": {
+                  Row: {
+                    "assigned_user_id": string | null,"attribution_click_id": string | null,"branch_id": string,"closed_at": string | null,"closure_reason_code": string | null,"created_at": string,"customer_id": string | null,"customer_name_snapshot": string | null,"customer_phone_snapshot": string | null,"department_id": string,"expected_value": number | null,"follow_up_due_at": string | null,"id": string,"is_archived": boolean,"last_contact_at": string | null,"lead_source_code": string,"lead_status_code": string,"priority_code": string | null,"requested_service_type_code": string | null,"tenant_id": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "leads_assigned_user_id_fkey"
+      columns: ["tenant_id","assigned_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "leads_attribution_click_id_fkey"
+      columns: ["tenant_id","attribution_click_id"]
+isOneToOne: false
+      referencedRelation: "attribution_clicks"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "leads_branch_id_fkey"
+      columns: ["tenant_id","branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "leads_customer_id_fkey"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "leads_department_id_fkey"
+      columns: ["tenant_id","department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "leads_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"my_sales_performance": {
                   Row: {
                     "base_status_code": string,"booking_id": string,"booking_item_id": string,"booking_reference": string | null,"booking_title": string | null,"company_profit": number | null,"cost_amount": number | null,"currency_code": string,"customer_id": string | null,"customer_name": string | null,"employee_commission": number | null,"gross_profit": number | null,"sales_owner_user_id": string | null,"selling_amount": number | null,"service_type_code": string,"sold_at": string,"supplier_id": string | null,"supplier_name": string | null,"supplier_type_code": string | null,"tenant_id": string,"travel_end_date": string | null,"travel_start_date": string | null
@@ -3739,6 +3831,16 @@ isOneToOne: false
               "currency_code": string,"due_date": string,"invoice_id": string,"invoice_number": string,"is_overdue": boolean,"outstanding_amount": number,"paid_amount": number,"status_code": string,"total_amount": number
             }[]
                            },
+"booking_readiness":
+{ Args: { "p_booking_id": string }; Returns: {
+              "booking_id": string,"lines": Json,"open_count": number,"state_code": string,"travel_on": string,"unseen_count": number
+            }[]
+                           },
+"bookings_readiness":
+{ Args: { "p_booking_ids": (string)[] }; Returns: {
+              "booking_id": string,"open_count": number,"state_code": string,"travel_on": string,"unseen_count": number
+            }[]
+                           },
 "cancel_with_supplier_penalty":
 { Args: { "p_booking_item_id": string,"p_cancellation_reason_code"?: string,"p_customer_refund": number,"p_reason"?: string,"p_refund_reason_code"?: string,"p_supplier_refund": number }; Returns: number
                            },
@@ -3751,6 +3853,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number }; Returns: {
               "action_code": string,"attempt_count": number,"finding_id": string,"storage_path": string,"tenant_id": string
             }[]
+                           },
+"clear_unclaimed_password":
+{ Args: { "p_auth_user_id": string }; Returns: boolean
                            },
 "confirm_document_file":
 { Args: { "p_version_id": string }; Returns: string
@@ -3965,6 +4070,9 @@ isOneToOne: false
 "remove_feature_group":
 { Args: { "p_code": string }; Returns: undefined
                            },
+"remove_holiday":
+{ Args: { "p_holiday_id": string }; Returns: string
+                           },
 "remove_lead_tag":
 { Args: { "p_lead_id": string,"p_tag_code": string }; Returns: undefined
                            },
@@ -4024,6 +4132,9 @@ isOneToOne: false
                            },
 "set_branch_active":
 { Args: { "p_branch_id": string,"p_is_active": boolean }; Returns: undefined
+                           },
+"set_branch_hours":
+{ Args: { "p_branch_id": string,"p_periods": Json }; Returns: number
                            },
 "set_department_active":
 { Args: { "p_department_id": string,"p_is_active": boolean }; Returns: undefined

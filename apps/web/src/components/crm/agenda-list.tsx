@@ -39,6 +39,8 @@ const ICON: Record<string, LucideIcon> = {
   hotel_check_out: BedDouble,
   transfer: Bus,
   ticketing_deadline: Ticket,
+  hotel_option_deadline: BedDouble,
+  hotel_cancellation_deadline: BedDouble,
   passport_expiry: Hourglass,
   visa_expiry: Stamp,
   document_expiry: FileClock,

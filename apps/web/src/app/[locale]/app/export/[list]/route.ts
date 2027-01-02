@@ -40,7 +40,7 @@ const LISTS: Record<string, (asked: Asked) => Promise<Sheet>> = {
         priority: (r) => label("priorityCode", r.priority_code),
         service: (r) => label("serviceType", r.requested_service_type_code),
         expectedValue: (r) => amount(r.expected_value),
-        followUp: (r) => cairoTime(r.next_follow_up_at),
+        followUp: (r) => cairoTime(r.follow_up_due_at),
         lastContact: (r) => cairoTime(r.last_contact_at),
         department: (r) => r.department?.name,
         owner: (r) => r.assignee?.full_name,

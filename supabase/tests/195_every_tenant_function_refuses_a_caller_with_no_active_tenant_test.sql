@@ -6,7 +6,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(105);
+select plan(110);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('c3380000-0000-0000-0000-0000000000a1','former@spec338.test', now());
@@ -130,5 +130,10 @@ select throws_ok($q$select * from app.visa_application_board(null::uuid)$q$,'P00
 select throws_ok($q$select app.void_invoice(null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.void_invoice refuses a caller with no active tenant');
 select throws_ok($q$select app.withdraw_finance_approval(null::uuid, null::text)$q$,'P0001','no active tenant for caller','app.withdraw_finance_approval refuses a caller with no active tenant');
 
+select throws_ok($q$select * from app.bookings_departure_lines(null::uuid[])$q$,'P0001','no active tenant for caller','app.bookings_departure_lines refuses a caller with no active tenant');
+select throws_ok($q$select * from app.booking_readiness(null::uuid)$q$,'P0001','no active tenant for caller','app.booking_readiness refuses a caller with no active tenant');
+select throws_ok($q$select * from app.bookings_readiness(null::uuid[])$q$,'P0001','no active tenant for caller','app.bookings_readiness refuses a caller with no active tenant');
+select throws_ok($q$select * from app.set_branch_hours(null::uuid, null::jsonb)$q$,'P0001','no active tenant for caller','app.set_branch_hours refuses a caller with no active tenant');
+select throws_ok($q$select * from app.remove_holiday(null::uuid)$q$,'P0001','no active tenant for caller','app.remove_holiday refuses a caller with no active tenant');
 select * from finish();
 rollback;

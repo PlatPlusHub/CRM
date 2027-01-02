@@ -15,7 +15,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(120);
+select plan(122);
 
 create function pg_temp.e(p_call text) returns text language plpgsql as $t$
 declare v text;
@@ -333,6 +333,13 @@ select ok(not pg_temp.id('soon') = any (app.documents_awaiting_file()), 'DOC-11:
 select is(pg_temp.seen(), '1 1', 'DOC-11: the arrived document is in the expiry list and the agenda');
 reset role;
 select is((select count(*) from app.reminders_due() where entity_id = pg_temp.id('soon')), 1::bigint, 'DOC-11: and in the reminders');
+set local role authenticated;
+-- A newer version that still waits takes nothing out of the lists: the earlier version stays the document.
+select public.add_document_version(pg_temp.id(k), 'newer.pdf', 'pdf', 70) from unnest(array['soon', 'bill']) k;
+select is(concat_ws(' ', pg_temp.id('soon') = any (app.documents_awaiting_file()), pg_temp.id('bill') = any (app.documents_awaiting_file()), pg_temp.seen(),
+  (select count(*) from app.financial_documents() where document_id = pg_temp.id('bill'))), 't t 1 1 1', 'DOC-11: a document whose newer version waits stays in all three lists');
+reset role;
+select is((select count(*) from app.reminders_due() where entity_id = pg_temp.id('soon')), 1::bigint, 'DOC-11: and in the reminders, once');
 set local role authenticated;
 
 -- An archived document takes no waiting version, and retention leaves a waiting version alone.

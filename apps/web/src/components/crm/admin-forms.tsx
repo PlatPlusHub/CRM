@@ -4,13 +4,16 @@ import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "@/hooks/use-action-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
+  addHoliday,
   assignRole,
   createBranch,
   createDepartment,
   createMember,
   endPlacement,
   placeMember,
+  removeHoliday,
   revokeRole,
+  saveBranchHours,
   setStructureActive,
   updateBranch,
   updateDepartment,
@@ -24,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
-import type { SecurityAction } from "@/lib/crm-forms";
+import { hoursField, type HoursPeriod, type SecurityAction } from "@/lib/crm-forms";
 
 // FE-9: the company admin forms. Each posts to its own action in app/actions/admin.ts, which writes through the RPC as
 // the signed-in user, so the database decides every key, tenant and code; a form shows only to the holder of its key,
@@ -389,6 +392,113 @@ export function BranchEditForm({ branch }: { branch: { id: string; name: string;
       <FieldDescription id={at("keep")}>{t("keepHint")}</FieldDescription>
       <Button type="submit" disabled={!hydrated || pending} className="w-fit">
         {pending ? c("pending") : t("saveChanges")}
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * A branch's opening hours, one group per day in the order of the week. Two shifts a day are offered, more where the
+ * branch already has them; a day left blank is closed, and "no fixed hours" clears the set, so the lead clock always runs.
+ * `always` is how the branch stands now: a branch that is only marked closed has no period and is not always running.
+ */
+export function BranchHoursForm({ branch, days, periods, always }: { branch: { id: string; name: string }; days: { day: number; label: string }[]; periods: HoursPeriod[]; always: boolean }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(saveBranchHours, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  const at = (field: string) => `${field}-${branch.id}`;
+  return (
+    <form action={action} aria-label={t("hoursNamed", { name: branch.name })} className="flex flex-col gap-4">
+      <Hidden />
+      <input type="hidden" name="branchId" value={branch.id} />
+      <WriteAlert error={state?.error} message={state?.error === "invalid" ? t("hoursInvalid") : undefined} />
+      <FieldDescription>{t("hoursHint")}</FieldDescription>
+      <Check id={at("always")} name="always" label={t("hoursAlways")} defaultChecked={v ? v.always === "on" : always} />
+      {days.map(({ day, label }) => {
+        const own = periods.filter((p) => p.day === day);
+        const shifts = Math.max(2, own.length);
+        return (
+          <fieldset key={day} className="flex flex-col gap-2 rounded-lg border p-3">
+            <legend className="px-1 text-sm font-medium">{label}</legend>
+            {Array.from({ length: shifts }, (_, n) => (
+              <div key={hoursField(day, n, "opens")} className="grid grid-cols-2 gap-3">
+                {(["opens", "closes"] as const).map((edge) => {
+                  const name = hoursField(day, n, edge);
+                  const first = edge === "opens" ? "hoursOpens" : "hoursCloses";
+                  const later = edge === "opens" ? "hoursOpensShift" : "hoursClosesShift";
+                  const value = v?.[name] ?? own[n]?.[edge] ?? "";
+                  return (
+                    <Field key={name}>
+                      <FieldLabel htmlFor={at(name)}>{n === 0 ? t(first) : t(later, { n: n + 1 })}</FieldLabel>
+                      <Input id={at(name)} name={name} type="time" step={value.length > 5 ? 1 : undefined} dir="ltr" defaultValue={value} />
+                    </Field>
+                  );
+                })}
+              </div>
+            ))}
+          </fieldset>
+        );
+      })}
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : t("saveChanges")}
+      </Button>
+    </form>
+  );
+}
+
+/** A holiday of the whole company, or of one branch. */
+export function HolidayForm({ branches }: { branches: { id: string; name: string }[] }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(addHoliday, undefined);
+  const hydrated = useHydrated();
+  const v = state?.values;
+  return (
+    <form action={action} aria-label={t("holidayAdd")} className="flex flex-col gap-4">
+      <Hidden />
+      <WriteAlert error={state?.error} message={state?.error === "invalid" ? t("holidayInvalid") : undefined} />
+      <Field>
+        <FieldLabel htmlFor="holidayName">{t("holidayName")}</FieldLabel>
+        <Input id="holidayName" name="holidayName" maxLength={120} required autoComplete="off" defaultValue={v?.holidayName} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="holidayDate">{t("holidayDate")}</FieldLabel>
+        <Input id="holidayDate" name="holidayDate" type="date" required dir="ltr" defaultValue={v?.holidayDate} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="holidayBranch">{t("holidayWhere")}</FieldLabel>
+        <NativeSelect id="holidayBranch" name="holidayBranch" defaultValue={v?.holidayBranch ?? ""}>
+          <NativeSelectOption value="">{t("holidayWholeCompany")}</NativeSelectOption>
+          {branches.map((b) => (
+            <NativeSelectOption key={b.id} value={b.id}>
+              {b.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Check id="recurring" label={t("holidayYearly")} defaultChecked={v?.recurring === "on"} />
+      <Button type="submit" disabled={!hydrated || pending} className="w-fit">
+        {pending ? c("pending") : t("holidayAdd")}
+      </Button>
+    </form>
+  );
+}
+
+/** Takes one holiday off the list. */
+export function HolidayRemoveForm({ id, name }: { id: string; name: string }) {
+  const t = useTranslations("Admin");
+  const c = useTranslations("Crm.write");
+  const [state, action, pending] = useActionState(removeHoliday, undefined);
+  const hydrated = useHydrated();
+  return (
+    <form action={action} className="flex flex-col items-start gap-2">
+      <Hidden />
+      <input type="hidden" name="holidayId" value={id} />
+      <WriteAlert error={state?.error} />
+      <Button type="submit" variant="outline" size="sm" aria-label={t("holidayRemoveNamed", { name })} disabled={!hydrated || pending}>
+        {pending ? c("pending") : t("holidayRemove")}
       </Button>
     </form>
   );

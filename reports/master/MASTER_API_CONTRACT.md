@@ -79,6 +79,8 @@ call it -- see section 6 for what that does and does not establish.
 | `assign_user_role` | p_user_id uuid, p_role_code text, p_scope_type text, p_branch_id uuid, p_department_id ... | `uuid` | invoker | MANAGE_USERS | user_role_assignments | - | 3 | yes |
 | `booking_departure_checklist` | p_booking_id uuid | `TABLE(check_code text, is_ok boolean, reason_code text, booking_item_id uuid, passenger_id uuid, passenger_name text, reference text, relevant_on date, amount numeric, currency_code text)` | invoker | - | - | - | 2 | -- |
 | `booking_payment_schedule` | p_booking_id uuid | `TABLE(invoice_id uuid, invoice_number text, due_date date, currency_code text, total_amount numeric, paid_amount numeric, outstanding_amount numeric, status_code text, is_overdue boolean)` | invoker | - | - | - | 2 | -- |
+| `booking_readiness` | p_booking_id uuid | `TABLE(booking_id uuid, state_code text, open_count integer, unseen_count integer, travel_on date, lines jsonb)` | invoker | - | - | - | 0 | -- |
+| `bookings_readiness` | p_booking_ids uuid[] | `TABLE(booking_id uuid, state_code text, open_count integer, unseen_count integer, travel_on date)` | invoker | - | - | - | 2 | -- |
 | `cancel_with_supplier_penalty` | p_booking_item_id uuid, p_customer_refund numeric, p_supplier_refund numeric, p_cancell... | `integer` | invoker | RECORD_REFUND | refunds | - | 9 | -- |
 | `cancellation_settlement` | p_booking_id uuid | `TABLE(booking_item_id uuid, base_status_code text, currency_code text, selling_amount numeric, cost_amount numeric, customer_refund numeric, supplier_refund numeric, supplier_penalty numeric, agency_result numeric)` | invoker | - | - | - | 1 | -- |
 | `confirm_document_file` | p_version_id uuid | `text` | invoker | - | - | document_versions | 3 | yes |
@@ -140,6 +142,7 @@ call it -- see section 6 for what that does and does not establish.
 | `redeem_license_token` | p_token text | `void` | invoker | MANAGE_TENANT_SETTINGS | security_events | tenant_license_activations | 3 | yes |
 | `remove_customer_tag` | p_customer_id uuid, p_tag_code text | `void` | invoker | CREATE_CUSTOMER | - | customer_tags | 2 | yes |
 | `remove_feature_group` | p_code text | `void` | invoker | MANAGE_PERMISSIONS | feature_groups | feature_groups | 2 | -- |
+| `remove_holiday` | p_holiday_id uuid | `uuid` | invoker | - | - | - | 2 | -- |
 | `remove_lead_tag` | p_lead_id uuid, p_tag_code text | `void` | invoker | assigned handler or ASSIGN_LEAD (TRANS-2) | - | lead_tags | 2 | yes |
 | `renew_quotation` | p_quotation_id uuid, p_valid_until timestamp with time zone | `uuid` | invoker | SEND_QUOTATION | - | quotations | 4 | -- |
 | `request_finance_approval` | p_booking_item_id uuid, p_reason text | `uuid` | invoker | CREATE_BOOKING_ITEM | approval_requests | booking_items | 5 | yes |
@@ -156,6 +159,7 @@ call it -- see section 6 for what that does and does not establish.
 | `segment_customers` | p_segment_id uuid | `TABLE(customer_id uuid, full_name text, primary_phone text, primary_email text, marketing_opt_in boolean, last_trip_on date, spend numeric, spend_currency_code text)` | invoker | MANAGE_MARKETING_CAMPAIGN or VIEW_FINANCIAL_DOCUMENTS | - | - | 2 | -- |
 | `send_conversation_message` | p_conversation_id uuid, p_message_direction_code text, p_sender_type_code text, p_body ... | `uuid` | invoker | SEND_MESSAGE | conversation_messages | - | 3 | yes |
 | `set_branch_active` | p_branch_id uuid, p_is_active boolean | `void` | invoker | MANAGE_BRANCHES | - | branches | 2 | yes |
+| `set_branch_hours` | p_branch_id uuid, p_periods jsonb | `integer` | invoker | MANAGE_BRANCHES | branch_business_hours | - | 5 | -- |
 | `set_department_active` | p_department_id uuid, p_is_active boolean | `void` | invoker | MANAGE_DEPARTMENTS | - | departments | 2 | yes |
 | `set_document_legal_hold` | p_document_id uuid, p_active boolean, p_reason text | `void` | invoker | - | - | documents | 5 | yes |
 | `set_member_features` | p_user_id uuid, p_keys_on text[], p_keys_off text[] | `integer` | invoker | MANAGE_PERMISSIONS | - | - | 4 | -- |
@@ -182,7 +186,7 @@ call it -- see section 6 for what that does and does not establish.
 | `withdraw_finance_approval` | p_booking_item_id uuid, p_reason text | `void` | invoker | - | - | approval_requests, booking_items | 4 | yes |
 | `workspace_dashboard` | p_sales_since timestamp with time zone, p_activity_since date | `TABLE(section text, code text, day date, item_count bigint, mine_count bigint, amount numeric)` | invoker | - | - | - | 0 | yes |
 
-**130 RPC endpoints executable by `authenticated`; 98 exercised over HTTP by a suite.**
+**134 RPC endpoints executable by `authenticated`; 98 exercised over HTTP by a suite.**
 
 ## 3. Reporting views
 

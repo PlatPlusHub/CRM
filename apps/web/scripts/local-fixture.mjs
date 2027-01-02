@@ -91,10 +91,14 @@ export const ADMINS = {
   reporter: { tenant: "c", role: "ceo", name: "Sherine Fawzy" },
 };
 
-/** Two more CEOs, for the control spec (F4): controller, the features and who may use them; curator, the lists and the activity log. */
+/**
+ * Two more CEOs, for the control spec (F4): controller, the features and who may use them; curator, the lists and the activity log.
+ * scheduler: a third, for a branch's hours and holidays (the readiness spec); each enrols TOTP in its one test.
+ */
 export const CONTROLLERS = {
   controller: { tenant: "c", role: "ceo", name: "Laila Hassan" },
   curator: { tenant: "c", role: "ceo", name: "Samia Refaat" },
+  scheduler: { tenant: "c", role: "ceo", name: "Nadia Shaker" },
 };
 
 /**
@@ -295,7 +299,8 @@ begin
     p_customer_id => mona, p_expected_value => 180000);
   perform public.assign_lead(l, '${employee}', 'Umrah specialist');
   perform public.record_lead_interaction(l, 'phone_call', 'Discussed March dates; waiting for passport copies.', null);
-  update public.leads set next_follow_up_at = now() + interval '1 day' where id = l;
+  perform public.create_task(p_title => 'Follow up the Umrah package', p_task_type_code => 'follow_up', p_owner_user_id => '${employee}',
+    p_due_at => now() + interval '1 day', p_related_entity_type => 'lead', p_related_entity_id => l);
 
   l := public.create_lead(p_branch_id => '${cairo}', p_department_id => '${sales}', p_lead_source_code => 'google_ads_form',
     p_title => 'Hotel in Sharm El Sheikh, 5 nights', p_priority_code => 'normal', p_requested_service_type_code => 'hotel',
@@ -303,7 +308,8 @@ begin
   perform public.assign_lead(l, '${employee}', null);
   perform public.record_lead_interaction(l, 'phone_call', 'Budget and dates confirmed.', null);
   perform public.advance_lead(l, 'qualified', 'Budget and dates confirmed', null);
-  update public.leads set next_follow_up_at = now() + interval '3 days' where id = l;
+  perform public.create_task(p_title => 'Follow up the Sharm El Sheikh hotel', p_task_type_code => 'follow_up', p_owner_user_id => '${employee}',
+    p_due_at => now() + interval '3 days', p_related_entity_type => 'lead', p_related_entity_id => l);
 
   perform public.create_lead(p_branch_id => '${cairo}', p_department_id => '${sales}', p_lead_source_code => 'referral',
     p_title => 'Corporate retreat to Luxor', p_priority_code => 'urgent', p_requested_service_type_code => 'tour_package',

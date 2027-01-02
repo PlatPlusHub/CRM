@@ -6,7 +6,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(34);
+select plan(45);
 
 create function pg_temp.as_user(p_sub uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -176,5 +176,37 @@ select is((select count(*)::int from public.activate_membership() where is_activ
 reset role;
 select is((select auth_user_id from public.users where id = 'c3750000-0000-0000-0000-000000000014'),
           'c3750000-0000-0000-0000-0000000000c1'::uuid, 'and it is linked to them');
+
+-- A password is removed only from an account whose address nobody has proven, also when a membership already holds it.
+select set_config('request.jwt.claims', '', true);
+insert into auth.users (id, email, email_confirmed_at) values
+  ('c3750000-0000-0000-0000-0000000000c3','proven375@example.com', now()),
+  ('c3750000-0000-0000-0000-0000000000c4','held375@example.com', null);
+insert into public.users (id, tenant_id, full_name, email, is_active, auth_user_id) values
+  ('c3750000-0000-0000-0000-000000000022','c3750000-0000-0000-0000-000000000002','Held','held375@example.com',true,'c3750000-0000-0000-0000-0000000000c4');
+update auth.users set encrypted_password = 'typed by ' || email where id::text like 'c3750000-%c_';
+set local role service_role;
+select is(public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000c2'), true, 'the password a stranger typed for an unproven address is removed');
+select is(public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000c1'), false, 'a member who joined has an owner');
+select is(public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000c3'), false, 'so has an address its owner proved but has not joined with');
+select is(public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000c4'), true, 'a membership is no proof of the address: that password goes too');
+select is(public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000ff'), false, 'an account that does not exist is not cleared');
+select is(public.clear_unclaimed_password(null), false, 'nor is no account at all');
+reset role;
+select results_eq($$ select email::text, encrypted_password::text from auth.users where id::text like 'c3750000-%c_' order by id $$,
+  $$ values ('New375@example.com','typed by New375@example.com'), ('stranger375@example.com',''),
+            ('proven375@example.com','typed by proven375@example.com'), ('held375@example.com','') $$,
+  'only the passwords of unproven addresses are gone; the two owners keep theirs');
+select ok(not has_function_privilege('authenticated', 'app.clear_unclaimed_password(uuid)', 'execute')
+          and not has_function_privilege('anon', 'app.clear_unclaimed_password(uuid)', 'execute'),
+          'the function behind the door is the platform''s alone');
+select pg_temp.as_user('c3750000-0000-0000-0000-0000000000a1');
+set local role authenticated;
+select throws_ok($$ select public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000c2') $$, '42501', null, 'an owner cannot call it');
+reset role;
+set local role anon;
+select throws_ok($$ select public.clear_unclaimed_password('c3750000-0000-0000-0000-0000000000c2') $$, '42501', null, 'neither can a visitor');
+reset role;
+select is((select count(*)::int from pg_proc where proname = 'clear_unclaimed_password' and prosecdef), 1, 'only the inner function runs as its owner');
 select * from finish();
 rollback;

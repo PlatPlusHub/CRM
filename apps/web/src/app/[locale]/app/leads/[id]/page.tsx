@@ -102,7 +102,7 @@ async function Lead({ params }: { params: Promise<{ locale: string; id: string }
             [t("branch"), lead.branch?.name],
             [t("source"), codeLabel(t, "leadSource", lead.lead_source_code)],
             [t("expectedValue"), money(format, lead.expected_value, currency)],
-            [t("followUp"), <When key="follow" value={lead.next_follow_up_at} format={format} />],
+            [t("followUp"), <When key="follow" value={lead.follow_up_due_at} format={format} />],
             [t("lastContact"), <When key="contact" value={lead.last_contact_at} format={format} fallback={t("never")} />],
             [t("created"), <When key="created" value={lead.created_at} format={format} />],
             ...(lead.closed_at

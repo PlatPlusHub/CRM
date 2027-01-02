@@ -117,6 +117,8 @@ const SHOWN_FIELDS: Record<string, readonly string[]> = {
   branch_changed: ["name", "primary_phone", "address"],
   department_changed: ["name"],
   document_retention_policy_changed: ["retention_days"],
+  branch_hours_changed: ["day_0", "day_1", "day_2", "day_3", "day_4", "day_5", "day_6"],
+  holiday_changed: ["name", "holiday_date"],
 };
 export const showsFields = (type: string) => Object.hasOwn(SHOWN_FIELDS, type);
 

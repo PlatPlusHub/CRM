@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "project_ref": "vrvtsxexkiiiivlkdxzp",
-  "read_at": "2026-12-28T14:25:59.742789Z",
+  "read_at": "2027-01-02T04:14:42.706385Z",
   "read_query": "select now() at time zone 'utc' as read_at, count(*) as migration_count, max(version) as latest, md5(string_agg(version||'_'||name,',' order by version||'_'||name)) as ledger_fingerprint, jsonb_agg(version||'_'||name order by version||'_'||name) as ledger from supabase_migrations.schema_migrations",
-  "repository_head": "1c8f2a20d3b5ef3e7143971aee85a487881cf54a",
-  "migration_count": 309,
-  "ledger_fingerprint": "2e1660c12af696785f4d14a2908ac648",
-  "function_surface_hash": "4070bbfd4b0f84abb1d7f6fe066ecd51",
-  "function_count": 513,
-  "structural_surface_hash": "10e9c54562cbbb58f504f321f769b267",
-  "structural_object_count": 3971,
-  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-378 Gate 2 apply of migrations 20261226100000 and 20261226110000 (each applied once on the write route, its stored statements MD5 matched to the file, any temporary connector version renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 4070bbfd4b0f84abb1d7f6fe066ecd51|513, triggers fc25da79|426, policies 4cee83f8|146, constraints 2fce41c5|696, grants e8068461|218, columns 1c12fa36|1375, views 62aa1185|17, indexes 50034e16|368, status_transitions db2165c7|115, rls_enabled d440fd87|97, _combined 10e9c54562cbbb58f504f321f769b267|3971; every section matches the Original local stack at 309. At 2026-12-28T14:25:59.742789Z the read-only route ran read_query and returned 309 migrations, latest 20261226110000, fingerprint 2e1660c12af696785f4d14a2908ac648 and md5(ledger::text) 3ab68f56aa9f06243607c2144d7757b7; the ledger below is the previous Primary-read 307 entries plus the two SPEC-378 entries, and it reproduces both digests exactly.",
+  "repository_head": "209d6217ab04121d603d96529950964d68f0003f",
+  "migration_count": 316,
+  "ledger_fingerprint": "2ac90bf5860d1e8054db89f05e076917",
+  "function_surface_hash": "7c97b8e466e95a6da485001374c306dc",
+  "function_count": 531,
+  "structural_surface_hash": "81a2f1bd774eb5b85a70cf3768a44c0a",
+  "structural_object_count": 4022,
+  "surface_read_queries": "Independent read from Platinum Primary after the SPEC-381 Gate 2 apply of migrations 20261227080000, 20261227081000, 20261227090000, 20261227100000, 20261227110000, 20261227130000, 20261227131000 (each applied once on the write route, its stored statements MD5 matched to the file, any temporary connector version renamed by one guarded block). The ACL variant of scripts/parity_surface.sql (grants read from pg_class.relacl, same rows; SHA-256 dd78b2ae...) supplied all ten section signatures and the combined signature on the read-only route and the Original local stack, because the read-only role cannot see other roles' grants in information_schema.role_table_grants: functions 7c97b8e466e95a6da485001374c306dc|531, triggers 940f071e|428, policies 6630cde4|146, constraints a5c15fbe|699, grants b8ebe57d|219, columns ffb0a75a|1399, views 1f73366b|18, indexes 1c7ee615|370, status_transitions db2165c7|115, rls_enabled d440fd87|97, _combined 81a2f1bd774eb5b85a70cf3768a44c0a|4022; every section matches the Original local stack at 316. At 2027-01-02T04:14:42.706385Z the read-only route ran read_query and returned 316 migrations, latest 20261227131000, fingerprint 2ac90bf5860d1e8054db89f05e076917 and md5(ledger::text) d7a5831a09cfcf45363598145aa8d68b; the ledger below is the previous Primary-read 309 entries plus the seven SPEC-381 entries, and it reproduces both digests exactly.",
   "ledger": [
     "202607041200_enable_extensions",
     "202607041300_create_system_catalog_tables",
@@ -320,6 +320,13 @@
     "20261224110000_a_stopped_job_is_reported",
     "20261224120000_the_departure_checklist_asks_about_the_supplier",
     "20261226100000_a_document_version_needs_its_file",
-    "20261226110000_money_quotations_and_documents_are_written_once"
+    "20261226110000_money_quotations_and_documents_are_written_once",
+    "20261227080000_an_invitation_keeps_a_chosen_password",
+    "20261227081000_a_missing_job_is_reported",
+    "20261227090000_lead_clock_follows_branch_hours",
+    "20261227100000_hotel_deadlines",
+    "20261227110000_booking_readiness",
+    "20261227130000_next_follow_up_from_tasks",
+    "20261227131000_row_rules_are_planned_once"
   ]
 }

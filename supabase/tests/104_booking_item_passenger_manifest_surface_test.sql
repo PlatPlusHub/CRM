@@ -378,7 +378,7 @@ select is(
     where n.nspname in ('app','public','reporting')
       and p.prosrc like '%booking_item_passengers%'
       and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  'booking_departure_checklist (invoker), correct_passenger_manifest (invoker), link_passenger_to_booking_item (invoker)',
+  'bookings_departure_lines (invoker), correct_passenger_manifest (invoker), link_passenger_to_booking_item (invoker)',
   'PRIVILEGE: exactly THREE functions naming this table are executable by authenticated -- the manifest writer, PAX-5''s correction path and the read-only departure checklist -- and NONE is SECURITY DEFINER. A definer door here would be a path around RLS and cannot appear without failing this assertion');
 
 select ok(not has_function_privilege('public','app.guard_write_capability()','EXECUTE'),

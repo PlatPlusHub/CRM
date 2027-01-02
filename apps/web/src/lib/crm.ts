@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { type Entry, type FieldChange, fieldChanges, isRecordKind, type LogFilter, RECORD_KINDS, type RecordKind, showsFields } from "./activity";
 import { countryList } from "./countries";
+import type { Database as Schema } from "./database.types";
 import { type Feature, type FeatureGroup, OTHER_GROUP } from "./features";
 import { COMPANY_LISTS, type CompanyList, isCompanyList, orderedCodes } from "./labels";
 import { DETAIL_CATALOGS, DETAIL_KINDS, DETAIL_TABLES, type DetailCatalog, type ServiceDetail, SERVICE_DETAILS } from "./service-details";
@@ -89,7 +90,7 @@ async function listed<T>(what: string, page: ListPage, read: Parameters<typeof e
 }
 
 const LEAD_ROW =
-  "id, title, lead_status_code, assigned_user_id, priority_code, requested_service_type_code, expected_value, next_follow_up_at, last_contact_at, created_at, customer_name_snapshot, customer:customers!leads_customer_id_fkey(id, full_name), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name)";
+  "id, title, lead_status_code, assigned_user_id, priority_code, requested_service_type_code, expected_value, follow_up_due_at, last_contact_at, created_at, customer_name_snapshot, customer:customers!leads_customer_id_fkey(id, full_name), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name)";
 
 export const getTenantCurrency = cache(async () => {
   const { data, error } = await (await database()).from("tenants").select("default_currency_code").maybeSingle();
@@ -167,7 +168,7 @@ export const getCustomer360 = cache(async (id: string) => {
       .eq("is_archived", false)
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("leads").select(LEAD_ROW).eq("customer_id", id).eq("is_archived", false).order("created_at", { ascending: false }),
+    supabase.from("leads_with_follow_up").select(LEAD_ROW).eq("customer_id", id).eq("is_archived", false).order("created_at", { ascending: false }),
     supabase.rpc("customer_credit", { p_customer_id: id }).maybeSingle(),
     supabase.rpc("customer_timeline", { p_customer_id: id }),
     supabase.from("customer_tags").select("tag_code").eq("customer_id", id).eq("is_active", true),
@@ -221,7 +222,7 @@ export async function listLeads({
   branch?: string;
 }) {
   const supabase = await database();
-  let query = supabase.from("leads").select(LEAD_ROW, { count: "exact" }).eq("is_archived", false);
+  let query = supabase.from("leads_with_follow_up").select(LEAD_ROW, { count: "exact" }).eq("is_archived", false);
   if (status === "open") query = query.in("lead_status_code", [...OPEN_STATUSES]);
   else if (status === "closed") query = query.in("lead_status_code", [...CLOSED_STATUSES]);
   else if (status !== "all") query = query.eq("lead_status_code", status);
@@ -229,7 +230,7 @@ export async function listLeads({
   if (branch) query = query.eq("branch_id", branch);
   if (q) query = query.or(ilikeAny(["title", "customer_name_snapshot", "customer_phone_snapshot"], q));
   if (sort === "value") query = query.order("expected_value", { ascending: false, nullsFirst: false });
-  else if (sort === "follow_up") query = query.order("next_follow_up_at", { ascending: true, nullsFirst: false });
+  else if (sort === "follow_up") query = query.order("follow_up_due_at", { ascending: true, nullsFirst: false });
   const ordered = query.order("created_at", { ascending: false }).order("id");
   return listed("leads", page, (from, to) => ordered.range(from, to));
 }
@@ -238,9 +239,9 @@ export const getLead = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const supabase = await database();
   const { data: lead, error } = await supabase
-    .from("leads")
+    .from("leads_with_follow_up")
     .select(
-      "id, title, lead_status_code, priority_code, requested_service_type_code, lead_source_code, closure_reason_code, assigned_user_id, expected_value, next_follow_up_at, last_contact_at, closed_at, created_at, customer_name_snapshot, customer_phone_snapshot, attribution_click_id, customer:customers!leads_customer_id_fkey(id, full_name, primary_phone), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name), branch:branches!leads_branch_id_fkey(name)",
+      "id, title, lead_status_code, priority_code, requested_service_type_code, lead_source_code, closure_reason_code, assigned_user_id, expected_value, follow_up_due_at, last_contact_at, closed_at, created_at, customer_name_snapshot, customer_phone_snapshot, attribution_click_id, customer:customers!leads_customer_id_fkey(id, full_name, primary_phone), assignee:users!leads_assigned_user_id_fkey(full_name), department:departments!leads_department_id_fkey(name), branch:branches!leads_branch_id_fkey(name)",
     )
     .eq("id", id)
     .eq("is_archived", false)
@@ -2157,6 +2158,7 @@ export async function getAdminOptions() {
     transferTypes: codes.get("branch_transfer_type") ?? [],
     mayManageUsers: keys.has("MANAGE_USERS"),
     mayManageBranches: keys.has("MANAGE_BRANCHES"),
+    mayManageHolidays: keys.has("MANAGE_BRANCHES") || keys.has("MANAGE_TENANT_SETTINGS"),
     mayManageDepartments: keys.has("MANAGE_DEPARTMENTS"),
     mayReadPermissions: keys.has("MANAGE_PERMISSIONS"),
   };
@@ -2193,6 +2195,35 @@ export const listBranches = cache(async () => {
     .order("id");
   if (error) fail("branches", error);
   return data.map((b) => ({ ...b, departments: [...b.departments].sort((x, y) => x.name.localeCompare(y.name)) }));
+});
+
+/** Every branch's opening hours, one row per period. A branch without a row has no fixed hours. */
+export const listBranchHours = cache(async () => {
+  const supabase = await database();
+  return everyRow("the branches' opening hours", (from, to) =>
+    supabase
+      .from("branch_business_hours")
+      .select("id, branch_id, day_of_week, opens_at, closes_at, is_closed", { count: "exact" })
+      .order("branch_id")
+      .order("day_of_week")
+      .order("opens_at")
+      .order("id")
+      .range(from, to),
+  );
+});
+
+/** The company's holidays; no branch means the whole company. */
+export const listHolidays = cache(async () => {
+  const supabase = await database();
+  return everyRow("the holidays", (from, to) =>
+    supabase
+      .from("holidays")
+      .select("id, branch_id, name, holiday_date, is_recurring", { count: "exact" })
+      .order("holiday_date")
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
 });
 
 /** The active branches and their active departments, for the scope of a role and the place of a placement. */
@@ -2691,12 +2722,25 @@ export async function getPassengerCustomers(ids: string[]) {
   return new Map(parts.flat().flatMap((p) => (p.customer ? [[p.id, p.customer] as const] : [])));
 }
 
-/** What still stands between a booking and its departure: passports, visas, tickets and the balance. */
-export async function getDepartureChecklist(bookingId: string) {
-  const { data, error } = await (await database()).rpc("booking_departure_checklist", { p_booking_id: bookingId });
-  if (error) fail("the departure checklist", error);
-  return data;
+/** One line of what still stands between a booking and its departure: passports, visas, tickets, suppliers and the balance. */
+export type DepartureLine = Schema["public"]["Functions"]["booking_departure_checklist"]["Returns"][number];
+
+/** One booking's readiness light and the checklist it was counted from, from one read, so the two can never disagree. */
+export async function getBookingReadiness(bookingId: string) {
+  const { data, error } = await (await database()).rpc("booking_readiness", { p_booking_id: bookingId });
+  if (error) fail("the booking readiness", error);
+  const light = data.at(0);
+  return { light, checks: (light?.lines ?? []) as unknown as DepartureLine[] };
 }
+
+/** The readiness light of each of these bookings, by booking: its checklist, counted by the database in one call. */
+export async function getBookingsReadiness(ids: string[]) {
+  if (!ids.length) return new Map<string, never>();
+  const { data, error } = await (await database()).rpc("bookings_readiness", { p_booking_ids: ids });
+  if (error) fail("the booking readiness", error);
+  return new Map(data.map((row) => [row.booking_id, row]));
+}
+export type BookingLight = Awaited<ReturnType<typeof getBookingsReadiness>> extends Map<string, infer Row> ? Row : never;
 
 /** The visa applications in progress, issued or expired, the longest waiting first. */
 export async function getVisaBoard(branch?: string) {

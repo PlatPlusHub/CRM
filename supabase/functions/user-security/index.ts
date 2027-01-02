@@ -28,8 +28,11 @@
 //
 // INVITING AN ADDRESS SOMEBODY ALREADY SIGNED UP WITH. Auth keeps the password of an unconfirmed account,
 // so a stranger could sign up with a member's address first and wait for the member to confirm it. The
-// password is therefore replaced with a random one BEFORE the email goes out; if that fails, no email is
-// sent. A confirmed account proves its owner reads that mailbox: it gets the ordinary password email.
+// database therefore removes that password BEFORE the email goes out, in one step that leaves a confirmed
+// account alone (`clear_unclaimed_password`); if that fails, no email is sent. The link of a password reset
+// confirms the address too, so a reset takes the same step first. A confirmed
+// account proves its owner reads that mailbox: it keeps its password and gets the ordinary password email,
+// also when the owner confirmed it while this request was running.
 //
 // RETRY. The database records the request before Auth is called. A failed Auth call returns 502 and
 // the request may be repeated: every Auth step is idempotent (ban again, unban again, another email,
@@ -64,9 +67,6 @@ function sendPasswordEmail(email: string) {
   });
   return publicAuth.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/auth/confirm` });
 }
-
-// A password nobody knows, in every character class Auth may ask for, within its 72 bytes.
-const deadPassword = () => `Aa1!${crypto.randomUUID()}`;
 
 // The database's refusal, as HTTP. PostgREST already maps PT429 to 429; the codes are read here so
 // the reply does not depend on that mapping.
@@ -137,15 +137,19 @@ Deno.serve(async (req: Request) => {
       const email = member?.email;
       if (!email) return reply(409, { error: "no_email", message: "the member has no email to send an invitation to" });
       const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email });
-      let sendError;
-      if (error) {
-        if (error.code !== "email_exists") throw error;
-        ({ error: sendError } = await sendPasswordEmail(email));
-      } else {
-        const { error: passwordError } = await admin.auth.admin.updateUserById(data.user.id, { password: deadPassword() });
-        if (passwordError) throw passwordError;
-        ({ error: sendError } = await admin.auth.admin.inviteUserByEmail(email));
+      if (error && error.code !== "email_exists") throw error;
+      let hasOwner = error !== null;
+      let sendError = null;
+      if (!hasOwner) {
+        const { data: cleared, error: clearError } = await admin.rpc("clear_unclaimed_password", { p_auth_user_id: data.user!.id });
+        if (clearError) throw clearError;
+        hasOwner = cleared !== true;
       }
+      if (!hasOwner) {
+        ({ error: sendError } = await admin.auth.admin.inviteUserByEmail(email));
+        hasOwner = sendError?.code === "email_exists";
+      }
+      if (hasOwner) ({ error: sendError } = await sendPasswordEmail(email));
       if (sendError) {
         if (sendError.status === 429) return reply(429, TOO_MANY_EMAILS);
         throw sendError;
@@ -168,6 +172,8 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const email = data.user?.email;
       if (!email) return reply(409, { error: "no_email", message: "the member has no email to send a reset to" });
+      const { error: clearError } = await admin.rpc("clear_unclaimed_password", { p_auth_user_id: authUserId });
+      if (clearError) throw clearError;
       const { error: sendError } = await sendPasswordEmail(email);
       if (sendError) {
         if (sendError.status === 429) return reply(429, TOO_MANY_EMAILS);

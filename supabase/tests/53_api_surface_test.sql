@@ -101,6 +101,8 @@ insert into _expected_endpoints (name) values
     -- SCHED-2: platform-only for the same reason. Which tenant's scheduled work is stuck, and for
     -- how long, is operational state about ORVION -- not a tenant-facing report.
     ('scheduled_job_health'),
+    -- Platform-only: the invitation function removes a password from an account without an owner (test 230).
+    ('clear_unclaimed_password'),
     ('review_finance_approval'),
     ('revoke_trusted_device'),
     ('revoke_user_role'),
@@ -194,6 +196,15 @@ insert into _expected_endpoints (name) values
     ('set_my_reminder_preference'),
     ('set_tenant_settings');
 
+-- V1 step 2 (2026-12-26): trip readiness and the branch hours and holidays the lead clock follows. All SECURITY
+-- INVOKER. booking_readiness and bookings_readiness show only bookings the caller may already see; set_branch_hours needs MANAGE_BRANCHES
+-- and remove_holiday needs that key or MANAGE_TENANT_SETTINGS, both with the second sign-in step.
+insert into _expected_endpoints (name) values
+    ('booking_readiness'),
+    ('bookings_readiness'),
+    ('remove_holiday'),
+    ('set_branch_hours');
+
 -- F2 (2026-12-21): a sent quotation gets a later validity in one action; SECURITY INVOKER wrapper, SEND_QUOTATION.
 insert into _expected_endpoints (name) values
     ('renew_quotation');
@@ -248,11 +259,11 @@ select is(
 
 select is(
   (select count(*)::int from _expected_endpoints),
-  134,
+  139,
   -- The prose said "75" while the assertion compared 76 -- a guard's description drifting from its
   -- own measurement, the MEAS-1 class in miniature. Corrected to 77 alongside RBAC-4's
   -- `effective_permissions`, and the number is now written once so the two cannot disagree again.
-  'POSITIVE CONTROL: 134 public functions are pinned, so the two zeros above are not drawn from an empty set');
+  'POSITIVE CONTROL: 139 public functions are pinned, so the two zeros above are not drawn from an empty set');
 
 -- =============================================================================================
 -- 4-6. THE EXCLUSIONS. Named explicitly, because an absence proves nothing on its own.
@@ -316,7 +327,7 @@ select is(
 --        it a view runs as its owner and every report becomes a cross-tenant read.
 -- =============================================================================================
 select is(
-  (select count(*)::int from (values ('booking_item_profit'), ('booking_pipeline'), ('customer_outstanding'), ('lead_performance'), ('my_sales_performance'), ('sales_activity'), ('subscription_state'), ('supplier_outstanding')) as v(name)
+  (select count(*)::int from (values ('booking_item_profit'), ('booking_pipeline'), ('customer_outstanding'), ('lead_performance'), ('leads_with_follow_up'), ('my_sales_performance'), ('sales_activity'), ('subscription_state'), ('supplier_outstanding')) as v(name)
     where coalesce((select o.option_value from pg_class c join pg_namespace n on n.oid = c.relnamespace
                       cross join lateral pg_options_to_table(c.reloptions) o
                      where n.nspname='public' and c.relname = v.name and o.option_name='security_invoker'),
@@ -325,7 +336,7 @@ select is(
   'every exposed reporting view is security_invoker, so RLS still filters as the caller');
 
 select is(
-  (select count(*)::int from (values ('booking_item_profit'), ('booking_pipeline'), ('customer_outstanding'), ('lead_performance'), ('my_sales_performance'), ('sales_activity'), ('subscription_state'), ('supplier_outstanding')) as v(name)
+  (select count(*)::int from (values ('booking_item_profit'), ('booking_pipeline'), ('customer_outstanding'), ('lead_performance'), ('leads_with_follow_up'), ('my_sales_performance'), ('sales_activity'), ('subscription_state'), ('supplier_outstanding')) as v(name)
     where has_table_privilege('anon', ('public.' || v.name)::regclass, 'SELECT')),
   0,
   '...and anon can read none of them');

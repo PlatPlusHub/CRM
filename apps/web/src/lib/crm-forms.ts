@@ -1316,6 +1316,69 @@ export function parseBranchEditForm(fields: Fields): Parsed<BranchEditInput> {
   return { ok: true, value: { branchId, name, phone: phone ?? "", address: address ?? "" } };
 }
 
+/**
+ * The most periods the form reads for one day: one more than set_branch_hours takes for the whole week, so a longer set
+ * is refused there and never cut short here.
+ */
+const DAY_PERIODS = 29;
+
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+/** The field name of one edge of one period: day 0 is Sunday, as in the database. */
+export function hoursField(day: number, period: number, edge: "opens" | "closes") {
+  return `d${day}p${period}${edge}`;
+}
+
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
+
+/** Every field of the opening hours form, so that a refused form comes back as it was typed. */
+export const HOURS_FIELDS: readonly string[] = [
+  "always",
+  ...WEEK.flatMap((day) =>
+    Array.from({ length: DAY_PERIODS }, (_, n) => [hoursField(day, n, "opens"), hoursField(day, n, "closes")]).flat(),
+  ),
+];
+
+export type HoursPeriod = { day: number; opens: string; closes: string };
+
+/**
+ * A branch's opening hours (set_branch_hours replaces the whole set). No period means the clock always runs, so an
+ * empty form is refused unless that is what was ticked: a cleared form must not start the clock at night.
+ */
+export function parseBranchHoursForm(fields: Fields): Parsed<{ branchId: string; periods: HoursPeriod[] }> {
+  const branchId = uuid(fields, "branchId");
+  if (!branchId) return { ok: false };
+  if (text(fields, "always") === "on") return { ok: true, value: { branchId, periods: [] } };
+  const periods: HoursPeriod[] = [];
+  for (const day of WEEK) {
+    for (let n = 0; n < DAY_PERIODS; n += 1) {
+      const opens = text(fields, hoursField(day, n, "opens"));
+      const closes = text(fields, hoursField(day, n, "closes"));
+      if (!opens && !closes) continue;
+      if (!TIME_OF_DAY.test(opens ?? "") || !TIME_OF_DAY.test(closes ?? "")) return { ok: false };
+      periods.push({ day, opens: opens ?? "", closes: closes ?? "" });
+    }
+  }
+  return periods.length ? { ok: true, value: { branchId, periods } } : { ok: false };
+}
+
+export type HolidayInput = { name: string; date: string; branchId: string | null; recurring: boolean };
+
+/** A holiday of the whole company (no branch) or of one branch. */
+export function parseHolidayForm(fields: Fields): Parsed<HolidayInput> {
+  const name = line(fields, "holidayName", 120);
+  const date = day(fields, "holidayDate");
+  const branchId = uuid(fields, "holidayBranch");
+  if (!name || !date || branchId === undefined) return { ok: false };
+  return { ok: true, value: { name, date, branchId, recurring: text(fields, "recurring") === "on" } };
+}
+
+/** The holiday to take off the list (remove_holiday). */
+export function parseHolidayRemoveForm(fields: Fields): Parsed<{ holidayId: string }> {
+  const holidayId = uuid(fields, "holidayId");
+  return holidayId ? { ok: true, value: { holidayId } } : { ok: false };
+}
+
 /** A department's name and type (update_department). */
 export type DepartmentEditInput = { departmentId: string; name: string; typeCode: string };
 
@@ -1592,8 +1655,11 @@ export function parseServiceDetailForm(fields: Fields, now = Date.now()): Parsed
     if (value === undefined || (field.required && value === null)) return { ok: false };
     values[field.name] = value;
   }
+  const isType = (name: string, type: string) => spec.fields.some((f) => f.name === name && f.type === type);
   for (const { from, to, strict } of spec.order ?? []) {
-    const a = values[from];
+    // A deadline against a plain day is compared by its Cairo day, as the table does: the same day is allowed.
+    const byDay = values[from] !== null && isType(from, "datetime") && isType(to, "date");
+    const a = byDay ? text(fields, from).slice(0, 10) : values[from];
     const b = values[to];
     if (typeof a === "string" && typeof b === "string" && (strict ? b <= a : b < a)) return { ok: false };
   }
@@ -1638,7 +1704,7 @@ export function parseSalesTargetRemoval(fields: Fields): Parsed<{ userId: string
 }
 
 /** The kinds of reminder a user can turn off, as the database names them. */
-export const REMINDER_KINDS = ["passport_expiry", "document_expiry", "payment_due", "ticketing_deadline", "quotation_expiry"] as const;
+export const REMINDER_KINDS = ["passport_expiry", "document_expiry", "payment_due", "ticketing_deadline", "hotel_deadline", "quotation_expiry"] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 /** The ticked kinds of the reminders form; anything else the browser sends is left out. */

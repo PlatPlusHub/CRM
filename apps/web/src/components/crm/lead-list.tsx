@@ -40,9 +40,9 @@ export function LeadList({ t, format, rows, showCustomer }: { t: Labels; format:
                   <Detail icon={UserRound} label={t("assignee")}>
                     {lead.assignee?.full_name ?? t("unassigned")}
                   </Detail>
-                  {lead.next_follow_up_at ? (
+                  {lead.follow_up_due_at ? (
                     <Detail icon={CalendarClock} label={t("followUp")}>
-                      <When value={lead.next_follow_up_at} format={format} />
+                      <When value={lead.follow_up_due_at} format={format} />
                     </Detail>
                   ) : null}
                 </p>

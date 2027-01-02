@@ -157,7 +157,7 @@ const monthKey = (year: number, month: number, shift = 0) => {
 };
 
 /** The week's first day in Egypt (CLDR weekInfo for EG): Saturday, as getUTCDay numbers it. */
-const WEEK_START = 6;
+export const WEEK_START = 6;
 
 /**
  * The calendar's month from `?month=YYYY-MM`, or the current Cairo month when absent or not a month in 2000 to 2100:

@@ -7,7 +7,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(29);
+select plan(35);
 
 -- The fixture jobs live only in this transaction, so pg_cron never sees them and only the rows below are their history.
 select cron.schedule('t231-minute', '* * * * *', 'select 1');
@@ -123,6 +123,21 @@ select throws_ok('select * from public.scheduled_job_health()', '42501', null, '
 set local role anon;
 select throws_ok('select * from public.scheduled_job_health()', '42501', null, 'a visitor cannot');
 reset role;
+
+-- 30-35. A job that is gone or switched off leaves no history to judge, so its absence is the finding.
+select set_eq('select app.required_scheduled_jobs()', $$select jobname from cron.job where jobname not like 't231-%'$$,
+  'the list of required jobs is exactly what the product schedules');
+select is((select count(*)::int from app.scheduled_job_health() where finding_type_code = 'job_missing'), 0,
+  'with every job in place nothing is missing');
+select cron.unschedule('staff-reminders');
+select is(pg_temp.said('staff-reminders'), 'job_missing:1', 'a job that was removed is reported');
+select cron.alter_job((select jobid from cron.job where jobname = 'subscription-lifecycle'), active := false);
+select isnt_empty($$select 1 from app.scheduled_job_health() where job_name = 'subscription-lifecycle' and finding_type_code = 'job_missing'$$,
+  'and so is a job that was switched off');
+select is((select count(*)::int from app.scheduled_job_health() where finding_type_code = 'job_missing'), 2,
+  'the jobs still in place are not');
+select ok(not has_function_privilege('authenticated', 'app.required_scheduled_jobs()', 'execute')
+          and not has_function_privilege('anon', 'app.required_scheduled_jobs()', 'execute'), 'the list is not a tenant''s to read');
 
 select * from finish();
 rollback;

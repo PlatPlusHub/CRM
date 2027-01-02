@@ -91,6 +91,10 @@ describe("fieldChanges", () => {
       { field: "primary_email", from: "a@sinai.example", to: null },
     ]);
     expect(fieldChanges("document_retention_policy_changed", null, { retention_days: 365 })).toEqual([{ field: "retention_days", from: null, to: "365" }]);
+    expect(fieldChanges("branch_hours_changed", { day_1: "09:00-13:00", day_2: "10:00-12:00" }, { day_2: "10:00-12:00", day_3: "22:00-02:00" })).toEqual([
+      { field: "day_1", from: "09:00-13:00", to: null },
+      { field: "day_3", from: null, to: "22:00-02:00" },
+    ]);
   });
 
   it("never shows an event or a field it does not name, or a value that is not plain", () => {
@@ -115,8 +119,8 @@ describe("reasonOf", () => {
 
 describe("the log's words", () => {
   it("name every field it can show in both languages", () => {
-    const every = { name: "n", legal_name: "l", primary_phone: "p", primary_email: "e", default_currency_code: "EGP", address: "a", retention_days: 1 };
-    const shown = ["company_details_changed", "branch_changed", "department_changed", "document_retention_policy_changed"].flatMap((type) => fieldChanges(type, null, every));
+    const every = { name: "n", legal_name: "l", primary_phone: "p", primary_email: "e", default_currency_code: "EGP", address: "a", retention_days: 1, holiday_date: "2026-01-07", ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((day) => [`day_${day}`, "09:00-17:00"])) };
+    const shown = ["company_details_changed", "branch_changed", "department_changed", "document_retention_policy_changed", "branch_hours_changed", "holiday_changed"].flatMap((type) => fieldChanges(type, null, every));
     expect(new Set(shown.map(({ field }) => field))).toEqual(new Set(Object.keys(every)));
     for (const { field } of shown) for (const log of [words(en.Activity), words(ar.Activity)]) expect(log.has(`field.${field}`), field).toBe(true);
   });

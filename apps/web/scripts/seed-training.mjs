@@ -176,7 +176,8 @@ begin
   perform public.advance_lead(id, 'won', 'Customer accepted', 'booked') from training_leads where k in ('won', 'converted');
   perform public.advance_lead(id, 'lost', 'Chose a cheaper offer', 'price_rejected') from training_leads where k = 'lost';
   perform public.add_lead_tag(id, 'family') from training_leads where k = 'contacted';
-  update public.leads set next_follow_up_at = now() + interval '2 days' where id = (select id from training_leads where k = 'qualified');
+  perform public.create_task(p_title => 'Follow up the qualified lead', p_task_type_code => 'follow_up',
+    p_due_at => now() + interval '2 days', p_related_entity_type => 'lead', p_related_entity_id => id) from training_leads where k = 'qualified';
   select id into l_won from training_leads where k = 'won';
   select id into l_conv from training_leads where k = 'converted';`)}
 

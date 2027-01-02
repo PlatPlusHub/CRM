@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Inter, Noto_Sans_Arabic, Roboto_Flex } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -23,6 +23,9 @@ const graphiteArabic = IBM_Plex_Sans_Arabic({
   preload: false,
   adjustFontFallback: false,
 });
+
+/** The colour a phone paints around the page; the same value as the app description (manifest.ts). */
+export const viewport: Viewport = { themeColor: "#1e293b" };
 
 export const metadata: Metadata = {
   title: "ORVION",

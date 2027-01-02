@@ -22,6 +22,7 @@ import {
   parseBranchAssignForm,
   parseBranchEditForm,
   parseBranchForm,
+  parseBranchHoursForm,
   parseBookingItemForm,
   parseBookingItemMoveForm,
   parseBookingMoveForm,
@@ -86,6 +87,8 @@ import {
   parseMemberFeatureChanges,
   parseFeatureGroupForm,
   parseGroupCode,
+  parseHolidayForm,
+  parseHolidayRemoveForm,
   parseServiceDetailForm,
   parseServiceDetailRemoval,
   parseStructureActiveForm,
@@ -1340,6 +1343,94 @@ describe("parseBranchAssignForm", () => {
   });
 });
 
+describe("parseBranchHoursForm", () => {
+  const branchId = "11111111-1111-4111-8111-111111111111";
+
+  it("reads a split shift and skips the days left empty", () => {
+    expect(
+      parseBranchHoursForm(
+        form({ branchId, d6p0opens: "09:00", d6p0closes: "13:00", d6p1opens: "17:00", d6p1closes: "01:00", d5p0opens: "" }),
+      ),
+    ).toEqual({
+      ok: true,
+      value: {
+        branchId,
+        periods: [
+          { day: 6, opens: "09:00", closes: "13:00" },
+          { day: 6, opens: "17:00", closes: "01:00" },
+        ],
+      },
+    });
+  });
+
+  it("carries every stored period of a day and the seconds of a time, and leaves a set over the limit to the database", () => {
+    const shifts = (count: number) =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, n) => {
+          const from = String(n % 24).padStart(2, "0");
+          return [
+            [`d2p${n}opens`, `${from}:00:30`],
+            [`d2p${n}closes`, `${from}:30`],
+          ];
+        }).flat(),
+      );
+    const five = parseBranchHoursForm(form({ branchId, ...shifts(5) }));
+    expect(five.ok && five.value.periods).toHaveLength(5);
+    expect(five.ok && five.value.periods[4]).toEqual({ day: 2, opens: "04:00:30", closes: "04:30" });
+    // 28 is the most set_branch_hours takes: 28 pass, and a longer set still arrives as more than 28, so it is refused.
+    const most = parseBranchHoursForm(form({ branchId, ...shifts(28) }));
+    expect(most.ok && most.value.periods).toHaveLength(28);
+    const over = parseBranchHoursForm(form({ branchId, ...shifts(40) }));
+    expect(over.ok && over.value.periods.length).toBeGreaterThan(28);
+  });
+
+  it("sends no period when the clock always runs, whatever was typed", () => {
+    expect(parseBranchHoursForm(form({ branchId, always: "on", d1p0opens: "09:00", d1p0closes: "17:00" }))).toEqual({
+      ok: true,
+      value: { branchId, periods: [] },
+    });
+  });
+
+  it("refuses a half period, a wrong time, an empty form and a form without its branch", () => {
+    expect(parseBranchHoursForm(form({ branchId, d1p0opens: "09:00" })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ branchId, d1p0closes: "17:00" })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ branchId, d1p0opens: "24:00", d1p0closes: "17:00" })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ branchId, d1p0opens: "9:00", d1p0closes: "17:00" })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ branchId, d1p0opens: "09:00:60", d1p0closes: "17:00" })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ branchId, d1p0opens: "", d1p0closes: "17:00" })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ branchId })).ok).toBe(false);
+    expect(parseBranchHoursForm(form({ d1p0opens: "09:00", d1p0closes: "17:00" })).ok).toBe(false);
+  });
+});
+
+describe("parseHolidayForm", () => {
+  const holidayBranch = "11111111-1111-4111-8111-111111111111";
+
+  it("reads a holiday of the whole company and one of a branch", () => {
+    expect(parseHolidayForm(form({ holidayName: "Sinai Day", holidayDate: "2025-04-25", recurring: "on" }))).toEqual({
+      ok: true,
+      value: { name: "Sinai Day", date: "2025-04-25", branchId: null, recurring: true },
+    });
+    expect(parseHolidayForm(form({ holidayName: "Stocktaking", holidayDate: "2025-01-03", holidayBranch }))).toEqual({
+      ok: true,
+      value: { name: "Stocktaking", date: "2025-01-03", branchId: holidayBranch, recurring: false },
+    });
+  });
+
+  it("refuses a holiday without a name, without a real day or with a broken branch", () => {
+    expect(parseHolidayForm(form({ holidayName: " ", holidayDate: "2025-04-25" })).ok).toBe(false);
+    expect(parseHolidayForm(form({ holidayName: "Sinai Day" })).ok).toBe(false);
+    expect(parseHolidayForm(form({ holidayName: "Sinai Day", holidayDate: "2025-02-30" })).ok).toBe(false);
+    expect(parseHolidayForm(form({ holidayName: "Sinai Day", holidayDate: "2025-04-25", holidayBranch: "x" })).ok).toBe(false);
+  });
+
+  it("removes only a holiday it can name", () => {
+    expect(parseHolidayRemoveForm(form({ holidayId: holidayBranch }))).toEqual({ ok: true, value: { holidayId: holidayBranch } });
+    expect(parseHolidayRemoveForm(form({ holidayId: "x" })).ok).toBe(false);
+    expect(parseHolidayRemoveForm(form({})).ok).toBe(false);
+  });
+});
+
 describe("parseBranchForm", () => {
   const branch = (over: Record<string, string> = {}) => form({ branchName: " Giza Office ", slug: " Giza-Office ", ...over });
   it("reads a branch with a lowercased slug and the optional phone and address", () => {
@@ -1449,6 +1540,7 @@ describe("parseServiceDetailForm", () => {
           destination_airport_code: "JED",
           departs_at: "2026-12-20T08:00:00.000Z",
           arrives_at: null,
+          ticketing_deadline_at: null,
           cabin_class_code: "economy",
           passenger_id: P,
           booking_reference: null,
@@ -1485,6 +1577,20 @@ describe("parseServiceDetailForm", () => {
     expect(parseServiceDetailForm(hotel({ check_out_on: "2026-12-09" }), NOW)).toEqual({ ok: false });
     expect(parseServiceDetailForm(hotel({ country_code: "eg" }), NOW)).toMatchObject({ ok: true, value: { values: { country_code: "EG" } } });
     expect(parseServiceDetailForm(hotel({ country_code: "EGY" }), NOW)).toEqual({ ok: false });
+  });
+
+  it("takes a deadline up to the moment or the day it protects, and refuses a later one", () => {
+    const flightOk = parseServiceDetailForm(flight({ ticketing_deadline_at: "2026-12-20T10:00" }), NOW);
+    expect(flightOk).toMatchObject({ ok: true, value: { values: { ticketing_deadline_at: "2026-12-20T08:00:00.000Z" } } });
+    expect(parseServiceDetailForm(flight({ ticketing_deadline_at: "2026-12-20T10:01" }), NOW)).toEqual({ ok: false });
+    expect(parseServiceDetailForm(flight({ ticketing_deadline_at: "soon" }), NOW)).toEqual({ ok: false });
+    for (const name of ["option_expires_at", "free_cancellation_ends_at"]) {
+      // The table compares Cairo days: 00:30 and 23:59 on the check-in day both count as that day.
+      for (const at of ["2026-12-09T18:00", "2026-12-10T00:30", "2026-12-10T23:59"])
+        expect(parseServiceDetailForm(hotel({ [name]: at }), NOW).ok, `${name} ${at}`).toBe(true);
+      expect(parseServiceDetailForm(hotel({ [name]: "2026-12-11T00:00" }), NOW), name).toEqual({ ok: false });
+    }
+    expect(parseServiceDetailForm(hotel(), NOW)).toMatchObject({ ok: true, value: { values: { option_expires_at: null, free_cancellation_ends_at: null } } });
   });
 
   it("keeps a fresh replay mark", () => {

@@ -197,7 +197,7 @@ select is(pg_temp.chk('f1','passport'), 'P501:ok, P502:expires_early, P503:missi
           'a passport must last six months past the last day of the trip, which here is the hotel check-out');
 select is(pg_temp.chk('f1','visa'), 'P501:expires_before_travel, P501:ok, P502:awaiting_issue, P503:not_submitted, P504:ok, P505:no_application, P506:expires_before_travel, P507:ok, -:no_passenger',
           'each traveller of a visa item shows how far the visa is');
-select is(pg_temp.chk('f1','ticket'), 'P501:ok, P501:ok, P502:no_ticket, P502:no_ticket, P503:no_ticket, -:no_segment', 'each live flight needs a ticket, and a flight item needs a flight');
+select is(pg_temp.chk('f1','ticket'), 'P501:ok, P501:ok, P502:no_ticket, P502:no_ticket, P503:no_ticket, P503:flights_differ, -:flights_differ, -:no_segment', 'each live flight needs a ticket, a traveller without the flight out is asked about by name, two flights back on one route are asked about once, and a flight item needs a flight');
 select is((select string_agg(coalesce(c.reason_code, 'ok') || ' ' || c.amount || ' ' || c.currency_code, ', ' order by c.currency_code)
            from app.booking_departure_checklist(pg_temp.u('f1')) c where c.check_code = 'balance'), 'outstanding 1100.0000 EGP, ok 0.0000 USD',
           'the balance is per currency, and includes an invoice on an item');
@@ -213,9 +213,9 @@ select throws_ok($$ select * from app.booking_departure_checklist(pg_temp.u('fa'
 select is(pg_temp.ag('task_due',10,10), '10 Call Amal | 10 Giza task', 'an open task is listed from Cairo midnight to midnight, a finished one is not');
 select is(pg_temp.ag('booking_start',0,12), '10 Trip f1 | 10 Trip f3 | 11 Trip f5', 'every live trip that starts is listed, a cancelled one is not');
 select is(pg_temp.ag('booking_end',0,20), '17 Trip f1', 'and every one that ends');
-select is((select string_agg(coalesce(a.open_checks::text, 'none'), ',' order by a.title) from app.staff_agenda(pg_temp.d(10), pg_temp.d(11)) a where a.kind = 'booking_start'), '14,2,none',
+select is((select string_agg(coalesce(a.open_checks::text, 'none'), ',' order by a.title) from app.staff_agenda(pg_temp.d(10), pg_temp.d(11)) a where a.kind = 'booking_start'), '16,2,none',
           'a trip that is still to come shows how many checks are open, a completed one does not');
-select is((select count(*)::int from app.booking_departure_checklist(pg_temp.u('f1')) c where not c.is_ok), 14, 'and the number is the one the checklist gives');
+select is((select count(*)::int from app.booking_departure_checklist(pg_temp.u('f1')) c where not c.is_ok), 16, 'and the number is the one the checklist gives');
 select is((select string_agg(coalesce(a.open_checks::text, 'none'), ',') from app.staff_agenda(pg_temp.d(-30), pg_temp.d(-30)) a where a.kind = 'booking_start'), 'none',
           'nothing is counted once the trip has started');
 select is(pg_temp.ag('flight_departure',10,10), '10 MS901 CAI-JED', 'one line per flight however many fly, on its Cairo day');
@@ -419,7 +419,7 @@ select pg_temp.as_user(pg_temp.u('a1'));
 set local role authenticated;
 select is(pg_temp.chk('1f1','passport'), 'P521:expires_early, P522:ok', 'the last flight counts on its Cairo day, a removed flight does not count, nor do the travellers of an archived or no-show item');
 select is(pg_temp.chk('1f1','supplier'), '-:ok, -:ok, -:ok, -:ok, -:ok', 'a finished hotel is not asked for its number, an archived or no-show service is not asked about');
-select is(pg_temp.chk('1f1','ticket'), 'P521:ok, -:no_segment', 'a flight item whose only flight was removed has no flight');
+select is(pg_temp.chk('1f1','ticket'), 'P521:ok, P522:no_segment, -:no_segment', 'a flight item whose only flight was removed has no flight, and neither has a traveller whose own was');
 select is(pg_temp.chk('1f2','passport') || ' ' || pg_temp.chk('1f3','passport'), 'P525:expires_early P526:expires_early', 'without flights the travel dates decide, the last day when there is one');
 select is(pg_temp.chk('1f4','passport') || ' / ' || pg_temp.chk('1f4','visa'), 'P527:no_return_date, P528:no_return_date / P527:expires_before_travel, P528:no_application',
           'without travel dates a passport cannot be judged, and a visa must be good today');
