@@ -4,8 +4,8 @@
 
 [ ] Draft
 [ ] Approved
-[x] In Progress
-[ ] Complete
+[ ] In Progress
+[x] Complete
 [ ] Cancelled
 
 ## Objective
@@ -11942,101 +11942,101 @@ Post-Implementation Proof Obligation: All of the following must hold:
 89. **Verify and release through the native lifecycle.** Run the native repository guard and every Additional Verification command in a timed, watched Finish; then Review, Complete and bind with exact evidence. Forbidden files equal the baseline; exact scope; `git diff --check`. No Founder Secondary write, no `supabase config push`, no secret or key, and no deployment beyond Step 87. Set `Last Completed: **SPEC-383: Money accounts, expenses, statements and handover of work.**`, clear the active pointer, regenerate discovery and bind the exact candidate. Publish, hosted preflight, Promote, main checks and Remote Certify use separate native exact-candidate records and the current delegated authority.
 
 ## Acceptance Criteria
-- [ ] A payment or completed refund names the account it went through. `check: blob supabase/migrations/20261228100000_money_accounts.sql febc5fe945a6fcc899383c05963d7938b23a0de6`
-- [ ] The unpaid invoices of a customer are split by how late they are. `check: blob supabase/migrations/20261228110000_customer_debt_age.sql d75536eef67a8c53b65c426e65f32413bf7103a8`
-- [ ] An office expense is recorded once and cancelled with a reason. `check: blob supabase/migrations/20261228120000_office_expenses.sql 05b7b9cf8d4f52492f35c41dc170d3ff3ec229a8`
-- [ ] Money seen on a statement is marked and then frozen. `check: blob supabase/migrations/20261228130000_statement_marks.sql ed8127c5c192dfc1f230d4e5f589250f9ebaf8ad`
-- [ ] A commission is paid once for each employee, month and currency. `check: blob supabase/migrations/20261228140000_commission_payouts.sql f3b88a780d7a8e5bb3d65ad5b0703cd34d754639`
-- [ ] All open work of one person moves to a colleague, or none. `check: blob supabase/migrations/20261228150000_hand_over_work.sql 9e2829a21eca6c7c15957c3f3002d1125cfbafae`
-- [ ] A line of a draft quotation is corrected or taken off. `check: blob supabase/migrations/20261228160000_correct_a_draft_quotation_line.sql fc6723858cd890d511f279c50296aa821bf04a92`
-- [ ] Test 244 proves the money accounts. `check: blob supabase/tests/244_money_accounts_test.sql 8f7e6906386c324360be876e2422b61fd109ab4d`
-- [ ] Test 245 proves the age of debt. `check: blob supabase/tests/245_customer_debt_age_test.sql 1b395968f038250076c18df6e2f6b345d8ae8a6d`
-- [ ] Test 246 proves the office expenses. `check: blob supabase/tests/246_office_expenses_test.sql ca58f833e8e316c4aecc1b1beebb398a06e7c49d`
-- [ ] Test 247 proves the statement marks. `check: blob supabase/tests/247_statement_marks_test.sql b02190b5302fc4f91f0ba7b98de6e7f011fd92d8`
-- [ ] Test 248 proves the commission payouts. `check: blob supabase/tests/248_commission_payouts_test.sql 55ec420fa459dfb36132328100c488adbc9eb8e5`
-- [ ] Test 249 proves the hand-over. `check: blob supabase/tests/249_hand_over_work_test.sql 9097abc78971114a7e788c221fe0d9847e05b015`
-- [ ] Test 250 proves the correction of a line. `check: blob supabase/tests/250_correct_a_draft_quotation_line_test.sql 788b18e2615db3301573b68e8407adc97fb3a71c`
-- [ ] Browser tests prove the commission payouts. `check: blob apps/web/e2e/commission.spec.ts ff2dbde888554e3117e8ca5ef0e85c9942790967`
-- [ ] Browser tests prove the office expenses. `check: blob apps/web/e2e/expenses.spec.ts 45b28fa647a6ddc48897968a917c08b7d174f1cf`
-- [ ] Browser tests prove the hand-over. `check: blob apps/web/e2e/handover.spec.ts 424ca23c5ff4403b0b7f2dffbc9cdec0146b447c`
-- [ ] Browser tests prove the accounts and the marks. `check: blob apps/web/e2e/money-accounts.spec.ts a4f9a3726061a04ccdfb4a63237c5b34a6280241`
-- [ ] Browser tests prove the line correction. `check: blob apps/web/e2e/quotation-correction.spec.ts b76c220056146d6956817e987503727853f8cc4e`
-- [ ] The export holds every line of the account. `check: blob apps/web/src/app/[locale]/app/cash/accounts/[id]/export/route.ts 4ef852b065d837e14b470fd6ee635371c895e5a2`
-- [ ] The account page shows each line and the balance after it. `check: blob apps/web/src/app/[locale]/app/cash/accounts/[id]/page.tsx 79060dd9e00abb4b4c04a496d141c78a78277e7a`
-- [ ] The accounts page shows each balance. `check: blob apps/web/src/app/[locale]/app/cash/accounts/page.tsx 0b59da80610ff22a568dd6bf38c0f99edd8adfff`
-- [ ] The expenses can be exported. `check: blob apps/web/src/app/[locale]/app/cash/expenses/export/route.ts 2c851dddec9b4216cdb7247fe9072739cf0fae63`
-- [ ] An expense is typed on its own page. `check: blob apps/web/src/app/[locale]/app/cash/expenses/new/page.tsx 82461377c0a298fbe9d6870eb2f68d42c18ccb9b`
-- [ ] The expenses page shows a month and its totals. `check: blob apps/web/src/app/[locale]/app/cash/expenses/page.tsx b893bc4d4f25f72a4d94c5a0a8e3a1890ea05490`
-- [ ] The commission page shows earned beside paid. `check: blob apps/web/src/app/[locale]/app/team-sales/commission/page.tsx 206a7405c69fda7a5cdbcee3e57ccd1053cb5431`
-- [ ] The money actions run as the signed-in person. `check: blob apps/web/src/app/actions/money-accounts.ts 910361e4e4dd286e70c40f51fdb3ad92a6df69c0`
-- [ ] The table shows the whole debt first and who collects it. `check: blob apps/web/src/components/crm/debt-age.tsx 7ab64842131187c84c7063e9b384f203d4dc2147`
-- [ ] The forms send each expense under its own key. `check: blob apps/web/src/components/crm/expense-forms.tsx 1eaf3880f5c40ec6f2d8fd8ca92d6807b3e3f0d3`
-- [ ] The forms offer only open accounts and fitting rates. `check: blob apps/web/src/components/crm/money-account-forms.tsx f5f4c73f06fd73b707584a7bb7b50dd499a347be`
-- [ ] The money reads have one home. `check: blob apps/web/src/lib/money-accounts.ts 12146e354a95b307b8f7d2e6ffd8583b2a4372e4`
-- [ ] The smoke test expects the new table, the new list and the thirteen new catalog values. `check: blob scripts/verify_database.sql a9df64633b5219eed9b224a06e790aa21fe147bd`
-- [ ] Test 10 counts one more table. `check: blob supabase/tests/10_grant_model_test.sql de6ea497272523b511f5155519b4fd4a36f74804`
-- [ ] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql 65b85abf39ef0297ae65dc54bbcf27f660715ffe`
-- [ ] Test 83 names the paid employee as a subject. `check: blob supabase/tests/83_actor_attribution_test.sql 329d210aaaa2c8204bb60d1c641f6a3eaae9a1e7`
-- [ ] Test 102 counts the table and the event producer. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 023968ee49d6b25b19fa498fe9821fecaf953c2e`
-- [ ] Test 126 counts fifteen payment triggers. `check: blob supabase/tests/126_payment_write_capability_parity_test.sql 686ac9d4a83f41cc66b984e1a39df094a21688db`
-- [ ] Test 187 names the new table and one emitted event. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 04cdf03a08ad30c60b949d3113b1dd1ace27e961`
-- [ ] Test 257 pins the two longer payment signatures. `check: blob supabase/tests/257_money_and_documents_are_written_once_test.sql be8adba9c5365aff22c63cf63fbf9ec0007eff27`
-- [ ] Canon 25 describes the expense categories. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 88dd49c76fda2f220ec8a15de07a44d0be449f8f`
-- [ ] Canon 27 describes the new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md 29f0d80674c59830648ddde9389565d14698a5fc`
-- [ ] Canon 28 describes who may do each new act. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md df8900406e8bf5161dfd1fffcd95068a479bdc33`
-- [ ] Canon 31 describes the new table and columns. `check: blob _ORVION_CANONICAL/31_schema_draft.md a9c4076903257c166fa3f995052044d6d38afde0`
-- [ ] The local test company has the data of this step. `check: blob apps/web/scripts/local-fixture.mjs f3789712035b66a6cc0c565155c66662a22e1c1f`
-- [ ] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 1138c5009aebca462c89b36138c868e69b458a6b`
-- [ ] A long read is repeated until two reads agree. `check: blob apps/web/src/lib/rows.ts 54402d45a64834824fa2b5d016c1232cfd294c8b`
-- [ ] Unit tests prove the repeated read. `check: blob apps/web/src/lib/rows.test.ts 5092eab9e31aae7aa1eb5b4a91266d6d945fcab9`
-- [ ] A form keeps the chosen values after an answer. `check: blob apps/web/src/hooks/use-action-state.ts 05317c4c3e0c928153f4dd3fdbd0b03544cbf423`
-- [ ] The record reads include accounts and debt. `check: blob apps/web/src/lib/crm.ts fb2da56a0c3b58b54cc4bada1e8e750363538449`
-- [ ] The new forms are parsed strictly. `check: blob apps/web/src/lib/crm-forms.ts e978e4d5732f5278ba1047aed17bf228ce7f2439`
-- [ ] Unit tests prove the new form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts c369003a7e3114c928d80091ab037a33cfc9031d`
-- [ ] The page parameters are parsed strictly. `check: blob apps/web/src/lib/crm-params.ts 6b4d3b69ac6a79925ba4c8e274d81cd0b448a32f`
-- [ ] Unit tests prove the page parameters. `check: blob apps/web/src/lib/crm-params.test.ts 42b5dafa891da596ee66ee241700479f3d484963`
-- [ ] Earned and paid commission are compared. `check: blob apps/web/src/lib/sales.ts e6a320aadd06ff77eeba4fa04e7a62fd5b816a6f`
-- [ ] Unit tests prove the comparison. `check: blob apps/web/src/lib/sales.test.ts 8ba3ac59e9c6591d33761296c806713dfd880f5a`
-- [ ] The English help explains the new screens. `check: blob apps/web/src/help/en.ts 7d7adb225338555651e77df07f83fcdf41338d3f`
-- [ ] The Arabic help explains the new screens. `check: blob apps/web/src/help/ar.ts e826f3b2a3db1d3a9d6a7fa623ef1fe2860b3f9d`
-- [ ] The hand-over runs as the signed-in manager. `check: blob apps/web/src/app/actions/admin.ts 5871eaf4df46b8a2eef6fca99678807338dcd5a0`
-- [ ] The line correction runs as the signed-in person. `check: blob apps/web/src/app/actions/crm.ts 7fefcd0a6bea532fc58f9679cdf2222ef7b07e35`
-- [ ] Payments and refunds carry their account. `check: blob apps/web/src/app/actions/finance.ts 8d166a028ecee3a3f206cf438ad68ea7b2ae5a2f`
-- [ ] The hand-over form asks for a colleague and a reason. `check: blob apps/web/src/components/crm/admin-forms.tsx fe8d3e1e98d1a4e8016a7870b8b44b7c4514b872`
-- [ ] The payment and refund forms offer the account. `check: blob apps/web/src/components/crm/finance-forms.tsx 3268b9335bcbdd0f0a5806ae2451b1f27dcfc835`
-- [ ] A task form can open on a given type. `check: blob apps/web/src/components/crm/task-list.tsx a7776113da4db483880090b5c85abf2b4ecd47f5`
-- [ ] The record forms correct a line. `check: blob apps/web/src/components/crm/write-forms.tsx 8834203db6945d74fe2a158fb9c82bbda6524867`
-- [ ] The employee page shows open work and hands it over. `check: blob apps/web/src/app/[locale]/app/admin/users/[id]/page.tsx ae3881d3d488f5a8df281a8fa21185006f2c70e6`
-- [ ] The daily cash export has the expenses. `check: blob apps/web/src/app/[locale]/app/cash/export/route.ts dc813e4cceac56c50bb01017a7603979ad9e4913`
-- [ ] The daily cash page has the expenses. `check: blob apps/web/src/app/[locale]/app/cash/page.tsx fb96f8733529061af9fe7e9d7a7d39b220f8e5fc`
-- [ ] The customer page opens the collection task. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx ad526b283d27ad920fa420f28fe4a7aa2337988a`
-- [ ] The invoice page offers the account. `check: blob apps/web/src/app/[locale]/app/invoices/[id]/page.tsx a914e97b89f82743911397ccbee2b6d401fb9e4b`
-- [ ] An employee sees the own payouts. `check: blob apps/web/src/app/[locale]/app/my-sales/page.tsx 8bd6fee520f0c8e7f0fbf7795d45918777e0d70d`
-- [ ] The quotation page corrects a draft line. `check: blob apps/web/src/app/[locale]/app/quotations/[id]/page.tsx c5a0ad41ce6e7470710125592f5a29688853b483`
-- [ ] The refund page offers the account. `check: blob apps/web/src/app/[locale]/app/refunds/[id]/page.tsx df78fd78af3938415b9de8177ae10e951c9fb004`
-- [ ] The statements page has the age of debt. `check: blob apps/web/src/app/[locale]/app/statements/page.tsx e57cdb9d76fb82a7cfcee6cb24d254be8e18ac34`
-- [ ] The supplier payment page offers the account. `check: blob apps/web/src/app/[locale]/app/supplier-payments/new/page.tsx caf80423792872b04295cfa8691f157043ea1a46`
-- [ ] The team sales page links to the commission page. `check: blob apps/web/src/app/[locale]/app/team-sales/page.tsx eab37653082b161634aac2dff5cd5744f22d3489`
-- [ ] Every new screen text exists in English. `check: blob apps/web/messages/en.json 86fad5be6b523e03bcfc8089ddd6589f5b4d4ce3`
-- [ ] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 84bc5927a0e3e04f0d4018960f12e7f983a3a5d7`
-- [ ] Browser tests prove the age of debt and its collector. `check: blob apps/web/e2e/finance.spec.ts 122c623557b656cbad034c3d1417617faa33ad19`
-- [ ] The notification test allows a newer row. `check: blob apps/web/e2e/notifications.spec.ts 9699046efffa7165b40f2835dbab6234d8dcef7d`
-- [ ] The helper proves that a cell is in sight. `check: blob apps/web/e2e/support.ts 87c63b190f2abedce1023ac14212bd1f64cd33b0`
-- [ ] The API contract names the new functions. `check: blob reports/master/MASTER_API_CONTRACT.md e23a850354ba76a2d4be927ff9660efac40f22c6`
-- [ ] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md 1dbc116e2d7e4ae690297207bb4571458aabdfad`
-- [ ] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md e16a80e030f50a50d6ba5fbc305aafd94591df1e`
-- [ ] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 9505f636af49cda59b602edabc78d81208af7889`
-- [ ] The governance pins are unchanged. `check: same GOVERNANCE.md @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The root package manifest is unchanged. `check: same package.json @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The root lockfile is unchanged. `check: same package-lock.json @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The web lockfile is unchanged. `check: same apps/web/package-lock.json @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
-- [ ] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **250 files / 6,561 assertions**"`
-- [ ] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
+- [x] A payment or completed refund names the account it went through. `check: blob supabase/migrations/20261228100000_money_accounts.sql febc5fe945a6fcc899383c05963d7938b23a0de6`
+- [x] The unpaid invoices of a customer are split by how late they are. `check: blob supabase/migrations/20261228110000_customer_debt_age.sql d75536eef67a8c53b65c426e65f32413bf7103a8`
+- [x] An office expense is recorded once and cancelled with a reason. `check: blob supabase/migrations/20261228120000_office_expenses.sql 05b7b9cf8d4f52492f35c41dc170d3ff3ec229a8`
+- [x] Money seen on a statement is marked and then frozen. `check: blob supabase/migrations/20261228130000_statement_marks.sql ed8127c5c192dfc1f230d4e5f589250f9ebaf8ad`
+- [x] A commission is paid once for each employee, month and currency. `check: blob supabase/migrations/20261228140000_commission_payouts.sql f3b88a780d7a8e5bb3d65ad5b0703cd34d754639`
+- [x] All open work of one person moves to a colleague, or none. `check: blob supabase/migrations/20261228150000_hand_over_work.sql 9e2829a21eca6c7c15957c3f3002d1125cfbafae`
+- [x] A line of a draft quotation is corrected or taken off. `check: blob supabase/migrations/20261228160000_correct_a_draft_quotation_line.sql fc6723858cd890d511f279c50296aa821bf04a92`
+- [x] Test 244 proves the money accounts. `check: blob supabase/tests/244_money_accounts_test.sql 8f7e6906386c324360be876e2422b61fd109ab4d`
+- [x] Test 245 proves the age of debt. `check: blob supabase/tests/245_customer_debt_age_test.sql 1b395968f038250076c18df6e2f6b345d8ae8a6d`
+- [x] Test 246 proves the office expenses. `check: blob supabase/tests/246_office_expenses_test.sql ca58f833e8e316c4aecc1b1beebb398a06e7c49d`
+- [x] Test 247 proves the statement marks. `check: blob supabase/tests/247_statement_marks_test.sql b02190b5302fc4f91f0ba7b98de6e7f011fd92d8`
+- [x] Test 248 proves the commission payouts. `check: blob supabase/tests/248_commission_payouts_test.sql 55ec420fa459dfb36132328100c488adbc9eb8e5`
+- [x] Test 249 proves the hand-over. `check: blob supabase/tests/249_hand_over_work_test.sql 9097abc78971114a7e788c221fe0d9847e05b015`
+- [x] Test 250 proves the correction of a line. `check: blob supabase/tests/250_correct_a_draft_quotation_line_test.sql 788b18e2615db3301573b68e8407adc97fb3a71c`
+- [x] Browser tests prove the commission payouts. `check: blob apps/web/e2e/commission.spec.ts ff2dbde888554e3117e8ca5ef0e85c9942790967`
+- [x] Browser tests prove the office expenses. `check: blob apps/web/e2e/expenses.spec.ts 45b28fa647a6ddc48897968a917c08b7d174f1cf`
+- [x] Browser tests prove the hand-over. `check: blob apps/web/e2e/handover.spec.ts 424ca23c5ff4403b0b7f2dffbc9cdec0146b447c`
+- [x] Browser tests prove the accounts and the marks. `check: blob apps/web/e2e/money-accounts.spec.ts a4f9a3726061a04ccdfb4a63237c5b34a6280241`
+- [x] Browser tests prove the line correction. `check: blob apps/web/e2e/quotation-correction.spec.ts b76c220056146d6956817e987503727853f8cc4e`
+- [x] The export holds every line of the account. `check: blob apps/web/src/app/[locale]/app/cash/accounts/[id]/export/route.ts 4ef852b065d837e14b470fd6ee635371c895e5a2`
+- [x] The account page shows each line and the balance after it. `check: blob apps/web/src/app/[locale]/app/cash/accounts/[id]/page.tsx 79060dd9e00abb4b4c04a496d141c78a78277e7a`
+- [x] The accounts page shows each balance. `check: blob apps/web/src/app/[locale]/app/cash/accounts/page.tsx 0b59da80610ff22a568dd6bf38c0f99edd8adfff`
+- [x] The expenses can be exported. `check: blob apps/web/src/app/[locale]/app/cash/expenses/export/route.ts 2c851dddec9b4216cdb7247fe9072739cf0fae63`
+- [x] An expense is typed on its own page. `check: blob apps/web/src/app/[locale]/app/cash/expenses/new/page.tsx 82461377c0a298fbe9d6870eb2f68d42c18ccb9b`
+- [x] The expenses page shows a month and its totals. `check: blob apps/web/src/app/[locale]/app/cash/expenses/page.tsx b893bc4d4f25f72a4d94c5a0a8e3a1890ea05490`
+- [x] The commission page shows earned beside paid. `check: blob apps/web/src/app/[locale]/app/team-sales/commission/page.tsx 206a7405c69fda7a5cdbcee3e57ccd1053cb5431`
+- [x] The money actions run as the signed-in person. `check: blob apps/web/src/app/actions/money-accounts.ts 910361e4e4dd286e70c40f51fdb3ad92a6df69c0`
+- [x] The table shows the whole debt first and who collects it. `check: blob apps/web/src/components/crm/debt-age.tsx 7ab64842131187c84c7063e9b384f203d4dc2147`
+- [x] The forms send each expense under its own key. `check: blob apps/web/src/components/crm/expense-forms.tsx 1eaf3880f5c40ec6f2d8fd8ca92d6807b3e3f0d3`
+- [x] The forms offer only open accounts and fitting rates. `check: blob apps/web/src/components/crm/money-account-forms.tsx f5f4c73f06fd73b707584a7bb7b50dd499a347be`
+- [x] The money reads have one home. `check: blob apps/web/src/lib/money-accounts.ts 12146e354a95b307b8f7d2e6ffd8583b2a4372e4`
+- [x] The smoke test expects the new table, the new list and the thirteen new catalog values. `check: blob scripts/verify_database.sql a9df64633b5219eed9b224a06e790aa21fe147bd`
+- [x] Test 10 counts one more table. `check: blob supabase/tests/10_grant_model_test.sql de6ea497272523b511f5155519b4fd4a36f74804`
+- [x] Test 53 pins the public functions. `check: blob supabase/tests/53_api_surface_test.sql 65b85abf39ef0297ae65dc54bbcf27f660715ffe`
+- [x] Test 83 names the paid employee as a subject. `check: blob supabase/tests/83_actor_attribution_test.sql 329d210aaaa2c8204bb60d1c641f6a3eaae9a1e7`
+- [x] Test 102 counts the table and the event producer. `check: blob supabase/tests/102_financial_account_identity_and_definer_surface_test.sql 023968ee49d6b25b19fa498fe9821fecaf953c2e`
+- [x] Test 126 counts fifteen payment triggers. `check: blob supabase/tests/126_payment_write_capability_parity_test.sql 686ac9d4a83f41cc66b984e1a39df094a21688db`
+- [x] Test 187 names the new table and one emitted event. `check: blob supabase/tests/187_every_ceiling_is_a_named_membership_and_no_mechanism_is_orphaned_test.sql 04cdf03a08ad30c60b949d3113b1dd1ace27e961`
+- [x] Test 257 pins the two longer payment signatures. `check: blob supabase/tests/257_money_and_documents_are_written_once_test.sql be8adba9c5365aff22c63cf63fbf9ec0007eff27`
+- [x] Canon 25 describes the expense categories. `check: blob _ORVION_CANONICAL/25_catalog_registry.md 88dd49c76fda2f220ec8a15de07a44d0be449f8f`
+- [x] Canon 27 describes the new events. `check: blob _ORVION_CANONICAL/27_event_catalog.md 29f0d80674c59830648ddde9389565d14698a5fc`
+- [x] Canon 28 describes who may do each new act. `check: blob _ORVION_CANONICAL/28_permissions_matrix.md df8900406e8bf5161dfd1fffcd95068a479bdc33`
+- [x] Canon 31 describes the new table and columns. `check: blob _ORVION_CANONICAL/31_schema_draft.md a9c4076903257c166fa3f995052044d6d38afde0`
+- [x] The local test company has the data of this step. `check: blob apps/web/scripts/local-fixture.mjs f3789712035b66a6cc0c565155c66662a22e1c1f`
+- [x] The generated types match the database. `check: blob apps/web/src/lib/database.types.ts 1138c5009aebca462c89b36138c868e69b458a6b`
+- [x] A long read is repeated until two reads agree. `check: blob apps/web/src/lib/rows.ts 54402d45a64834824fa2b5d016c1232cfd294c8b`
+- [x] Unit tests prove the repeated read. `check: blob apps/web/src/lib/rows.test.ts 5092eab9e31aae7aa1eb5b4a91266d6d945fcab9`
+- [x] A form keeps the chosen values after an answer. `check: blob apps/web/src/hooks/use-action-state.ts 05317c4c3e0c928153f4dd3fdbd0b03544cbf423`
+- [x] The record reads include accounts and debt. `check: blob apps/web/src/lib/crm.ts fb2da56a0c3b58b54cc4bada1e8e750363538449`
+- [x] The new forms are parsed strictly. `check: blob apps/web/src/lib/crm-forms.ts e978e4d5732f5278ba1047aed17bf228ce7f2439`
+- [x] Unit tests prove the new form parsers. `check: blob apps/web/src/lib/crm-forms.test.ts c369003a7e3114c928d80091ab037a33cfc9031d`
+- [x] The page parameters are parsed strictly. `check: blob apps/web/src/lib/crm-params.ts 6b4d3b69ac6a79925ba4c8e274d81cd0b448a32f`
+- [x] Unit tests prove the page parameters. `check: blob apps/web/src/lib/crm-params.test.ts 42b5dafa891da596ee66ee241700479f3d484963`
+- [x] Earned and paid commission are compared. `check: blob apps/web/src/lib/sales.ts e6a320aadd06ff77eeba4fa04e7a62fd5b816a6f`
+- [x] Unit tests prove the comparison. `check: blob apps/web/src/lib/sales.test.ts 8ba3ac59e9c6591d33761296c806713dfd880f5a`
+- [x] The English help explains the new screens. `check: blob apps/web/src/help/en.ts 7d7adb225338555651e77df07f83fcdf41338d3f`
+- [x] The Arabic help explains the new screens. `check: blob apps/web/src/help/ar.ts e826f3b2a3db1d3a9d6a7fa623ef1fe2860b3f9d`
+- [x] The hand-over runs as the signed-in manager. `check: blob apps/web/src/app/actions/admin.ts 5871eaf4df46b8a2eef6fca99678807338dcd5a0`
+- [x] The line correction runs as the signed-in person. `check: blob apps/web/src/app/actions/crm.ts 7fefcd0a6bea532fc58f9679cdf2222ef7b07e35`
+- [x] Payments and refunds carry their account. `check: blob apps/web/src/app/actions/finance.ts 8d166a028ecee3a3f206cf438ad68ea7b2ae5a2f`
+- [x] The hand-over form asks for a colleague and a reason. `check: blob apps/web/src/components/crm/admin-forms.tsx fe8d3e1e98d1a4e8016a7870b8b44b7c4514b872`
+- [x] The payment and refund forms offer the account. `check: blob apps/web/src/components/crm/finance-forms.tsx 3268b9335bcbdd0f0a5806ae2451b1f27dcfc835`
+- [x] A task form can open on a given type. `check: blob apps/web/src/components/crm/task-list.tsx a7776113da4db483880090b5c85abf2b4ecd47f5`
+- [x] The record forms correct a line. `check: blob apps/web/src/components/crm/write-forms.tsx 8834203db6945d74fe2a158fb9c82bbda6524867`
+- [x] The employee page shows open work and hands it over. `check: blob apps/web/src/app/[locale]/app/admin/users/[id]/page.tsx ae3881d3d488f5a8df281a8fa21185006f2c70e6`
+- [x] The daily cash export has the expenses. `check: blob apps/web/src/app/[locale]/app/cash/export/route.ts dc813e4cceac56c50bb01017a7603979ad9e4913`
+- [x] The daily cash page has the expenses. `check: blob apps/web/src/app/[locale]/app/cash/page.tsx fb96f8733529061af9fe7e9d7a7d39b220f8e5fc`
+- [x] The customer page opens the collection task. `check: blob apps/web/src/app/[locale]/app/customers/[id]/page.tsx ad526b283d27ad920fa420f28fe4a7aa2337988a`
+- [x] The invoice page offers the account. `check: blob apps/web/src/app/[locale]/app/invoices/[id]/page.tsx a914e97b89f82743911397ccbee2b6d401fb9e4b`
+- [x] An employee sees the own payouts. `check: blob apps/web/src/app/[locale]/app/my-sales/page.tsx 8bd6fee520f0c8e7f0fbf7795d45918777e0d70d`
+- [x] The quotation page corrects a draft line. `check: blob apps/web/src/app/[locale]/app/quotations/[id]/page.tsx c5a0ad41ce6e7470710125592f5a29688853b483`
+- [x] The refund page offers the account. `check: blob apps/web/src/app/[locale]/app/refunds/[id]/page.tsx df78fd78af3938415b9de8177ae10e951c9fb004`
+- [x] The statements page has the age of debt. `check: blob apps/web/src/app/[locale]/app/statements/page.tsx e57cdb9d76fb82a7cfcee6cb24d254be8e18ac34`
+- [x] The supplier payment page offers the account. `check: blob apps/web/src/app/[locale]/app/supplier-payments/new/page.tsx caf80423792872b04295cfa8691f157043ea1a46`
+- [x] The team sales page links to the commission page. `check: blob apps/web/src/app/[locale]/app/team-sales/page.tsx eab37653082b161634aac2dff5cd5744f22d3489`
+- [x] Every new screen text exists in English. `check: blob apps/web/messages/en.json 86fad5be6b523e03bcfc8089ddd6589f5b4d4ce3`
+- [x] Every new screen text exists in Arabic. `check: blob apps/web/messages/ar.json 84bc5927a0e3e04f0d4018960f12e7f983a3a5d7`
+- [x] Browser tests prove the age of debt and its collector. `check: blob apps/web/e2e/finance.spec.ts 122c623557b656cbad034c3d1417617faa33ad19`
+- [x] The notification test allows a newer row. `check: blob apps/web/e2e/notifications.spec.ts 9699046efffa7165b40f2835dbab6234d8dcef7d`
+- [x] The helper proves that a cell is in sight. `check: blob apps/web/e2e/support.ts 87c63b190f2abedce1023ac14212bd1f64cd33b0`
+- [x] The API contract names the new functions. `check: blob reports/master/MASTER_API_CONTRACT.md e23a850354ba76a2d4be927ff9660efac40f22c6`
+- [x] The gap register records what this change closes. `check: blob reports/master/MASTER_GAP_REGISTER.md 1dbc116e2d7e4ae690297207bb4571458aabdfad`
+- [x] The surface disposition names the changed surfaces. `check: blob reports/master/MASTER_SURFACE_DISPOSITION.md e16a80e030f50a50d6ba5fbc305aafd94591df1e`
+- [x] The execution plan records this change. `check: blob reports/master/MASTER_EXECUTION_PLAN.md 9505f636af49cda59b602edabc78d81208af7889`
+- [x] The governance pins are unchanged. `check: same GOVERNANCE.md @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The root package manifest is unchanged. `check: same package.json @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The root lockfile is unchanged. `check: same package-lock.json @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The web lockfile is unchanged. `check: same apps/web/package-lock.json @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The repository guard is preserved. `check: same scripts/check_repository_consistency.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The native evaluator is preserved. `check: same scripts/check_agent_continuity.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The repository consistency workflow is preserved. `check: same .github/workflows/repository-consistency.yml @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The readiness population is preserved. `check: same scripts/readiness_population.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The cold-start guard is preserved. `check: same scripts/test_cold_start_state_guard.ps1 @4da599db012e5485571dcfc973d259eeb1214545`
+- [x] The measured manifest test count is present. `check: has _ORVION_CANONICAL/manifest.md "Suite **250 files / 6,561 assertions**"`
+- [x] Verified Primary and local ledger and all ten surfaces agree; repository consistency is CLEAN, and the five guard suites and the web checks pass in the native Finish.
 
 ## Execution Log
 
@@ -12151,12 +12151,15 @@ Verdict: Confirmed Complete
 
 Self-review by the implementing agent (not independent) of current Git evidence: selected Draft DCAF7A53F2B3E7DBABAEAF9ABDD8C4E17838DA2A07CD3E0A42B6AD5892AAEFB8, allocated blob 886c543f48b242d51d13a96ddcaa1fc49db79269, the 85 literal outputs (seven migrations: money accounts on payments and refunds, the age of a debt, expenses, statement marks, commission payouts, the hand-over of work, the correction of a draft quotation line; seven new pgTAP tests and the updated ones; the database smoke count; the web app pages, actions, messages, unit tests and browser tests; the regenerated database types and generated API contract; the canon texts and master registers; and the pre-deploy manifest, each Git blob equal to the Draft's except the manifest rewritten from the live Primary readback), regenerated discovery (ai-map.json, repository-index.md), the 9 unchanged files and the declared scope verified; the seven migrations applied once to Platinum Primary under the recorded Gate 2 with their ledger evidence; the five guard suites (four guard self-tests and the readiness self-test), the API end-to-end check and the nine apps/web npm commands ran as Additional Verification inside the Finish. Before -Finish the stack was recreated by the project-local CLI (STACK READY: new separate project orvion_clean_db220 (database id 7726154678225154080) from a clean clone at 9e023fe2ceb345cebaffb716fe32e8613fa87fd2, CLI 3.0.0, 8 containers plus the supabase_db_ORVION pass-through, ports 553xx, 330 migrations, 0 companies, 0 files, 0 logins; the kept project ORVION is not started). This original root owns fresh receipt 97754ee45b552dcddc1c6d9778492e46527a19a8c15ff911f38be60378000e8b, finishHead 9e023fe2ceb345cebaffb716fe32e8613fa87fd2, profiles DATABASE,REPOSITORY, in a native timed/watched Finish (npm offline) observed READY/END0. Native Complete/range/binder still own full receipt/criterion validation. No publication or hosted result asserted.
 
+
+Local original native verification and truthful Review complete. Preserve this root's receipt 97754ee45b552dcddc1c6d9778492e46527a19a8c15ff911f38be60378000e8b and selected bytes. Candidate binding follows Complete; publication/promotion remain separately governed.
+
 ## Review Gate
 
-- [ ] Exact approved payload and allowed scope.
-- [ ] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
-- [ ] Verified Primary identity, ledger, parity and per-item registry changes.
-- [ ] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
+- [x] Exact approved payload and allowed scope.
+- [x] Isolated causal negatives and native SQL, smoke, HTTP, API and web evidence.
+- [x] Verified Primary identity, ledger, parity and per-item registry changes.
+- [x] Existing open items and governance gates retained; the native Review is a self-review; the independent check is the one recorded under Pass 2.
 
 ## Notes
 
